@@ -8,6 +8,7 @@
 //   toggle    the floating cursor-mode button
 
 import { createRoot } from "react-dom/client";
+import { ViewBoundary } from "./components/ViewBoundary";
 import { CardView } from "./views/CardView";
 import { OverlayView } from "./views/OverlayView";
 import { PanelView } from "./views/PanelView";
@@ -32,4 +33,4 @@ const requested = new URLSearchParams(location.search).get("view");
 const view = requested && requested in views ? requested as keyof typeof views : "panel";
 document.body.dataset.view = view;
 const View = views[view];
-createRoot(document.getElementById("root")!).render(<View />);
+createRoot(document.getElementById("root")!).render(<ViewBoundary><View /></ViewBoundary>);

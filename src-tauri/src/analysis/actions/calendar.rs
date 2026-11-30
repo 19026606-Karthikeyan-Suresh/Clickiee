@@ -29,9 +29,12 @@ impl Action for Calendar {
 
     fn run<'a>(&'a self, job: Job<'a>) -> Running<'a> {
         Box::pin(async move {
-            let drafts = ai::drafts(job.settings, job.context, job.request).await?;
-            let (_, preferred_calendar) =
-                ai::skill_context(job.settings, job.context, job.request);
+            let drafts = ai::drafts(job.settings, job.context, job.request, |found| {
+                job.host
+                    .stream(&format!("Reading events\u{2026} {found} found"));
+            })
+            .await?;
+            let (_, preferred_calendar) = ai::skill_context(job.settings, job.context, job.request);
             Ok(Outcome::Calendar {
                 drafts,
                 preferred_calendar,

@@ -4,15 +4,14 @@
 
 import { Settings2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { PaperPlane } from "../components/cursor/PaperPlane";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
-import { CalendarPreview, type Results } from "../components/panel/CalendarPreview";
+import { CalendarReview } from "../components/calendar/CalendarReview";
 import { CommandBar, type PanelMode } from "../components/panel/CommandBar";
 import { AnswerView, GuideView, PressReview, SavedEvents, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
 import { commands } from "../ipc/commands";
 import { useEvent } from "../ipc/events";
-import { errorText, type ActionId, type Capture, type Outcome, type Progress } from "../ipc/types";
+import { errorText, type ActionId, type Capture, type Outcome, type Progress, type Results } from "../ipc/types";
 import { useSurface } from "../motion/useSurface";
 
 const presets: { label: string; action: ActionId; request: string }[] = [
@@ -62,7 +61,7 @@ export function PanelView() {
       ticket.current++;
       setRequest("");
       setMode(next.mode === "guide" ? "guide" : modeFor(next.chosen) ??
-        (next.suggestion === "rewrite" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
+        (next.suggestion === "rewrite" || next.suggestion === "highlight" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
       setResponse(next.outcome);
       if (next.outcome) {
         automatic.current = next.session;
@@ -72,7 +71,7 @@ export function PanelView() {
       setUnsaved(null);
       setShowUnsaved(false);
       setRetrying(false);
-      void invoke<Results | null>("pending_batch").then(results => {
+      void commands.pendingBatch().then(results => {
         if (activeSession.current === next.session) setUnsaved(results);
       }).catch(() => {});
       setLoading(false);
@@ -199,8 +198,8 @@ export function PanelView() {
     setRetrying(true);
     setMessage("");
     try {
-      const result = await invoke<Results>("finish_batch", { id: unsaved.id, undo });
-      if (activeSession.current === session) setUnsaved(result);
+      const result = await commands.finishBatch(unsaved.id, undo);
+      if (activeSession.current === session && result.kind === "results") setUnsaved(result);
     } catch (error) {
       if (activeSession.current === session) setMessage(errorText(error));
     } finally {
@@ -230,7 +229,8 @@ export function PanelView() {
     : !mode && !response && !loading && !pressed ? capture?.activation : null;
   const draggable = capture?.mode !== "cursor" || undefined;
   return <div ref={root} className="frame">
-    <main className="surface panel" data-state={surface.state} style={surface.style}>
+    <main className="surface panel" data-state={surface.state} style={surface.style}
+      data-wide={response?.kind === "calendar" || undefined}>
       <header className="titlebar" data-tauri-drag-region={draggable}>
         <span className="brand-icon"><PaperPlane size={16} /></span>
         <h1 data-tauri-drag-region={draggable}>Clickiee</h1>
@@ -255,7 +255,7 @@ export function PanelView() {
             if (!unsaved.rows.some(row => row.status === "retry")) {
               setUnsaved(null);
               const session = activeSession.current;
-              void invoke<Results | null>("pending_batch").then(results => {
+              void commands.pendingBatch().then(results => {
                 if (activeSession.current === session) setUnsaved(results);
               }).catch(() => {});
             }
@@ -269,7 +269,7 @@ export function PanelView() {
         {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace}
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
           onReplace={() => act(session => commands.useAnswer(session, true))} />}
-        {response?.kind === "calendar" && capture && <CalendarPreview key={revision} drafts={response.drafts} preferred={response.preferred_calendar}
+        {response?.kind === "calendar" && capture && <CalendarReview key={revision} drafts={response.drafts} preferred={response.preferred_calendar}
           lines={response.lines} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"} />}
         {response?.kind === "guide" && <GuideView steps={response.steps} step={step}
           onStep={delta => act(session => commands.guideStep(session, delta))} onExit={() => act(commands.dismiss)} />}

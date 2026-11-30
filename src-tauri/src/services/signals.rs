@@ -4,15 +4,30 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-/// The text proposes a concrete meeting: an event word plus a date or time.
+const MONTH: &str = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?";
+
+static DATE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?ix)\b(today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,2}}/\d{{1,2}}(?:/\d{{2,4}})?|{MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?(?:,?\s+\d{{4}})?|\d{{1,2}}(?:st|nd|rd|th)?\s+{MONTH}(?:\s+\d{{4}})?)\b"
+    ))
+    .unwrap()
+});
+static TIME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?ix)\b(\d{1,2}\s?:\s?\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?|noon|midnight)",
+    )
+    .unwrap()
+});
+
+/// The text proposes or lists a concrete event: an event word plus a date
+/// or time, or a schedule (several dates and several times, as in a table).
 pub fn mentions_event(text: &str) -> bool {
     static EVENT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)\b(lets meet|let['’]s meet|meet(?:ing)?|appointment|schedule|reschedule|book|interview|calendar invite|call|lunch|dinner|sync)\b").unwrap()
+        Regex::new(r"(?i)\b(lets meet|let['’]s meet|meet(?:ing)?|appointment|schedule|reschedule|book|interview|calendar invite|call|lunch|dinner|sync|workshop|training|session|class|lecture|tutorial|seminar|webinar|rehearsal|dry run|exam|deadline|conference|talk|event)s?\b").unwrap()
     });
-    static WHEN: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?ix)\b(today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?|noon|midnight)\b").unwrap()
-    });
-    EVENT.is_match(text) && WHEN.is_match(text)
+    let when = DATE.is_match(text) || TIME.is_match(text);
+    (EVENT.is_match(text) && when)
+        || (DATE.find_iter(text).take(2).count() >= 2 && TIME.find_iter(text).take(2).count() >= 2)
 }
 
 /// The text is probably not English. It needs positive evidence: mostly
@@ -50,8 +65,14 @@ pub fn looks_foreign(text: &str) -> bool {
         .filter(|word| !word.is_empty())
         .map(str::to_lowercase)
         .collect();
-    let english = words.iter().filter(|word| ENGLISH.contains(&word.as_str())).count();
-    let other = words.iter().filter(|word| OTHER.contains(&word.as_str())).count();
+    let english = words
+        .iter()
+        .filter(|word| ENGLISH.contains(&word.as_str()))
+        .count();
+    let other = words
+        .iter()
+        .filter(|word| OTHER.contains(&word.as_str()))
+        .count();
     let accented = letters.iter().any(|ch| !ch.is_ascii());
     (other > english) || (accented && english == 0 && words.len() >= 2)
 }
@@ -65,6 +86,16 @@ mod tests {
         assert!(mentions_event("Let's meet Tuesday at 3 PM"));
         assert!(!mentions_event("Meeting agenda"));
         assert!(!mentions_event("Invoice dated 2026-11-30"));
+        assert!(mentions_event(
+            "Basic GitHub Workshop 14 APR 2027 (18:00 - 22:00)"
+        ));
+        assert!(mentions_event("Dry Run #1 02 APR 2027"));
+        assert!(mentions_event("Team meeting April 3, 2027 at 9am"));
+        // A schedule needs no event word.
+        assert!(mentions_event(
+            "| 1 | OBS setup | 02 APR 2027 (18:00 - 22:00) |\n| 2 | Run-through | 6 APR 2027 (18:00 - 22:00) |"
+        ));
+        assert!(!mentions_event("Version 2.17 released on 02 APR 2027"));
     }
 
     #[test]
@@ -73,9 +104,13 @@ mod tests {
         assert!(looks_foreign("会議は金曜日の午後です"));
         assert!(!looks_foreign("Lunch with Sam on Friday"));
         assert!(!looks_foreign("Settings page"));
-        assert!(!looks_foreign("deployment pipeline uses idempotent operation identifiers."));
+        assert!(!looks_foreign(
+            "deployment pipeline uses idempotent operation identifiers."
+        ));
         assert!(!looks_foreign("Die Hard is on tonight at the cinema"));
-        assert!(looks_foreign("Wir treffen uns morgen und besprechen das Budget"));
+        assert!(looks_foreign(
+            "Wir treffen uns morgen und besprechen das Budget"
+        ));
         assert!(looks_foreign("réviser budget"));
         assert!(!looks_foreign("x"));
     }

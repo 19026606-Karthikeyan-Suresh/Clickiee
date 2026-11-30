@@ -12,6 +12,7 @@
 
 pub mod frame;
 pub mod geometry;
+pub mod layout;
 pub mod win;
 
 pub use frame::Frame;
@@ -22,15 +23,15 @@ use std::time::{Duration, Instant};
 /// The backend for this build.
 pub type Native = win::Windows;
 
-/// Opaque handle to a top-level window in another app, with the identity
-/// snapshot (process, title, bounds, monitor work area, pointer) taken when
-/// it was resolved. Use its `guard*` methods before reading any content.
-pub use win::window::Source;
 /// System cursor scheme handle. Dropping it does not restore the scheme; call
 /// `disable`. A watchdog process restores it if Clickiee crashes.
 pub use win::cursor_theme::Theme as CursorTheme;
 /// UI Automation worker (hover inspection, approvals, empty-space hit tests).
 pub use win::uia as accessibility;
+/// Opaque handle to a top-level window in another app, with the identity
+/// snapshot (process, title, bounds, monitor work area, pointer) taken when
+/// it was resolved. Use its `guard*` methods before reading any content.
+pub use win::window::Source;
 
 pub const BLOCKED: &str = "Capture paused: Sensitive window detected";
 
@@ -110,6 +111,8 @@ pub struct OcrLine {
 pub struct Masked {
     pub rect: Rect,
     pub text: String,
+    /// The text rebuilt as a pipe table when the words form one (scrubbed).
+    pub layout: Option<String>,
     pub lines: Vec<OcrLine>,
     pub redactions: usize,
     pub png: Vec<u8>,

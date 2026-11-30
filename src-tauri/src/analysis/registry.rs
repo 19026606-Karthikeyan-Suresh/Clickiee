@@ -47,6 +47,8 @@ pub struct Payload<'a> {
     pub press: Option<&'a Preview>,
     /// At least one MCP tool server is configured.
     pub tools: bool,
+    /// The user highlighted this text to learn about it: lead with Explain.
+    pub highlight: bool,
 }
 
 pub type Running<'a> = Pin<Box<dyn Future<Output = Result<Outcome, String>> + Send + 'a>>;
@@ -134,6 +136,7 @@ mod tests {
             replaceable: false,
             press: None,
             tools: false,
+            highlight: false,
         }
     }
 
@@ -173,6 +176,36 @@ mod tests {
         assert_eq!(
             actions,
             vec![ActionId::Rewrite, ActionId::Translate, ActionId::Explain]
+        );
+    }
+
+    #[test]
+    fn highlights_lead_with_an_explanation_sized_to_the_text() {
+        let short = context("Barbarian");
+        let mut highlight = payload(&short);
+        highlight.highlight = true;
+        assert_eq!(
+            labels(&Registry::builtin().offers(&highlight)),
+            vec![(ActionId::Explain, "What is \u{201c}Barbarian\u{201d} here?")]
+        );
+        let sentence =
+            context("A fierce warrior of primal background who can enter a battle rage.");
+        let mut editable = payload(&sentence);
+        editable.highlight = true;
+        editable.replaceable = true;
+        assert_eq!(
+            labels(&Registry::builtin().offers(&editable)),
+            vec![
+                (ActionId::Explain, "Explain this in plain words"),
+                (ActionId::Rewrite, "Make this clearer"),
+            ]
+        );
+        let long = context(&"The barbarian rages in battle. ".repeat(9));
+        let mut paragraph = payload(&long);
+        paragraph.highlight = true;
+        assert_eq!(
+            Registry::builtin().offers(&paragraph)[0].label,
+            "Summarize and explain this"
         );
     }
 

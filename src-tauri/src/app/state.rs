@@ -100,6 +100,8 @@ pub struct Peek {
     pub phrase: String,
     pub app: String,
     pub offers: Vec<Offer>,
+    /// The highlight couldn't be read directly; offer to copy it instead.
+    pub copy: bool,
 }
 
 /// All data for one interaction, from capture until it is decided.
@@ -223,7 +225,11 @@ impl AppState {
     }
 
     /// Runs `update` on the active session if it is `session`.
-    pub fn with_session<T>(&self, session: u64, update: impl FnOnce(&mut Session) -> T) -> Option<T> {
+    pub fn with_session<T>(
+        &self,
+        session: u64,
+        update: impl FnOnce(&mut Session) -> T,
+    ) -> Option<T> {
         self.session
             .lock()
             .unwrap()

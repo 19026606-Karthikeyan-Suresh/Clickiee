@@ -124,6 +124,7 @@ pub fn start(host: impl Host, settings: Settings) -> Result<Handle, String> {
         dwell: Dwell::default(),
         double_click: DoubleClick::new(interval, slop),
         in_flight: None,
+        in_flight_highlight: false,
         peek: None,
         prior_bounds: None,
         follow: None,
@@ -162,6 +163,8 @@ struct Driver<H: Host> {
     dwell: Dwell,
     double_click: DoubleClick,
     in_flight: Option<u64>,
+    /// The inspection in flight is for a highlight, not a hover.
+    in_flight_highlight: bool,
     peek: Option<Peek>,
     prior_bounds: Option<Rect>,
     follow: Option<Following>,
@@ -388,8 +391,9 @@ impl<H: Host> Driver<H> {
         }
         self.in_flight = None;
         let snapshot = self.snapshot();
+        let highlight = std::mem::take(&mut self.in_flight_highlight);
         if self.theme.is_none()
-            || !self.settings.peek_enabled
+            || !(self.settings.peek_enabled || highlight)
             || !snapshot.hover_allowed()
             || self.peek.is_some()
             || !self.dwell.accepts(generation)
@@ -402,7 +406,7 @@ impl<H: Host> Driver<H> {
         };
         if Native::cursor_position() != Some(observation.source.cursor)
             || !observation.source.still_at_point()
-            || observation.same_target && self.prior_bounds.is_some()
+            || observation.same_target && self.prior_bounds.is_some() && !highlight
         {
             return;
         }
@@ -448,8 +452,14 @@ impl<H: Host> Driver<H> {
             self.flush_snap(now, false);
             self.host.dispatch(Event::Tick(now));
         }
+        // Highlighting text shows suggestions even with hover peeks off,
+        // unless that is turned off too.
+        let highlight = self
+            .dwell
+            .highlight
+            .filter(|_| self.settings.highlight_peek);
         if self.theme.is_some()
-            && self.settings.peek_enabled
+            && (self.settings.peek_enabled || highlight.is_some())
             && snapshot.hover_allowed()
             && self.peek.is_none()
             && self.in_flight.is_none()
@@ -462,9 +472,11 @@ impl<H: Host> Driver<H> {
                 generation,
                 point: self.dwell.point,
                 blocklist: self.settings.blocklist.clone(),
+                highlight,
             });
             if sent.is_ok() {
                 self.in_flight = Some(generation);
+                self.in_flight_highlight = highlight.is_some();
             }
         }
         self.follow_frame(now);

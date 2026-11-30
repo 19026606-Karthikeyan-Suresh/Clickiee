@@ -1,10 +1,13 @@
 use crate::{
     app::{self, AppState},
     services::{
-        calendar::{self, Client, Draft, Mutation},
+        ai::MAX_EVENTS,
+        calendar::{self, Candidate, Client, Draft, Mutation, Schedule},
         settings,
     },
 };
+use chrono::{NaiveDate, Utc};
+use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -117,16 +120,89 @@ pub async fn calendars(app: AppHandle, window: WebviewWindow) -> Result<Calendar
     })
 }
 
+/// How long a fetched calendar range is reused while the user edits.
+const SCHEDULE_TTL: Duration = Duration::from_secs(60);
+
+type RangeKey = ([u8; 32], String, NaiveDate, NaiveDate);
+
+/// Recently fetched calendar ranges (scrubbed titles and times only), so
+/// re-checking edits doesn't query Scheduley every time. Cleared on writes.
+static SCHEDULES: Mutex<Vec<(RangeKey, Instant, Schedule)>> = Mutex::new(Vec::new());
+
+fn forget_schedules() {
+    SCHEDULES.lock().unwrap().clear();
+}
+
+async fn schedule(
+    client: &Client,
+    identity: [u8; 32],
+    zone: Tz,
+    first: NaiveDate,
+    last: NaiveDate,
+) -> Result<Schedule, String> {
+    let key = (identity, zone.to_string(), first, last);
+    {
+        let mut cache = SCHEDULES.lock().unwrap();
+        cache.retain(|(_, at, _)| at.elapsed() < SCHEDULE_TTL);
+        if let Some((_, _, found)) = cache.iter().find(|(prior, _, _)| *prior == key) {
+            return Ok(found.clone());
+        }
+    }
+    let fetched = client.schedule(zone, first, last).await?;
+    let mut cache = SCHEDULES.lock().unwrap();
+    if cache.len() >= 8 {
+        cache.remove(0);
+    }
+    cache.push((key, Instant::now(), fetched.clone()));
+    Ok(fetched)
+}
+
+/// The proposed events on a week grid with everything already on the
+/// calendars, and the problems each one would cause. Works without a
+/// Scheduley connection too: the grid then shows only the proposals.
 #[tauri::command]
-pub async fn calendar_preview(
+pub async fn calendar_review(
     app: AppHandle,
     window: WebviewWindow,
-    event: Draft,
-) -> Result<calendar::Preview, String> {
+    drafts: Vec<Candidate>,
+) -> Result<calendar::Review, String> {
     app::allow(&window, &["panel"])?;
-    Client::new(&settings::load(&app)?)?
-        .preview(&event.normalized()?)
-        .await
+    if drafts.len() > MAX_EVENTS {
+        return Err(format!("Review up to {MAX_EVENTS} events at a time."));
+    }
+    let zone: Tz = settings::load(&app)?
+        .time_zone
+        .parse()
+        .map_err(|_| "The configured time zone is invalid.")?;
+    let now = Utc::now();
+    let spans = calendar::spans_of(&drafts);
+    let weeks = calendar::weeks(&spans, zone, now);
+    let mut notice = None;
+    let mut found = Schedule {
+        complete: true,
+        ..Schedule::default()
+    };
+    match connection(&app) {
+        Ok((client, identity)) => {
+            for (first, last) in calendar::ranges(&weeks) {
+                match schedule(&client, identity, zone, first, last).await {
+                    Ok(part) => found.extend(part),
+                    Err(error) => {
+                        notice = Some(error);
+                        found.complete = false;
+                        break;
+                    }
+                }
+            }
+        }
+        Err(_) => {
+            notice = Some("Connect Scheduley in Settings to see your calendar here.".into());
+            found.complete = false;
+        }
+    }
+    let mut review = calendar::review(&drafts, &spans, &weeks, &found, zone, now);
+    review.notice = notice;
+    Ok(review)
 }
 
 #[tauri::command]
@@ -144,8 +220,8 @@ pub async fn add_selected(
         .calendar_lock
         .try_lock()
         .map_err(|_| "A calendar change is already in progress.")?;
-    if chosen.is_empty() || chosen.len() > 12 {
-        return Err("Select up to 12 events to add.".into());
+    if chosen.is_empty() || chosen.len() > MAX_EVENTS {
+        return Err(format!("Select up to {MAX_EVENTS} events to add."));
     }
     let (client, identity) = connection(&app)?;
     if identity != approved_connection {
@@ -192,6 +268,7 @@ pub async fn add_selected(
     }
     state.check(session)?;
     let id = Uuid::new_v4();
+    forget_schedules();
     apply(&client, &mut entries).await;
     let undo_until = Instant::now() + Duration::from_secs(4);
     let output = result(&entries, id, undo_until);
@@ -292,6 +369,7 @@ pub async fn finish_batch(
         }
         lock.remove(index)
     };
+    forget_schedules();
     if undo {
         let calls: Vec<_> = batch
             .rows

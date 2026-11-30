@@ -2,7 +2,9 @@
 // each one (see src-tauri/src/app/commands).
 
 import { invoke } from "@tauri-apps/api/core";
-import type { ActionId, Badge, Capture, Card, Outcome, Overlay, Peek, Placement, Snapshot } from "./types";
+import type {
+  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, Outcome, Overlay, Peek, Placement, Results, Review, Snapshot,
+} from "./types";
 
 export const commands = {
   // Surface handshake (every surface)
@@ -14,6 +16,7 @@ export const commands = {
   // Peek
   currentPeek: () => invoke<Peek | null>("current_peek"),
   chooseOffer: (peek: number, action: ActionId | null) => invoke<void>("choose_offer", { peek, action }),
+  useHighlight: (peek: number) => invoke<void>("use_highlight", { peek }),
 
   // Card
   currentCard: () => invoke<Card | null>("current_card"),
@@ -32,6 +35,15 @@ export const commands = {
   runAgent: (session: number, id: string) => invoke<void>("run_agent", { session, id }),
   stopAgent: (session: number) => invoke<void>("stop_agent", { session }),
   openSettings: () => invoke<void>("open_settings"),
+
+  // Calendar review (panel)
+  calendars: () => invoke<CalendarList>("calendars"),
+  calendarReview: (drafts: Candidate[]) => invoke<Review>("calendar_review", { drafts }),
+  addSelected: (session: number, chosen: Chosen[], approvedConnection: number[]) =>
+    invoke<Booking>("add_selected", { session, chosen, approvedConnection }),
+  finishBatch: (id: string, undo: boolean) => invoke<Booking>("finish_batch", { id, undo }),
+  pendingBatch: () => invoke<Results | null>("pending_batch"),
+  openEvent: (id: string, key: string) => invoke<void>("open_event", { id, key }),
 
   // Cursor mode (floating button, panel and Settings)
   setCursorMode: (on: boolean) => invoke<void>("set_cursor_mode", { on }),

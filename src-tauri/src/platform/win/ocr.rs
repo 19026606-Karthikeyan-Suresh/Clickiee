@@ -100,7 +100,7 @@ pub fn mask(mut frame: Frame, vision: bool) -> Result<Masked, String> {
             return Err("Capture paused: Windows OCR found no text to verify.".into());
         }
         let local = Rect::new(0, 0, rect.w, rect.h);
-        for (word, area) in words {
+        for (word, area) in words.iter().cloned() {
             if spans
                 .iter()
                 .any(|span| span.start < word.end && word.start < span.end)
@@ -122,6 +122,25 @@ pub fn mask(mut frame: Frame, vision: bool) -> Result<Masked, String> {
             .and_then(|mut writer| writer.write_image_data(&frame.pixels))
             .map_err(|_| "Could not prepare the masked image.")?;
     }
+    let secret = |range: &std::ops::Range<usize>| {
+        spans
+            .iter()
+            .any(|span| span.start < range.end && range.start < span.end)
+    };
+    let layout = super::super::layout::table(
+        &words
+            .iter()
+            .map(|(range, area)| super::super::layout::Word {
+                text: if secret(range) {
+                    privacy::MASK
+                } else {
+                    &text[range.clone()]
+                },
+                rect: *area,
+            })
+            .collect::<Vec<_>>(),
+    )
+    .map(|table| privacy::scrub(&table).0);
     let lines = lines
         .into_iter()
         .filter_map(|(line, rect)| {
@@ -138,6 +157,7 @@ pub fn mask(mut frame: Frame, vision: bool) -> Result<Masked, String> {
     Ok(Masked {
         rect,
         text,
+        layout,
         lines,
         png,
         redactions,
@@ -149,6 +169,44 @@ mod tests {
     use super::*;
     use std::{mem::size_of, ptr::null_mut};
     use windows_sys::Win32::Graphics::Gdi::*;
+
+    /// Prints how Snap reads a screenshot: `CLICKIEE_OCR_IMAGE=path.png
+    /// cargo test ocr_reads_image -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "requires an installed Windows OCR language pack and an image"]
+    fn ocr_reads_image() {
+        let Ok(path) = std::env::var("CLICKIEE_OCR_IMAGE") else {
+            return;
+        };
+        let mut decoder =
+            png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap()));
+        decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
+        let mut reader = decoder.read_info().unwrap();
+        let mut rgba = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut rgba).unwrap();
+        let rgba = &rgba[..info.buffer_size()];
+        let channels = info.color_type.samples();
+        let mut bgra = Vec::with_capacity((info.width * info.height * 4) as usize);
+        for pixel in rgba.chunks_exact(channels) {
+            let (r, g, b) = if channels >= 3 {
+                (pixel[0], pixel[1], pixel[2])
+            } else {
+                (pixel[0], pixel[0], pixel[0])
+            };
+            bgra.extend_from_slice(&[b, g, r, 255]);
+        }
+        let frame =
+            Frame::new(Rect::new(0, 0, info.width as i32, info.height as i32), bgra).unwrap();
+        let masked = mask(frame, false).unwrap();
+        println!(
+            "--- OCR text ---
+{}
+--- layout ---
+{}",
+            masked.text,
+            masked.layout.unwrap_or_default()
+        );
+    }
 
     #[test]
     #[ignore = "requires an installed Windows OCR language pack"]

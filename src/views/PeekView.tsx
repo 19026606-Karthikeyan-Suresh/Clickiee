@@ -15,7 +15,8 @@ export function PeekView() {
   return <div ref={root} className="frame">
     <div className="surface" data-state={surface.state} style={surface.style}>
       {peek && <PeekBubble key={peek.id} peek={peek}
-        onChoose={action => void commands.chooseOffer(peek.id, action).catch(() => {})} />}
+        onChoose={action => void commands.chooseOffer(peek.id, action).catch(() => {})}
+        onCopy={() => void commands.useHighlight(peek.id).catch(() => {})} />}
     </div>
   </div>;
 }

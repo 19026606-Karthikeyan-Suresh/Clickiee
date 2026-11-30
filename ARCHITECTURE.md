@@ -20,6 +20,7 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
 | `analysis/` | The action registry and the pipeline. |
 | `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label) and `Registry::builtin()`. |
+| `platform/layout.rs` | Rebuilds tables from OCR word positions (rows, columns, wrapped cells) so Snap reads a schedule row by row. Pure and tested. |
 | `analysis/actions/*` | One module per capability: calendar, explain, rewrite, translate, guide, agent, press. |
 | `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture), `run` and the short-lived answer cache. |
 | `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, and update verification (`updates`). |
@@ -45,7 +46,8 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `components/peek/PeekBubble.tsx` | Hover suggestions. |
 | `components/card/ActionCard.tsx` | The analysis card. |
 | `components/snap/SelectionFrame.tsx` | The Snap Mode rectangle. |
-| `components/panel/*` | Command bar, calendar review and result views. |
+| `components/panel/*` | Command bar and result views. |
+| `components/calendar/*` | The calendar review: `CalendarReview` (state, checks, saving), `WeekGrid`, `MonthStrip`, `IssueList`, `EventEditor`, and wall-clock date maths in `dates.ts`. |
 | `components/offers/OfferIcon.tsx` | Icons for offers. |
 | `components/toggle/*` | The floating button, the cursor switch and `useCursorMode`. |
 | `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`, `ToggleView`. |
@@ -104,6 +106,7 @@ Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as d
 - **Before reading content.** Window identity is checked, including that the window is not one of Clickiee's own. The privacy guard then runs: the blocklist, browser addresses (failing closed when an address cannot be read) and password fields.
 - **Snap Mode.** Every window that touches the region is checked. Blocked or unidentifiable windows are blacked out, and an unverifiable window fails the capture.
 - **Raw pixels.** They exist only in a `Frame`. They become text through OCR with secrets scrubbed, or for vision a PNG with secret words blacked out. Vision fails closed if OCR finds nothing to verify.
+- **Calendar review.** `calendar_review` fetches the weeks around the proposals (`Client::schedule`, in Scheduley's 120-day windows, cached for 60 s and cleared on writes) and `calendar::review` (pure) flags clashes, overlaps between proposals, likely duplicates, past and invalid times. All times reach the webview as local wall-clock strings in the Settings zone.
 - **Calendar writes.** They happen only after explicit approval in the panel. Operation IDs and request bodies are reused on retry (`services/booking.rs`).
 - **Tools.** MCP tools run only from configured servers, and only the exact plan the user approved.
 

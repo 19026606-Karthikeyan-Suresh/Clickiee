@@ -2,9 +2,8 @@
 // will happen and offers one clear decision.
 
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink, Square } from "lucide-react";
-import { invoke } from "@tauri-apps/api/core";
-import { errorText, type Activation, type Call, type Progress, type Step } from "../../ipc/types";
-import type { Results } from "./CalendarPreview";
+import { commands } from "../../ipc/commands";
+import { errorText, type Activation, type Call, type Progress, type Results, type Step } from "../../ipc/types";
 
 export function AnswerView({ text, replace, onCopy, onReplace }: {
   text: string; replace: boolean; onCopy: () => void; onReplace: () => void;
@@ -81,7 +80,7 @@ export function SavedEvents({ results, retrying, undoable, onRetry, onUndo, onDo
     <h2>Calendar updates</h2>
     <ul className="agent-plan">
       {results.rows.map(row => <li className="card" key={row.key}><strong>{row.title}</strong><p className="muted">{row.message}</p>
-        {row.link && <button className="text-button" onClick={() => void invoke("open_event", { id: results.id, key: row.key })
+        {row.link && <button className="text-button" onClick={() => void commands.openEvent(results.id, row.key)
           .catch(error => onError(errorText(error)))}><ExternalLink size={13} /> Open in calendar</button>}
       </li>)}
     </ul>

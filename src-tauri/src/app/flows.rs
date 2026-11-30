@@ -15,7 +15,9 @@ use crate::{
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
     platform::{
         Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, TextAccess,
-        TextRecognition, WindowInspector, accessibility::Observation, win::window::describe,
+        TextRecognition, WindowInspector,
+        accessibility::{Observation, Suggestion},
+        win::window::describe,
     },
     services::{ai, settings},
 };
@@ -48,9 +50,12 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
     let state = app.state::<AppState>();
     match effect {
         Effect::ShowPeek => {
-            let peek = state.hover.lock().unwrap().as_ref().map(|(peek, observation)| {
-                (peek.clone(), observation.source.cursor)
-            });
+            let peek = state
+                .hover
+                .lock()
+                .unwrap()
+                .as_ref()
+                .map(|(peek, observation)| (peek.clone(), observation.source.cursor));
             if let Some((peek, anchor)) = peek {
                 let _ = app.emit_to(PEEK, "peek", peek);
                 state.surfaces.present(app, PEEK, Some(anchor), false);
@@ -70,7 +75,12 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             anchor,
         } => capture_region(app, session, rect, anchor),
         Effect::Begin { session, surface } => {
-            let mode = state.requested.lock().unwrap().take().unwrap_or(Mode::Palette);
+            let mode = state
+                .requested
+                .lock()
+                .unwrap()
+                .take()
+                .unwrap_or(Mode::Palette);
             begin(app, session, mode, surface);
         }
         Effect::AnalyzeHover { session } => analyze_hover(app, session),
@@ -194,6 +204,7 @@ fn offers(app: &AppHandle, session: &Session) -> Vec<Offer> {
         replaceable: session.fingerprint.is_some(),
         press: session.view.activation.as_ref(),
         tools: !session.config.servers.is_empty(),
+        highlight: session.view.suggestion == Some(Suggestion::Highlight),
     })
 }
 
@@ -295,7 +306,10 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
 /// Snap Mode: capture the released region across apps, then show the card.
 fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
     let config = settings::load(app).unwrap_or_default();
-    store(app, Session::new(session, Mode::Snip, config.clone(), anchor));
+    store(
+        app,
+        Session::new(session, Mode::Snip, config.clone(), anchor),
+    );
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
@@ -308,7 +322,10 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
                 let (frame, front) = Native::capture_region(rect, &config.blocklist)?;
                 let image = Native::mask(frame, false)?;
                 let mut context = describe(&front);
-                context.text.clone_from(&image.text);
+                // Tables keep their rows and columns, so each event's date stays with it.
+                context
+                    .text
+                    .clone_from(image.layout.as_ref().unwrap_or(&image.text));
                 context.redactions += image.redactions;
                 if !context.text.chars().any(char::is_alphanumeric) {
                     return Err("No text was found there. Try selecting a larger area.".into());
@@ -350,7 +367,11 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
                 );
                 run_card_action(&app, session, action);
             }
-            None => report(&app, session, "There is nothing Clickiee can do with that area.".into()),
+            None => report(
+                &app,
+                session,
+                "There is nothing Clickiee can do with that area.".into(),
+            ),
         }
     });
 }
@@ -615,8 +636,11 @@ pub async fn run_action(
 pub fn update_guide(app: &AppHandle, session: u64) {
     let state = app.state::<AppState>();
     let Some((overlay, index)) = state.with_session(session, |active| {
-        let overlay = active.guide.get(active.index).cloned().map(|step| {
-            super::state::Overlay {
+        let overlay = active
+            .guide
+            .get(active.index)
+            .cloned()
+            .map(|step| super::state::Overlay {
                 session,
                 kind: OverlayKind::Guide,
                 bounds: Some(Native::virtual_bounds()),
@@ -625,8 +649,7 @@ pub fn update_guide(app: &AppHandle, session: u64) {
                 index: active.index,
                 count: active.guide.len(),
                 ..Default::default()
-            }
-        });
+            });
         (overlay, active.index)
     }) else {
         return;
@@ -657,11 +680,14 @@ impl Host for AppHost {
             replaceable: observation.fingerprint.is_some(),
             press: observation.preview.as_ref(),
             tools: false,
+            highlight: observation.kind == Suggestion::Highlight,
         });
-        if offers.is_empty() {
+        if offers.is_empty() && !observation.copy {
             return false;
         }
-        let phrase = if observation.phrase.trim().is_empty() {
+        let phrase = if observation.copy {
+            "Highlighted text".to_owned()
+        } else if observation.phrase.trim().is_empty() {
             observation.context.text.chars().take(80).collect()
         } else {
             observation.phrase.clone()
@@ -671,6 +697,7 @@ impl Host for AppHost {
             phrase,
             app: observation.context.exe.clone(),
             offers: offers.into_iter().take(4).collect(),
+            copy: observation.copy,
         };
         *state.hover.lock().unwrap() = Some((peek, observation));
         true
@@ -696,7 +723,10 @@ impl Host for AppHost {
                     .guide
                     .get(session.index)
                     .is_some_and(|step| step.rect.contains(event.point.0, event.point.1))
-                && session.source.as_ref().is_some_and(|source| source.current())
+                && session
+                    .source
+                    .as_ref()
+                    .is_some_and(|source| source.current())
             {
                 session.index += 1;
                 advance = Some(session.view.session);
@@ -720,7 +750,11 @@ impl Host for AppHost {
             });
         }
         if let Some(tray) = app.tray_by_id("clickiee") {
-            let _ = tray.set_tooltip(Some(if on { "Clickiee is listening" } else { "Clickiee" }));
+            let _ = tray.set_tooltip(Some(if on {
+                "Clickiee is listening"
+            } else {
+                "Clickiee"
+            }));
         }
         if on {
             warm(app);

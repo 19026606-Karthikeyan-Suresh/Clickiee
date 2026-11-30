@@ -25,7 +25,16 @@ If the model chosen in Settings isn't installed, Clickiee uses the best installe
 
 Create a Clickiee credential in Scheduley’s Connected Apps. Choose each calendar to share and grant availability, event details, or write access. Enter the Scheduley API URL and the app credential in Clickiee Settings. Clickiee stores the credential in Windows Credential Manager.
 
-Choose **Add to calendar** in the panel to enter an event yourself, or select text or an area that mentions a meeting. Check the calendar and times, then choose **Add to calendar**. **Can't tell** means Scheduley could not confirm availability on every shared calendar. **Undo** is available for four seconds after the results appear.
+Choose **Add to calendar** in the panel to enter an event yourself, or select text or snap an area that mentions events: a meeting in an email, or a whole schedule table (up to 24 events). Snap keeps a table's rows and columns together, so each event keeps its own date and time.
+
+Every calendar result opens as a calendar review in a wider panel:
+
+- **A week grid** with everything already on your shared calendars (calendars you can only see as free/busy show hatched **Busy** blocks) and the new events as dashed mint **NEW** blocks. Use the arrows or the month strip to move between weeks.
+- **Problems are flagged** in the list beside the grid and on the grid itself: clashes with your calendar (the overlapping time is hatched in red), new events that overlap each other, events that look already added, times in the past, and times that need fixing.
+- **Click an event** to change it or leave it out. Edits are checked again as you type. When several venues are offered ("one of the following"), they go into the notes so you can pick one.
+- Nothing is saved until you choose **Add N events**. Clickiee checks your calendar again right before writing and asks you to look again if something changed. **Undo** is available for four seconds after the results appear.
+
+Without a Scheduley connection the grid still shows the new events, and says it can't see your calendar.
 
 The production Scheduley adapter currently serves Google Calendar. Hosted Scheduley uses HTTPS. The local demo can use loopback HTTP.
 
@@ -42,6 +51,7 @@ Cursor mode starts off each time Clickiee launches. Turn it on or off with:
 While it is on, the pointer becomes Clickiee's paper plane, the button glows, and the original Windows cursor scheme comes back when it ends.
 
 - **Hover to peek.** Rest the pointer on a word or short phrase in any app. A small bubble grows out of the pointer with suggestions in plain words, such as "What is "Barbarian" on dndbeyond.com?", "Translate this into English", "Add "Lunch Friday" to my calendar" or "Press "Save" for me". Choose one to see the result on a card. Choose **Something else…** or press **Alt+Shift+C** to open the full panel.
+- **Highlight text to learn about it.** Drag across text, or double-click a word, and suggestions appear right away, led by an explanation in context: "What is "Barbarian" here?", "Explain this in plain words", or "Summarize and explain this" for a longer passage. **Make this clearer** appears only where the text can be edited. In apps whose highlighted text Windows can't read, choose **Use the highlighted text** (Clickiee copies it and restores your clipboard). Turn this off in **Settings → Clickiee cursor**.
 - **Double-click empty space to select an area.** Double-clicking blank background, where there is no text or control, starts Snap Mode.
 
 You can turn either gesture off, or change how long the pointer must rest, in **Settings → Clickiee cursor**.

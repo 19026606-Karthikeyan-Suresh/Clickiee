@@ -42,6 +42,8 @@ pub struct Settings {
     pub servers: Vec<Server>,
     /// Show suggestions after resting the pointer on text (cursor mode only).
     pub peek_enabled: bool,
+    /// In cursor mode, highlighting text shows suggestions about it right away.
+    pub highlight_peek: bool,
     /// How long the pointer must rest before suggestions appear.
     pub peek_delay_ms: u64,
     /// Double-click empty space to start selecting an area (cursor mode only).
@@ -71,6 +73,7 @@ impl Default for Settings {
             skills: vec![],
             servers: vec![],
             peek_enabled: true,
+            highlight_peek: true,
             peek_delay_ms: 600,
             snap_on_double_click: true,
             keep_model_minutes: 15,

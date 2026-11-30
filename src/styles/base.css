@@ -17,6 +17,9 @@
   --muted: #a3b7ab;
   --accent: #a7efc4;
   --warn: #f1cea4;
+  --danger: #f29b8f;
+  --new-bg: #183527;
+  --problem-bg: #2f2619;
   --shadow: 0 10px 30px rgb(0 0 0 / .38), 0 2px 6px rgb(0 0 0 / .28);
 }
 
@@ -69,6 +72,7 @@ kbd { font: inherit; font-size: .92em; padding: 0 5px; border: 1px solid #4d6055
 .muted { font-size: 12px; color: var(--muted); }
 .good { color: var(--accent); }
 .card { border: 1px solid var(--edge); border-radius: 10px; background: var(--card); }
+.view-failed { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; box-shadow: var(--shadow); }
 .badge { display: inline-flex; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 7px; background: #36413d; color: #e4eee9; transition: opacity var(--dur-fast) var(--ease-out); }
 .badge.free { background: #254735; color: #b9f8d0; }
 .badge.busy { background: #563d24; color: #ffd8a7; }

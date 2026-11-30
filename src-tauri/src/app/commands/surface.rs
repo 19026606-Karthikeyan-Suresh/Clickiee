@@ -109,6 +109,26 @@ pub fn choose_offer(
     Ok(())
 }
 
+/// "Use the highlighted text": read a highlight UI Automation couldn't see by
+/// copying it (as the selection hotkey does), then open the panel for it.
+#[tauri::command]
+pub fn use_highlight(app: AppHandle, window: WebviewWindow, peek: u64) -> Result<(), String> {
+    allow(&window, &[PEEK])?;
+    let state = app.state::<AppState>();
+    let current = state
+        .hover
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|(shown, _)| shown.id == peek && shown.copy);
+    if !current {
+        return Err("Those suggestions are out of date.".into());
+    }
+    state.hover.lock().unwrap().take();
+    crate::app::flows::trigger(&app, crate::app::entry::Mode::Selection);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn current_card(app: AppHandle, window: WebviewWindow) -> Result<Option<Card>, String> {
     allow(&window, &[CARD])?;
@@ -133,7 +153,12 @@ pub fn card_choose(
     let offered = app
         .state::<AppState>()
         .with_session(session, |active| {
-            !active.running && active.view.offers.iter().any(|offer| offer.action == action)
+            !active.running
+                && active
+                    .view
+                    .offers
+                    .iter()
+                    .any(|offer| offer.action == action)
         })
         .unwrap_or(false);
     if !offered {
@@ -147,8 +172,7 @@ pub fn card_choose(
 #[tauri::command]
 pub fn expand(app: AppHandle, window: WebviewWindow, session: u64) -> Result<(), String> {
     allow(&window, &[CARD])?;
-    app.state::<AppState>()
-        .check(session)?;
+    app.state::<AppState>().check(session)?;
     dispatch(&app, Event::Expand { session });
     Ok(())
 }

@@ -181,7 +181,10 @@ fn set_rect(window: &WebviewWindow, rect: Rect) -> tauri::Result<()> {
     // Moving first lets Windows apply the target monitor's DPI before sizing;
     // moving again undoes any DPI-change adjustment of the origin.
     window.set_position(PhysicalPosition::new(rect.x, rect.y))?;
-    window.set_size(PhysicalSize::new(rect.w.max(1) as u32, rect.h.max(1) as u32))?;
+    window.set_size(PhysicalSize::new(
+        rect.w.max(1) as u32,
+        rect.h.max(1) as u32,
+    ))?;
     window.set_position(PhysicalPosition::new(rect.x, rect.y))
 }
 
@@ -201,14 +204,10 @@ impl Surfaces {
     pub fn present(&self, app: &AppHandle, label: &str, anchor: Option<Point>, focus: bool) {
         let seq = self.next();
         self.hiding.lock().unwrap().remove(label);
-        self.pending.lock().unwrap().insert(
-            label.to_owned(),
-            Pending {
-                seq,
-                anchor,
-                focus,
-            },
-        );
+        self.pending
+            .lock()
+            .unwrap()
+            .insert(label.to_owned(), Pending { seq, anchor, focus });
         if let Err(error) = window(app, label) {
             eprintln!("Could not open the {label} surface: {error}");
             return;
@@ -226,7 +225,10 @@ impl Surfaces {
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(READY_TIMEOUT).await;
             let size = default_size(&label);
-            let _ = app.state::<AppState>().surfaces.ready(&app, &label, seq, size);
+            let _ = app
+                .state::<AppState>()
+                .surfaces
+                .ready(&app, &label, seq, size);
         });
     }
 
@@ -269,7 +271,13 @@ impl Surfaces {
                 }
                 window.show()
             })
-            .and_then(|()| if pending.focus { window.set_focus() } else { Ok(()) });
+            .and_then(|()| {
+                if pending.focus {
+                    window.set_focus()
+                } else {
+                    Ok(())
+                }
+            });
         shown.map_err(|_| "Could not show the surface.")?;
         self.placed
             .lock()
@@ -280,12 +288,20 @@ impl Surfaces {
         }
         Ok(Placement {
             rect,
-            origin: pending.anchor.map_or("top left", |anchor| origin(rect, anchor)),
+            origin: pending
+                .anchor
+                .map_or("top left", |anchor| origin(rect, anchor)),
             scale: monitor.scale,
         })
     }
 
-    fn start_following(&self, app: &AppHandle, window: &WebviewWindow, rect: Rect, size: (f64, f64)) {
+    fn start_following(
+        &self,
+        app: &AppHandle,
+        window: &WebviewWindow,
+        rect: Rect,
+        size: (f64, f64),
+    ) {
         if let (Ok(hwnd), Some(driver)) = (window.hwnd(), app.state::<AppState>().driver.get()) {
             driver.send(Command::Follow(Some(Follow {
                 window: hwnd.0 as isize,
@@ -327,12 +343,16 @@ impl Surfaces {
             driver.send(Command::ResizeCard(size));
         }
         let next = match anchor {
-            Some(anchor) if label != PANEL => place(monitor.work, anchor, size, monitor.scale, gap(label)),
+            Some(anchor) if label != PANEL => {
+                place(monitor.work, anchor, size, monitor.scale, gap(label))
+            }
             _ => {
                 let w = (size.0 * monitor.scale).round() as i32;
                 let h = (size.1 * monitor.scale).round() as i32;
+                // Keep x, unless growing (the wide calendar review) would run
+                // off the right edge; then slide left onto the work area.
                 Rect::new(
-                    rect.x,
+                    rect.x.min(monitor.work.right() - w).max(monitor.work.x),
                     rect.y.min(monitor.work.bottom() - h).max(monitor.work.y),
                     w,
                     h,
@@ -351,7 +371,11 @@ impl Surfaces {
 
     /// Where `label` currently sits, if shown.
     pub fn rect(&self, label: &str) -> Option<Rect> {
-        self.placed.lock().unwrap().get(label).map(|(rect, _)| *rect)
+        self.placed
+            .lock()
+            .unwrap()
+            .get(label)
+            .map(|(rect, _)| *rect)
     }
 
     /// Plays the exit animation, then hides `label`.
@@ -411,7 +435,10 @@ impl Surfaces {
                 },
             );
             let _ = window.set_ignore_cursor_events(false);
-            if set_rect(&window, monitor.bounds).and_then(|()| window.show()).is_ok() {
+            if set_rect(&window, monitor.bounds)
+                .and_then(|()| window.show())
+                .is_ok()
+            {
                 active.push((label, *monitor));
             }
         }

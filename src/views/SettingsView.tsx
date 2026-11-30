@@ -9,7 +9,7 @@ type Server = { name: string; command?: string; args?: string[]; url?: string; g
 type Config = {
   scheduley_url: string; text_model: string; vision_model: string; time_zone: string;
   selection_hotkey: string; snip_hotkey: string; blocklist: string[]; skills: Skill[]; servers: Server[];
-  peek_enabled: boolean; peek_delay_ms: number; snap_on_double_click: boolean;
+  peek_enabled: boolean; highlight_peek: boolean; peek_delay_ms: number; snap_on_double_click: boolean;
   keep_model_minutes: number; show_toggle: boolean; toggle_position: [number, number] | null;
   auto_update: boolean; update_dir: string;
 };
@@ -102,6 +102,7 @@ export function SettingsView() {
           <input type="range" min={250} max={2000} step={50} value={config.peek_delay_ms} disabled={!config.peek_enabled}
             onChange={e => set("peek_delay_ms", Number(e.target.value))} />
         </label>
+        <label className="check"><input type="checkbox" checked={config.highlight_peek} onChange={e => set("highlight_peek", e.target.checked)} /> Show suggestions when I highlight text</label>
         <label className="check"><input type="checkbox" checked={config.snap_on_double_click} onChange={e => set("snap_on_double_click", e.target.checked)} /> Double-click empty space to select an area</label>
       </section>
       <section className="card settings-card">

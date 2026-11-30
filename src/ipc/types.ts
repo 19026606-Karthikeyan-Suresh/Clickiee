@@ -4,7 +4,7 @@
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor";
 export type ActionId = "calendar" | "explain" | "rewrite" | "translate" | "guide" | "agent" | "press";
-export type Suggestion = "rewrite" | "review_event" | "activate" | "read";
+export type Suggestion = "rewrite" | "highlight" | "review_event" | "activate" | "read";
 
 export type Offer = { action: ActionId; label: string; detail: string; rank: number };
 export type Activation = { id: string; action: "Invoke" | "Toggle"; control: string; app: string; state: "On" | "Off" | "Indeterminate" | null };
@@ -17,6 +17,27 @@ export type Step = { instruction: string; rect: Rect };
 export type Line = { text: string; rect: Rect };
 export type Availability = "Free" | "Busy" | "Unknown";
 export type Badge = { rect: Rect; label: Availability };
+
+// Calendar review (src-tauri/src/services/calendar.rs, booking.rs).
+export type Calendar = { id: string; name: string; writable: boolean; primary: boolean };
+export type CalendarList = { calendars: Calendar[]; connection: number[] };
+/** A problem with one proposed event. Times are local wall times. */
+export type Issue =
+  | { kind: "conflict"; with: string; busy_only: boolean; start: string; end: string }
+  | { kind: "overlap"; with: number; start: string; end: string }
+  | { kind: "duplicate"; with: string }
+  | { kind: "past" }
+  | { kind: "invalid"; message: string };
+/** Something already on the calendars; times are local wall times ("YYYY-MM-DDTHH:MM", or dates when all-day). */
+export type Existing = { calendar_id: string; title: string; start: string; end: string; all_day: boolean; busy: boolean; event: boolean };
+export type Checked = { start: string; end: string; availability: Availability; issues: Issue[] };
+export type Review = { weeks: string[]; existing: Existing[]; drafts: Checked[]; complete: boolean; notice: string | null; now: string };
+export type Candidate = { event: Draft; selected: boolean };
+export type Chosen = { key: string; event: Draft; calendar_id: string; availability: Availability };
+export type SaveStatus = "pending" | "added" | "retry" | "failed" | "undone" | "undo_failed";
+export type SaveRow = { key: string; title: string; status: SaveStatus; message: string; link?: string };
+export type Results = { kind: "results"; id: string; rows: SaveRow[]; undo_ms: number };
+export type Booking = Results | { kind: "review"; changed: string[] };
 export type Call = { server: string; tool: string; arguments: Record<string, unknown> };
 
 export type Outcome =
@@ -43,7 +64,8 @@ export type Card = {
   outcome: Outcome | null; message: string; app: string; redactions: number;
 };
 
-export type Peek = { id: number; phrase: string; app: string; offers: Offer[] };
+/** `copy`: the highlight couldn't be read directly; offer to copy it instead. */
+export type Peek = { id: number; phrase: string; app: string; offers: Offer[]; copy: boolean };
 
 export type Phase = "idle" | "hover-peek" | "snap-selecting" | "analyzing" | "decision-pending";
 export type Snapshot = { phase: Phase; surface: "card" | "panel"; running: boolean; session: number; cursor_mode: boolean };

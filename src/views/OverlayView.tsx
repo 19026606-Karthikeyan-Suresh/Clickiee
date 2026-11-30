@@ -3,7 +3,7 @@
 // transform so step changes glide instead of jumping.
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { availabilityLabel } from "../components/panel/CalendarPreview";
+import { availabilityLabel } from "../components/calendar/CalendarReview";
 import { PaperPlane } from "../components/cursor/PaperPlane";
 import { commands } from "../ipc/commands";
 import { useEvent } from "../ipc/events";

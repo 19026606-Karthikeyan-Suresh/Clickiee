@@ -35,8 +35,10 @@ fn changed(reason: &str) -> String {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Suggestion {
-    /// Selected text the user could rewrite.
+    /// Selected text in an editable field the user could rewrite.
     Rewrite,
+    /// Text the user highlighted to learn about (or read-only selected text).
+    Highlight,
     /// Text that mentions a concrete meeting or appointment.
     ReviewEvent,
     /// A button or toggle Clickiee could press after approval.
@@ -69,10 +71,13 @@ pub struct Observation {
     pub context: Context,
     /// The scrubbed word-to-phrase span under the pointer, if any.
     pub phrase: String,
+    /// Set only for an editable selection, which Clickiee may replace.
     pub fingerprint: Option<[u8; 32]>,
     pub preview: Option<Preview>,
     pub same_target: bool,
     pub generation: u64,
+    /// A highlight UI Automation couldn't read: offer to copy it instead.
+    pub copy: bool,
 }
 
 struct Target {
@@ -96,6 +101,8 @@ pub enum Request {
         generation: u64,
         point: (i32, i32),
         blocklist: Vec<String>,
+        /// Where the highlighting drag started, when this is a highlight.
+        highlight: Option<Point>,
     },
     Approve {
         generation: u64,
@@ -133,9 +140,10 @@ pub fn start(
                         generation,
                         point,
                         blocklist,
+                        highlight,
                     } => {
                         let observation = uia.and_then(|uia| {
-                            inspect(uia, point, &blocklist, generation, &mut target)
+                            inspect(uia, point, &blocklist, generation, highlight, &mut target)
                         });
                         if observation.is_none() {
                             target = None;
@@ -279,6 +287,27 @@ fn checked_hit(
     }
 }
 
+/// The focused text element of the window under the pointer, for highlights
+/// where hit-testing fails. Same guards: privacy check, same process, no
+/// password or protected fields.
+fn focused_text(
+    uia: &IUIAutomation,
+    source: &Source,
+    blocklist: &[String],
+) -> Option<Vec<IUIAutomationElement>> {
+    source.guard_point(uia, blocklist).ok()?;
+    unsafe {
+        let focus = uia.GetFocusedElement().ok()?;
+        if focus.CurrentProcessId().ok()? as u32 != source.pid() || protected(&focus)? {
+            return None;
+        }
+        focus
+            .GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
+            .ok()?;
+        source.still_at_point().then(|| vec![focus])
+    }
+}
+
 fn text_pattern(
     hit: &[IUIAutomationElement],
 ) -> Option<(&IUIAutomationElement, IUIAutomationTextPattern)> {
@@ -291,6 +320,39 @@ fn text_pattern(
 }
 
 fn selection(uia: &IUIAutomation, hit: &[IUIAutomationElement]) -> Option<String> {
+    selected_range(uia, hit).map(|found| found.text)
+}
+
+struct Selected {
+    text: String,
+    range: IUIAutomationTextRange,
+    editable: bool,
+}
+
+/// Whether the focused element holding a selection accepts typing: its
+/// ValuePattern says so, or else the text itself isn't marked read-only.
+fn editable(focus: &IUIAutomationElement, range: &IUIAutomationTextRange) -> bool {
+    unsafe {
+        if let Ok(value) =
+            focus.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+        {
+            return value
+                .CurrentIsReadOnly()
+                .is_ok_and(|read_only| !read_only.as_bool());
+        }
+        if let Ok(attribute) = range.GetAttributeValue(UIA_IsReadOnlyAttributeId)
+            && let Ok(read_only) = bool::try_from(&attribute)
+        {
+            return !read_only;
+        }
+        focus
+            .CurrentControlType()
+            .is_ok_and(|kind| kind == UIA_EditControlTypeId)
+    }
+}
+
+/// The focused text's single selection, if it covers the element under the pointer.
+fn selected_range(uia: &IUIAutomation, hit: &[IUIAutomationElement]) -> Option<Selected> {
     let (owner, pattern) = text_pattern(hit)?;
     unsafe {
         let focus = uia.GetFocusedElement().ok()?;
@@ -298,7 +360,7 @@ fn selection(uia: &IUIAutomation, hit: &[IUIAutomationElement]) -> Option<String
             return None;
         }
         let walker = uia.RawViewWalker().ok()?;
-        let mut current = focus;
+        let mut current = focus.clone();
         let mut focused = false;
         for _ in 0..16 {
             if same(uia, &current, owner) {
@@ -328,8 +390,71 @@ fn selection(uia: &IUIAutomation, hit: &[IUIAutomationElement]) -> Option<String
                 return None;
             }
         }
-        Some(selected)
+        let editable = editable(&focus, &range);
+        Some(Selected {
+            text: selected,
+            range,
+            editable,
+        })
     }
+}
+
+/// The paragraph around a highlighted range and nearby text for context
+/// (two paragraphs before through one after), cut like hover text.
+fn around(range: &IUIAutomationTextRange) -> (String, String) {
+    unsafe {
+        let paragraph = range
+            .Clone()
+            .ok()
+            .and_then(|paragraph| {
+                paragraph.ExpandToEnclosingUnit(TextUnit_Paragraph).ok()?;
+                paragraph.GetText(4000).ok().map(|text| text.to_string())
+            })
+            .unwrap_or_default();
+        let nearby = (|| {
+            let before = range.Clone().ok()?;
+            before
+                .MoveEndpointByRange(
+                    TextPatternRangeEndpoint_End,
+                    range,
+                    TextPatternRangeEndpoint_Start,
+                )
+                .ok()?;
+            before
+                .MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Paragraph, -2)
+                .ok()?;
+            let after = range.Clone().ok()?;
+            after
+                .MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Paragraph, 1)
+                .ok()?;
+            let before = before.GetText(-1).ok()?.to_string();
+            let after = after.GetText((NEARBY_AFTER * 8) as i32).ok()?.to_string();
+            Some(join_nearby(&before, &after))
+        })()
+        .unwrap_or_default();
+        (paragraph, nearby)
+    }
+}
+
+/// Text-like elements where a drag probably selected text, even when UI
+/// Automation can't read the selection.
+fn text_like(hit: &[IUIAutomationElement], from: Point) -> bool {
+    hit.iter().take(4).any(|element| unsafe {
+        let kind = element.CurrentControlType().unwrap_or_default();
+        let textual = [
+            UIA_DocumentControlTypeId,
+            UIA_EditControlTypeId,
+            UIA_TextControlTypeId,
+        ]
+        .contains(&kind)
+            || element.GetCurrentPattern(UIA_TextPatternId).is_ok();
+        textual
+            && element
+                .CurrentBoundingRectangle()
+                .ok()
+                .and_then(rect)
+                .is_some_and(|bounds| bounds.contains(from.0, from.1))
+    })
 }
 
 fn selection_intersects(range: &IUIAutomationTextRange, bounds: Rect) -> Option<bool> {
@@ -398,21 +523,37 @@ fn surroundings(hit: &[IUIAutomationElement], (x, y): Point) -> Option<Surroundi
             .MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Word, 4)
             .ok()?;
         if phrase
-            .CompareEndpoints(TextPatternRangeEndpoint_Start, &line, TextPatternRangeEndpoint_Start)
+            .CompareEndpoints(
+                TextPatternRangeEndpoint_Start,
+                &line,
+                TextPatternRangeEndpoint_Start,
+            )
             .ok()?
             < 0
         {
             phrase
-                .MoveEndpointByRange(TextPatternRangeEndpoint_Start, &line, TextPatternRangeEndpoint_Start)
+                .MoveEndpointByRange(
+                    TextPatternRangeEndpoint_Start,
+                    &line,
+                    TextPatternRangeEndpoint_Start,
+                )
                 .ok()?;
         }
         if phrase
-            .CompareEndpoints(TextPatternRangeEndpoint_End, &line, TextPatternRangeEndpoint_End)
+            .CompareEndpoints(
+                TextPatternRangeEndpoint_End,
+                &line,
+                TextPatternRangeEndpoint_End,
+            )
             .ok()?
             > 0
         {
             phrase
-                .MoveEndpointByRange(TextPatternRangeEndpoint_End, &line, TextPatternRangeEndpoint_End)
+                .MoveEndpointByRange(
+                    TextPatternRangeEndpoint_End,
+                    &line,
+                    TextPatternRangeEndpoint_End,
+                )
                 .ok()?;
         }
         let phrase_text = phrase.GetText(240).ok()?.to_string();
@@ -421,7 +562,11 @@ fn surroundings(hit: &[IUIAutomationElement], (x, y): Point) -> Option<Surroundi
         let nearby = (|| {
             let before = word.Clone().ok()?;
             before
-                .MoveEndpointByRange(TextPatternRangeEndpoint_End, &word, TextPatternRangeEndpoint_Start)
+                .MoveEndpointByRange(
+                    TextPatternRangeEndpoint_End,
+                    &word,
+                    TextPatternRangeEndpoint_Start,
+                )
                 .ok()?;
             before
                 .MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Paragraph, -3)
@@ -464,8 +609,10 @@ fn join_nearby(before: &str, after: &str) -> String {
         .map(str::trim)
         .filter(|line| !line.is_empty())
         .collect::<Vec<_>>()
-        .join("
-")
+        .join(
+            "
+",
+        )
 }
 
 /// Keeps a hover phrase short: one clause, at most eight words.
@@ -557,13 +704,16 @@ fn action(element: &IUIAutomationElement) -> Option<Action> {
 pub(crate) fn suggestion(
     text: &str,
     selection: bool,
+    editable: bool,
     actionable: bool,
     readable: bool,
 ) -> Option<Suggestion> {
     if signals::mentions_event(text) {
         Some(Suggestion::ReviewEvent)
-    } else if selection {
+    } else if selection && editable {
         Some(Suggestion::Rewrite)
+    } else if selection {
+        Some(Suggestion::Highlight)
     } else if actionable {
         Some(Suggestion::Activate)
     } else if readable {
@@ -578,19 +728,44 @@ fn inspect(
     point: (i32, i32),
     blocklist: &[String],
     generation: u64,
+    highlight: Option<Point>,
     previous: &mut Option<Target>,
 ) -> Option<Observation> {
     let source = Source::at_point(point).ok()?;
-    let hit = checked_hit(uia, &source, blocklist)?;
+    // Some apps (Windows 11 Notepad) report text bounds that don't match the
+    // screen, so hit-testing misses. A highlight lives in the focused text, so
+    // fall back to it, still in the window under the pointer.
+    let (hit, focused) = match checked_hit(uia, &source, blocklist) {
+        Some(hit) => (hit, false),
+        None if highlight.is_some() => (focused_text(uia, &source, blocklist)?, true),
+        None => return None,
+    };
     let element = &hit[0];
     let raw_label = label(element)?;
     let label_hash = digest(&raw_label);
     let (label, redactions) = privacy::scrub(&raw_label);
-    let selected = selection(uia, &hit);
+    let found = selected_range(uia, &hit);
+    let editable = found.as_ref().is_some_and(|found| found.editable);
+    let selected = found.as_ref().map(|found| found.text.clone());
     let fingerprint = selected.as_deref().map(digest);
-    let (line, raw_phrase, raw_nearby) = surroundings(&hit, point)
-        .map(|found| (found.line, found.phrase, found.nearby))
-        .unwrap_or_default();
+    // A highlight reads the paragraph around the selection; hovering reads
+    // the line and phrase under the pointer.
+    let (line, raw_phrase, raw_nearby) = match (&highlight, &found) {
+        (Some(_), Some(found)) => {
+            let (paragraph, nearby) = around(&found.range);
+            (paragraph, trim_phrase(&found.text), nearby)
+        }
+        _ => surroundings(&hit, point)
+            .map(|found| (found.line, found.phrase, found.nearby))
+            .unwrap_or_default(),
+    };
+    // A highlight UI Automation can't read (some PDF viewers, canvases) over
+    // text where the drag began: offer to copy it rather than showing nothing.
+    let copy = highlight.is_some_and(|from| found.is_none() && text_like(&hit, from));
+
+    if highlight.is_some() && found.is_none() && !copy {
+        return None;
+    }
     let raw_text = selected.unwrap_or_else(|| raw_phrase.clone());
     let (text, text_redactions) = privacy::scrub(&raw_text);
     let (phrase, phrase_redactions) = privacy::scrub(&raw_phrase);
@@ -621,13 +796,24 @@ fn inspect(
             },
         ))
     });
-    let kind = suggestion(
-        &format!("{label}\n{text}\n{line}"),
-        fingerprint.is_some(),
-        action.is_some(),
-        !phrase.trim().is_empty(),
-    )?;
-    let bounds = rect(unsafe { element.CurrentBoundingRectangle().ok()? })?;
+    let kind = if copy {
+        Suggestion::Highlight
+    } else if highlight.is_some() {
+        suggestion(&text, true, false, false, true)?
+    } else {
+        suggestion(
+            &format!("{label}\n{text}\n{line}"),
+            fingerprint.is_some(),
+            editable,
+            action.is_some(),
+            !phrase.trim().is_empty(),
+        )?
+    };
+    let bounds = if focused {
+        source.bounds
+    } else {
+        rect(unsafe { element.CurrentBoundingRectangle().ok()? })?
+    };
     if !source.still_at_point() || !bounds.contains(point.0, point.1) {
         return None;
     }
@@ -635,7 +821,9 @@ fn inspect(
     context.redactions +=
         redactions + text_redactions + phrase_redactions + line_redactions + nearby_redactions;
     context.nearby = nearby;
-    context.text = if text.trim().is_empty() {
+    context.text = if copy {
+        String::new()
+    } else if text.trim().is_empty() {
         label.clone()
     } else {
         text
@@ -689,10 +877,11 @@ fn inspect(
         kind,
         context,
         phrase,
-        fingerprint,
+        fingerprint: fingerprint.filter(|_| editable),
         preview,
         same_target,
         generation,
+        copy,
     })
 }
 
@@ -753,47 +942,117 @@ fn approve(
 mod tests {
     use super::*;
 
+    /// Prints what a highlight at a screen point reads:
+    /// `CLICKIEE_POINT=612,461 cargo test inspect_highlight -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "inspects the live desktop"]
+    fn inspect_highlight() {
+        let Ok(point) = std::env::var("CLICKIEE_POINT") else {
+            return;
+        };
+        let mut parts = point.split(',').map(|n| n.trim().parse::<i32>().unwrap());
+        let point = (parts.next().unwrap(), parts.next().unwrap());
+        let automation = Automation::new().unwrap();
+        let uia = &automation.0;
+        let source = Source::at_point(point).unwrap();
+        println!(
+            "window {} pid {} still {}",
+            source.exe,
+            source.pid(),
+            source.still_at_point()
+        );
+        println!("checked_hit {}", checked_hit(uia, &source, &[]).is_some());
+        unsafe {
+            let focus = uia.GetFocusedElement().unwrap();
+            println!(
+                "focus pid {:?} type {:?} protected {:?} text {}",
+                focus.CurrentProcessId(),
+                focus.CurrentControlType(),
+                protected(&focus),
+                focus
+                    .GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
+                    .is_ok()
+            );
+        }
+        let found = focused_text(uia, &source, &[]);
+        println!("focused_text {}", found.is_some());
+        if let Some(hit) = found {
+            let selected = selected_range(uia, &hit);
+            println!(
+                "selection {:?} editable {:?}",
+                selected.as_ref().map(|s| s.text.clone()),
+                selected.as_ref().map(|s| s.editable)
+            );
+        }
+        let observation = inspect(uia, point, &[], 1, Some(point), &mut None);
+        println!(
+            "observation {:?}",
+            observation.map(|o| (
+                o.kind,
+                o.copy,
+                o.context.text,
+                o.context.paragraph,
+                o.fingerprint.is_some()
+            ))
+        );
+    }
+
     #[test]
     fn recommends_only_concrete_events_ahead_of_rewrites() {
         assert_eq!(
-            suggestion("Meeting agenda", true, true, true),
+            suggestion("Meeting agenda", true, true, true, true),
             Some(Suggestion::Rewrite)
         );
+        // Read-only selections (web pages, documents) are for learning about.
         assert_eq!(
-            suggestion("Let's meet Tuesday at 3 PM", true, true, true),
+            suggestion("Meeting agenda", true, false, true, true),
+            Some(Suggestion::Highlight)
+        );
+        assert_eq!(
+            suggestion("Let's meet Tuesday at 3 PM", true, true, true, true),
             Some(Suggestion::ReviewEvent)
         );
         assert_eq!(
-            suggestion("Invoice dated 2026-11-30", false, false, false),
+            suggestion("Invoice dated 2026-11-30", false, false, false, false),
             None
         );
         assert_eq!(
-            suggestion("Invoice dated 2026-11-30", false, false, true),
+            suggestion("Invoice dated 2026-11-30", false, false, false, true),
             Some(Suggestion::Read)
         );
         assert_eq!(
-            suggestion("Open", false, true, true),
+            suggestion("Open", false, false, true, true),
             Some(Suggestion::Activate)
         );
     }
 
     #[test]
     fn nearby_text_is_cut_around_the_word() {
-        let before = format!("{} Classes
+        let before = format!(
+            "{} Classes
 
 
 Primal warriors.
-", "x ".repeat(600));
-        let nearby = join_nearby(&before, "Barbarian
-A fierce warrior who can enter a battle rage.");
+",
+            "x ".repeat(600)
+        );
+        let nearby = join_nearby(
+            &before,
+            "Barbarian
+A fierce warrior who can enter a battle rage.",
+        );
         assert!(nearby.starts_with('x') || nearby.starts_with("Classes"));
-        assert!(nearby.ends_with("Primal warriors.
+        assert!(nearby.ends_with(
+            "Primal warriors.
 Barbarian
-A fierce warrior who can enter a battle rage."));
+A fierce warrior who can enter a battle rage."
+        ));
         assert!(nearby.chars().count() <= NEARBY_BEFORE + NEARBY_AFTER);
-        assert!(!nearby.contains("
+        assert!(!nearby.contains(
+            "
 
-"));
+"
+        ));
     }
 
     #[test]
