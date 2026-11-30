@@ -46,13 +46,23 @@ pub struct Settings {
     pub peek_delay_ms: u64,
     /// Double-click empty space to start selecting an area (cursor mode only).
     pub snap_on_double_click: bool,
+    /// Minutes Ollama keeps the model loaded after an answer; 0 unloads at once.
+    pub keep_model_minutes: u64,
+    /// Show the floating cursor-mode button.
+    pub show_toggle: bool,
+    /// Where the floating button was last dragged to (physical pixels).
+    pub toggle_position: Option<[i32; 2]>,
+    /// Install signed updates from `update_dir` when Clickiee is idle.
+    pub auto_update: bool,
+    /// Folder holding `latest.json` and installers; empty uses the build default.
+    pub update_dir: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
             scheduley_url: String::new(),
-            text_model: "qwen2.5:7b".into(),
+            text_model: "qwen3:8b".into(),
             vision_model: "qwen2.5vl:7b".into(),
             time_zone: iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".into()),
             selection_hotkey: "Alt+Shift+Space".into(),
@@ -63,6 +73,11 @@ impl Default for Settings {
             peek_enabled: true,
             peek_delay_ms: 600,
             snap_on_double_click: true,
+            keep_model_minutes: 15,
+            show_toggle: true,
+            toggle_position: None,
+            auto_update: true,
+            update_dir: String::new(),
         }
     }
 }

@@ -7,7 +7,9 @@ pub mod flows;
 pub mod hotkeys;
 pub mod state;
 pub mod surfaces;
+pub mod toggle;
 pub mod tray;
+pub mod updater;
 
 pub use state::AppState;
 
@@ -73,6 +75,9 @@ pub fn run() {
             read_settings,
             save_settings,
             ollama_models,
+            toggle::set_cursor_mode,
+            updater::update_status,
+            updater::check_updates,
             booking::calendars,
             booking::calendar_preview,
             booking::add_selected,
@@ -88,6 +93,8 @@ pub fn run() {
             }
             tray::build(app)?;
             surfaces::prewarm(&handle);
+            toggle::update(&handle);
+            updater::start(&handle);
             let driver = driver::start(flows::AppHost(handle.clone()), config)
                 .map_err(std::io::Error::other)?;
             let _ = app.state::<AppState>().driver.set(driver);

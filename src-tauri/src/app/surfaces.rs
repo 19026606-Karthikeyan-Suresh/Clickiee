@@ -14,7 +14,10 @@
 //! calls `surface_exited`, then Rust hides the window. Timers cover webviews
 //! that never answer, so a surface can never get stuck on screen.
 
-use super::state::{AppState, OverlayKind};
+use super::{
+    state::{AppState, OverlayKind},
+    toggle::{self, TOGGLE},
+};
 use crate::{
     interaction::{
         driver::{Command, Follow},
@@ -96,6 +99,7 @@ fn default_size(label: &str) -> (f64, f64) {
     match label {
         PEEK => (300., 150.),
         CARD => (360., 220.),
+        TOGGLE => (toggle::SIZE, toggle::SIZE),
         _ => (420., 520.),
     }
 }
@@ -154,6 +158,9 @@ pub fn window(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
         if let Err(error) = Native::style(hwnd, style) {
             eprintln!("{error}");
         }
+    }
+    if label == TOGGLE {
+        toggle::watch_moves(app, &window);
     }
     Ok(window)
 }
@@ -386,6 +393,7 @@ impl Surfaces {
     /// Covers every monitor with its own selection overlay, so each one
     /// renders at its own DPI.
     pub fn enter_snap(&self, app: &AppHandle) {
+        toggle::hide_for_snap(app);
         let monitors = Native::monitors();
         let mut active = Vec::new();
         for (index, monitor) in monitors.iter().enumerate() {
@@ -443,6 +451,7 @@ impl Surfaces {
                 let _ = window.hide();
             }
         }
+        toggle::restore_after_snap(app);
     }
 
     // ── Overlay (guide steps, calendar badges, notices) ─────────────────

@@ -33,6 +33,9 @@ export const commands = {
   stopAgent: (session: number) => invoke<void>("stop_agent", { session }),
   openSettings: () => invoke<void>("open_settings"),
 
+  // Cursor mode (floating button, panel and Settings)
+  setCursorMode: (on: boolean) => invoke<void>("set_cursor_mode", { on }),
+
   // Overlay
   currentOverlay: () => invoke<Overlay>("current_overlay"),
 };

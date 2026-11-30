@@ -368,9 +368,21 @@ fn selection_intersects(range: &IUIAutomationTextRange, bounds: Rect) -> Option<
     }
 }
 
-/// The line under the pointer and a short phrase around the word under it
-/// (up to three words before and four after, never crossing the line).
-fn snippet(hit: &[IUIAutomationElement], (x, y): Point) -> Option<(String, String)> {
+/// Hover text under the pointer: the line, a short phrase around the word
+/// (up to three words before and four after, never crossing the line), and
+/// nearby text for context (the two paragraphs before the word's paragraph
+/// through the one after it, cut to [`NEARBY_BEFORE`] + [`NEARBY_AFTER`]
+/// characters around the word).
+struct Surroundings {
+    line: String,
+    phrase: String,
+    nearby: String,
+}
+
+const NEARBY_BEFORE: usize = 800;
+const NEARBY_AFTER: usize = 400;
+
+fn surroundings(hit: &[IUIAutomationElement], (x, y): Point) -> Option<Surroundings> {
     unsafe {
         let (_, pattern) = text_pattern(hit)?;
         let word = pattern.RangeFromPoint(POINT { x, y }).ok()?;
@@ -404,8 +416,56 @@ fn snippet(hit: &[IUIAutomationElement], (x, y): Point) -> Option<(String, Strin
                 .ok()?;
         }
         let phrase_text = phrase.GetText(240).ok()?.to_string();
-        Some((line_text, trim_phrase(&phrase_text)))
+        // Nearby text is best effort: providers without paragraph support
+        // still give the line and phrase.
+        let nearby = (|| {
+            let before = word.Clone().ok()?;
+            before
+                .MoveEndpointByRange(TextPatternRangeEndpoint_End, &word, TextPatternRangeEndpoint_Start)
+                .ok()?;
+            before
+                .MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Paragraph, -3)
+                .ok()?;
+            let after = word.Clone().ok()?;
+            after
+                .MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Paragraph, 2)
+                .ok()?;
+            let before = before.GetText(-1).ok()?.to_string();
+            let after = after.GetText((NEARBY_AFTER * 4) as i32).ok()?.to_string();
+            Some(join_nearby(&before, &after))
+        })()
+        .unwrap_or_default();
+        Some(Surroundings {
+            line: line_text,
+            phrase: trim_phrase(&phrase_text),
+            nearby,
+        })
     }
+}
+
+/// The tail of `before` and the head of `after` (which starts with the word),
+/// cut on whitespace, one trimmed line per row with blank lines dropped.
+fn join_nearby(before: &str, after: &str) -> String {
+    let skip = before.chars().count().saturating_sub(NEARBY_BEFORE);
+    let mut head: String = before.chars().skip(skip).collect();
+    if skip > 0
+        && let Some(space) = head.find(char::is_whitespace)
+    {
+        head.drain(..=space);
+    }
+    let mut tail: String = after.chars().take(NEARBY_AFTER).collect();
+    if after.chars().count() > NEARBY_AFTER
+        && let Some(space) = tail.rfind(char::is_whitespace)
+    {
+        tail.truncate(space);
+    }
+    format!("{head}{tail}")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("
+")
 }
 
 /// Keeps a hover phrase short: one clause, at most eight words.
@@ -528,11 +588,14 @@ fn inspect(
     let (label, redactions) = privacy::scrub(&raw_label);
     let selected = selection(uia, &hit);
     let fingerprint = selected.as_deref().map(digest);
-    let (line, raw_phrase) = snippet(&hit, point).unwrap_or_default();
+    let (line, raw_phrase, raw_nearby) = surroundings(&hit, point)
+        .map(|found| (found.line, found.phrase, found.nearby))
+        .unwrap_or_default();
     let raw_text = selected.unwrap_or_else(|| raw_phrase.clone());
     let (text, text_redactions) = privacy::scrub(&raw_text);
     let (phrase, phrase_redactions) = privacy::scrub(&raw_phrase);
     let (line, line_redactions) = privacy::scrub(&line);
+    let (nearby, nearby_redactions) = privacy::scrub(&raw_nearby);
     let action = hit.iter().take(8).find_map(|candidate| {
         let selected_action = action(candidate)?;
         let (x, y) = point;
@@ -569,7 +632,9 @@ fn inspect(
         return None;
     }
     let mut context = describe(&source);
-    context.redactions += redactions + text_redactions + phrase_redactions + line_redactions;
+    context.redactions +=
+        redactions + text_redactions + phrase_redactions + line_redactions + nearby_redactions;
+    context.nearby = nearby;
     context.text = if text.trim().is_empty() {
         label.clone()
     } else {
@@ -710,6 +775,25 @@ mod tests {
             suggestion("Open", false, true, true),
             Some(Suggestion::Activate)
         );
+    }
+
+    #[test]
+    fn nearby_text_is_cut_around_the_word() {
+        let before = format!("{} Classes
+
+
+Primal warriors.
+", "x ".repeat(600));
+        let nearby = join_nearby(&before, "Barbarian
+A fierce warrior who can enter a battle rage.");
+        assert!(nearby.starts_with('x') || nearby.starts_with("Classes"));
+        assert!(nearby.ends_with("Primal warriors.
+Barbarian
+A fierce warrior who can enter a battle rage."));
+        assert!(nearby.chars().count() <= NEARBY_BEFORE + NEARBY_AFTER);
+        assert!(!nearby.contains("
+
+"));
     }
 
     #[test]

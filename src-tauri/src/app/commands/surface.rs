@@ -6,7 +6,8 @@ use crate::{
         allow,
         flows::{self, dispatch},
         state::{AppState, Card, Overlay, Peek},
-        surfaces::{CARD, OVERLAY, PANEL, PEEK, Placement},
+        surfaces::{CARD, OVERLAY, PANEL, PEEK, Placement, SETTINGS},
+        toggle::TOGGLE,
     },
     interaction::{Event, Snapshot},
 };
@@ -60,7 +61,9 @@ pub fn surface_resize(
 
 #[tauri::command]
 pub fn interaction_state(app: AppHandle, window: WebviewWindow) -> Result<Snapshot, String> {
-    surface(&window)?;
+    if ![TOGGLE, SETTINGS].contains(&window.label()) {
+        surface(&window)?;
+    }
     Ok(flows::snapshot(&app))
 }
 

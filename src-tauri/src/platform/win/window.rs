@@ -213,13 +213,17 @@ impl Source {
     }
 }
 
-/// Scrubbed title and executable name of a window.
+/// Scrubbed title and executable name of a window, plus the page's host and
+/// path when it is a browser whose address the privacy guard just read.
 pub fn describe(source: &Source) -> Context {
     let (title, redactions) = privacy::scrub(&source.title);
     Context {
         title,
         redactions,
         exe: privacy::scrub(&source.exe).0,
+        site: cached_url(source)
+            .map(|url| privacy::site(&url))
+            .unwrap_or_default(),
         ..Default::default()
     }
 }

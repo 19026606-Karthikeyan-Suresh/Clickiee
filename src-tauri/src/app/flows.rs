@@ -4,7 +4,8 @@
 use super::{
     entry::Mode,
     state::{AppState, CardStatus, OverlayKind, Peek, Session},
-    surfaces::{CARD, OVERLAY, PANEL, PEEK},
+    surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
+    toggle::TOGGLE,
 };
 use crate::{
     analysis::{
@@ -16,7 +17,7 @@ use crate::{
         Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, TextAccess,
         TextRecognition, WindowInspector, accessibility::Observation, win::window::describe,
     },
-    services::settings,
+    services::{ai, settings},
 };
 use serde::Serialize;
 use std::{
@@ -53,6 +54,7 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             if let Some((peek, anchor)) = peek {
                 let _ = app.emit_to(PEEK, "peek", peek);
                 state.surfaces.present(app, PEEK, Some(anchor), false);
+                warm(app);
             }
         }
         Effect::HidePeek => state.surfaces.dismiss(app, PEEK),
@@ -86,11 +88,19 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             }
         }
         Effect::Publish => {
-            for label in [PANEL, CARD, PEEK, OVERLAY] {
+            for label in [PANEL, CARD, PEEK, OVERLAY, TOGGLE, SETTINGS] {
                 let _ = app.emit_to(label, "interaction", snapshot);
             }
         }
     }
+}
+
+/// Loads the local model in the background so the next answer starts fast.
+pub fn warm(app: &AppHandle) {
+    let Ok(settings) = settings::load(app) else {
+        return;
+    };
+    tauri::async_runtime::spawn(async move { ai::warm(&settings).await });
 }
 
 /// Starts a capture from a hotkey, the tray or a deep link.
@@ -123,6 +133,7 @@ fn show(app: &AppHandle, session: u64, surface: Surface) {
             state.surfaces.present(app, CARD, Some(anchor), false);
         }
         Surface::Panel => {
+            warm(app);
             state.surfaces.dismiss(app, CARD);
             let _ = app.emit_to(PANEL, "capture", view);
             state
@@ -572,6 +583,9 @@ pub async fn run_action(
         },
     )
     .await?;
+    if let Some(note) = ai::take_notice() {
+        state.surfaces.notice(app, &note);
+    }
     state
         .with_session(session, |active| {
             if active.model_job != job {
@@ -707,6 +721,9 @@ impl Host for AppHost {
         }
         if let Some(tray) = app.tray_by_id("clickiee") {
             let _ = tray.set_tooltip(Some(if on { "Clickiee is listening" } else { "Clickiee" }));
+        }
+        if on {
+            warm(app);
         }
         if let Err(error) = result {
             state.surfaces.notice(app, &error);

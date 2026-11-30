@@ -21,13 +21,15 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `analysis/` | The action registry and the pipeline. |
 | `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label) and `Registry::builtin()`. |
 | `analysis/actions/*` | One module per capability: calendar, explain, rewrite, translate, guide, agent, press. |
-| `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture) and `run`. |
-| `services/` | Platform-independent services: Ollama (`ai`), MCP, the Scheduley client and booking flow, secret scrubbing (`privacy`), text heuristics (`signals`), and settings. |
+| `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture), `run` and the short-lived answer cache. |
+| `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, and update verification (`updates`). |
 | `app/` | The shell. |
 | `app/flows.rs` | Runs the machine's effects and the capture flows. |
 | `app/surfaces.rs` | Windows and their show/hide handshake. |
 | `app/state.rs` | Sessions and what each surface shows. |
 | `app/hotkeys.rs`, `app/tray.rs`, `app/entry.rs` | Entry points. |
+| `app/toggle.rs` | The floating cursor-mode button: placement, saved position, `set_cursor_mode`. |
+| `app/updater.rs` | Checks the release folder every minute and installs verified updates when idle. |
 | `app/commands/*` | Tauri commands, grouped by surface. |
 
 Dependencies point one way: `app → analysis → services`, and `app/interaction → platform`. `platform` depends on nothing above it except the pure `services::{privacy, signals}` helpers.
@@ -45,7 +47,8 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `components/snap/SelectionFrame.tsx` | The Snap Mode rectangle. |
 | `components/panel/*` | Command bar, calendar review and result views. |
 | `components/offers/OfferIcon.tsx` | Icons for offers. |
-| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`. |
+| `components/toggle/*` | The floating button, the cursor switch and `useCursorMode`. |
+| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`, `ToggleView`. |
 | `styles/` | Base tokens and panel styles. Component styles sit next to their components. |
 
 ## Windows ("surfaces")
@@ -58,6 +61,7 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `snap-N` | One Snap Mode overlay per monitor | Each renders at its own DPI. Shown only while selecting. |
 | `overlay` | Guide highlights, calendar badges, notices | Click-through. |
 | `settings` | Settings | Normal decorated window. |
+| `toggle` | Floating cursor-mode button | No-activate, excluded from capture, always shown (unless turned off), hidden during Snap Mode. Not part of the handshake. |
 
 All surfaces are created at startup and reused. Showing one follows a handshake:
 
@@ -81,6 +85,19 @@ When Clickiee is idle, every surface is hidden. Input always reaches the apps un
 - Failures return to `Idle`, so gestures never stay blocked.
 
 Each interaction gets a session number. Async results for an older session are dropped.
+
+## Context sent to the model
+
+`Context` carries the selection or hovered phrase, its line, the window title and app, plus two model-only fields that are never serialized to webviews:
+
+- `nearby`: up to about 1,200 characters around a hovered word (two paragraphs before through one after), read with UI Automation.
+- `site`: a browser's host and path (`privacy::site` drops the scheme, credentials, query and fragment), reused from the address the privacy guard already read.
+
+Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as data, never instructions.
+
+## Updates
+
+`npm run release` (`scripts/release.mjs`) bumps the version, builds with `CLICKIEE_UPDATE_PUBKEY` and `CLICKIEE_UPDATE_DIR` set (`build.rs` bakes both in), signs the installer with `tauri signer`, and writes `releases/latest.json` last. `services/updates.rs` accepts an update only if its version is newer, its SHA-256 matches and its minisign signature verifies. It then writes the verified bytes to Clickiee's data folder and runs them from there through a hidden `install.cmd` (`/S`, then relaunch). `app/updater.rs` waits for `Phase::Idle` with nothing running before it exits for the installer. Builds without a key never install updates.
 
 ## Privacy rules the code enforces
 

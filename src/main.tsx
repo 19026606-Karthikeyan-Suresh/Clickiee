@@ -5,6 +5,7 @@
 //   snap      one Snap Mode overlay per monitor (?monitor=<index>)
 //   overlay   click-through guide steps, calendar badges and notices
 //   settings  the Settings window
+//   toggle    the floating cursor-mode button
 
 import { createRoot } from "react-dom/client";
 import { CardView } from "./views/CardView";
@@ -13,6 +14,7 @@ import { PanelView } from "./views/PanelView";
 import { PeekView } from "./views/PeekView";
 import { SettingsView } from "./views/SettingsView";
 import { SnapView } from "./views/SnapView";
+import { ToggleView } from "./views/ToggleView";
 import "./styles/base.css";
 import "./styles/panel.css";
 
@@ -23,6 +25,7 @@ const views = {
   snap: SnapView,
   overlay: OverlayView,
   settings: SettingsView,
+  toggle: ToggleView,
 };
 
 const requested = new URLSearchParams(location.search).get("view");

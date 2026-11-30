@@ -15,18 +15,29 @@ pub mod translate;
 use super::{Job, Outcome};
 use crate::services::ai;
 
-/// Shared runner for the text actions: stream a local-model answer.
-pub(super) async fn answer(job: &Job<'_>, default_prompt: &str, replace: bool) -> Result<Outcome, String> {
-    let prompt = if job.request.is_empty() {
-        default_prompt
+/// Shared runner for the text actions: stream a local-model answer of at
+/// most `max_tokens` (a typed question may run to 900).
+pub(super) async fn answer(
+    job: &Job<'_>,
+    default_prompt: &str,
+    replace: bool,
+    max_tokens: u32,
+) -> Result<Outcome, String> {
+    let (prompt, max_tokens) = if job.request.is_empty() {
+        (default_prompt, max_tokens)
     } else {
-        job.request
+        (job.request, max_tokens.max(900))
     };
-    let text = ai::answer(job.settings, job.context, prompt, |partial| {
+    let text = ai::answer(job.settings, job.context, prompt, max_tokens, |partial| {
         job.host.stream(partial)
     })
     .await?;
     Ok(Outcome::Answer { text, replace })
+}
+
+/// A token budget that grows with the input, for rewrites and translations.
+pub(super) fn scaled(text: &str) -> u32 {
+    (text.chars().count() as u32 / 2 + 160).clamp(256, 1800)
 }
 
 /// Has the content any readable text at all?

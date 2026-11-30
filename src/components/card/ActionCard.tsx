@@ -1,11 +1,26 @@
 // The analysis card: grows out of the pointer after a snap or a peek choice,
 // follows the pointer, and waits for an explicit Approve or Dismiss.
 
+import { useEffect, useState } from "react";
 import { Check, Copy, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { ActionId, Card, Offer, Outcome } from "../../ipc/types";
 import { OfferIcon } from "../offers/OfferIcon";
 import { PaperPlane } from "../cursor/PaperPlane";
 import "./card.css";
+
+/** Placeholder until the first words arrive. A slow start almost always means
+ *  the local model is still loading into memory, so say that. */
+function Waiting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <div role="status">
+    <div className="shimmer" aria-hidden="true"><i /><i /><i /></div>
+    <p className="waiting">{slow ? "Loading the local model… the first answer takes a few seconds." : "Asking the local model…"}</p>
+  </div>;
+}
 
 /** The primary decision for an outcome, in plain words. */
 export function decision(outcome: Outcome): { label: string; kind: "copy" | "replace" | "press" | "expand" } {
@@ -59,7 +74,7 @@ export function ActionCard({ card, stream, busy, message, onApprove, onCopy, onD
     <div className="card-body">
       {card.status === "working" && (stream
         ? <p className="card-answer streaming">{stream}<i className="caret" aria-hidden="true" /></p>
-        : <div className="shimmer" role="status" aria-label="Working"><i /><i /><i /></div>)}
+        : <Waiting />)}
       {card.status === "ready" && outcome && <div className="reveal" key={card.offer?.action}><Summary outcome={outcome} /></div>}
       {card.status === "failed" && <p className="message reveal" role="alert">{card.message}</p>}
       {message && <p className="message reveal" role="status">{message}</p>}

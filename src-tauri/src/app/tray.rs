@@ -2,6 +2,7 @@
 
 use super::{
     commands::settings::settings_window, entry::Mode, flows::trigger, hotkeys, state::AppState,
+    updater,
 };
 use tauri::{
     App, Manager,
@@ -21,12 +22,20 @@ pub fn build(app: &App) -> tauri::Result<()> {
     )?;
     let snip = MenuItem::with_id(app, "snip", "Select an area of the screen", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+    let update = MenuItem::with_id(
+        app,
+        "update",
+        format!("Check for updates (version {})", env!("CARGO_PKG_VERSION")),
+        true,
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit Clickiee", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&cursor, &palette, &selection, &snip, &settings, &quit],
+        &[&cursor, &palette, &selection, &snip, &settings, &update, &quit],
     )?;
     let _ = app.state::<AppState>().cursor_item.set(cursor);
+    let _ = app.state::<AppState>().update_item.set(update);
     TrayIconBuilder::with_id("clickiee")
         .tooltip("Clickiee")
         .icon(tauri::image::Image::from_bytes(include_bytes!(
@@ -42,6 +51,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
             "settings" => {
                 let _ = settings_window(app);
             }
+            "update" => updater::check_from_tray(app),
             "quit" => app.exit(0),
             _ => {}
         })

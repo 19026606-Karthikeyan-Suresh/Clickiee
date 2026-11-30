@@ -4,6 +4,7 @@ use crate::{
     app::{
         allow, hotkeys,
         state::AppState,
+        toggle,
         surfaces::{self, CARD, PANEL, SETTINGS},
     },
     interaction::driver::Command,
@@ -69,6 +70,9 @@ pub async fn save_settings(
         }
     }
     config.peek_delay_ms = config.peek_delay_ms.clamp(250, 3000);
+    config.keep_model_minutes = config.keep_model_minutes.min(24 * 60);
+    // The button position is saved by dragging, not by this form.
+    config.toggle_position = prior.toggle_position;
     if disconnect {
         config.scheduley_url.clear();
     } else if !config.scheduley_url.trim().is_empty() || !token.trim().is_empty() {
@@ -97,6 +101,7 @@ pub async fn save_settings(
     if let Some(driver) = app.state::<AppState>().driver.get() {
         driver.send(Command::Settings(Box::new(config)));
     }
+    toggle::update(&app);
     Ok(())
 }
 

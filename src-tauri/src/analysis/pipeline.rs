@@ -7,7 +7,14 @@ use crate::{
     platform::{Context, Masked, accessibility::Preview},
     services::{ai, settings::Settings},
 };
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::{
+    collections::VecDeque,
+    future::Future,
+    hash::{DefaultHasher, Hash, Hasher},
+    pin::Pin,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
 
@@ -50,10 +57,137 @@ pub async fn resolve(
     })
 }
 
+/// Runs `action`. Text answers for the same scrubbed content, request and
+/// model are reused for a few minutes, so hovering the same thing again is instant.
 pub async fn run(registry: &Registry, action: ActionId, job: Job<'_>) -> Result<Outcome, String> {
-    registry
+    let key = cache_key(action, &job);
+    if let Some(key) = key
+        && let Some(outcome) = ANSWERS.lock().unwrap().get(key, Instant::now())
+    {
+        if let Outcome::Answer { text, .. } = &outcome {
+            job.host.stream(text);
+        }
+        return Ok(outcome);
+    }
+    let outcome = registry
         .get(action)
         .ok_or("That action is not available.")?
         .run(job)
-        .await
+        .await?;
+    if let Some(key) = key {
+        ANSWERS
+            .lock()
+            .unwrap()
+            .put(key, Instant::now(), outcome.clone());
+    }
+    Ok(outcome)
+}
+
+static ANSWERS: Mutex<AnswerCache> = Mutex::new(AnswerCache::new());
+
+/// Only text answers are cached; calendar drafts, guides, plans and presses
+/// depend on live state and always run.
+fn cache_key(action: ActionId, job: &Job<'_>) -> Option<u64> {
+    if !matches!(
+        action,
+        ActionId::Explain | ActionId::Rewrite | ActionId::Translate
+    ) {
+        return None;
+    }
+    let context = job.context;
+    let mut hasher = DefaultHasher::new();
+    (
+        action,
+        &job.settings.text_model,
+        &job.settings.skills.len(),
+        job.request,
+        job.replaceable,
+    )
+        .hash(&mut hasher);
+    (
+        &context.text,
+        &context.paragraph,
+        &context.nearby,
+        &context.site,
+        &context.title,
+        &context.exe,
+    )
+        .hash(&mut hasher);
+    Some(hasher.finish())
+}
+
+/// A small in-memory cache of recent outcomes (scrubbed text only).
+struct AnswerCache {
+    entries: VecDeque<(u64, Instant, Outcome)>,
+}
+
+impl AnswerCache {
+    const SIZE: usize = 16;
+    const TTL: Duration = Duration::from_secs(10 * 60);
+
+    const fn new() -> Self {
+        Self {
+            entries: VecDeque::new(),
+        }
+    }
+
+    fn get(&mut self, key: u64, now: Instant) -> Option<Outcome> {
+        self.entries
+            .retain(|(_, at, _)| now.saturating_duration_since(*at) < Self::TTL);
+        self.entries
+            .iter()
+            .find(|(candidate, ..)| *candidate == key)
+            .map(|(.., outcome)| outcome.clone())
+    }
+
+    fn put(&mut self, key: u64, now: Instant, outcome: Outcome) {
+        self.entries.retain(|(candidate, ..)| *candidate != key);
+        if self.entries.len() == Self::SIZE {
+            self.entries.pop_front();
+        }
+        self.entries.push_back((key, now, outcome));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn answer(text: &str) -> Outcome {
+        Outcome::Answer {
+            text: text.into(),
+            replace: false,
+        }
+    }
+
+    fn text(outcome: Option<Outcome>) -> Option<String> {
+        match outcome? {
+            Outcome::Answer { text, .. } => Some(text),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn answers_are_reused_until_they_expire() {
+        let mut cache = AnswerCache::new();
+        let now = Instant::now();
+        cache.put(1, now, answer("A barbarian is a D&D class."));
+        assert_eq!(
+            text(cache.get(1, now + Duration::from_secs(60))).as_deref(),
+            Some("A barbarian is a D&D class.")
+        );
+        assert!(cache.get(2, now).is_none());
+        assert!(cache.get(1, now + AnswerCache::TTL).is_none());
+    }
+
+    #[test]
+    fn the_oldest_answer_is_dropped_when_full() {
+        let mut cache = AnswerCache::new();
+        let now = Instant::now();
+        for key in 0..=AnswerCache::SIZE as u64 {
+            cache.put(key, now, answer("x"));
+        }
+        assert!(cache.get(0, now).is_none());
+        assert!(cache.get(AnswerCache::SIZE as u64, now).is_some());
+    }
 }

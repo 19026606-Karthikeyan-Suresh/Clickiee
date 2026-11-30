@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { CalendarDays, Cpu, Keyboard, Link2, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
+import { CalendarDays, Cpu, Download, Keyboard, Link2, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { errorText } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
@@ -9,7 +10,21 @@ type Config = {
   scheduley_url: string; text_model: string; vision_model: string; time_zone: string;
   selection_hotkey: string; snip_hotkey: string; blocklist: string[]; skills: Skill[]; servers: Server[];
   peek_enabled: boolean; peek_delay_ms: number; snap_on_double_click: boolean;
+  keep_model_minutes: number; show_toggle: boolean; toggle_position: [number, number] | null;
+  auto_update: boolean; update_dir: string;
 };
+type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; message: string; enabled: boolean };
+
+/** A model picker listing installed models, keeping a configured one that is missing. */
+function ModelSelect({ label, value, models, onChange }: { label: string; value: string; models: string[] | null; onChange: (value: string) => void }) {
+  if (!models) return <label className="field">{label}<input value={value} onChange={e => onChange(e.target.value)} /></label>;
+  const options = models.includes(value) ? models : [value, ...models];
+  return <label className="field">{label}
+    <select value={value} onChange={e => onChange(e.target.value)}>
+      {options.map(model => <option key={model} value={model}>{model}{models.includes(model) ? "" : " (not installed)"}</option>)}
+    </select>
+  </label>;
+}
 
 export function SettingsView() {
   const [config, setConfig] = useState<Config | null>(null);
@@ -17,7 +32,9 @@ export function SettingsView() {
   const [token, setToken] = useState("");
   const [skills, setSkills] = useState("");
   const [servers, setServers] = useState("");
-  const [models, setModels] = useState<string[]>([]);
+  const [models, setModels] = useState<string[] | null>(null);
+  const [update, setUpdate] = useState<UpdateStatus | null>(null);
+  const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState("");
   const [modelMessage, setModelMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -29,7 +46,11 @@ export function SettingsView() {
     setSkills(JSON.stringify(config.skills, null, 2));
     setServers(JSON.stringify(config.servers, null, 2));
   }
-  useEffect(() => { void read().catch(error => setMessage(errorText(error))); }, []);
+  useEffect(() => {
+    void read().catch(error => setMessage(errorText(error)));
+    void checkModels();
+    void invoke<UpdateStatus>("update_status").then(setUpdate).catch(() => {});
+  }, []);
 
   function set<K extends keyof Config>(key: K, value: Config[K]) {
     setConfig(current => current && { ...current, [key]: value });
@@ -57,8 +78,15 @@ export function SettingsView() {
     try {
       const models = await invoke<string[]>("ollama_models");
       setModels(models);
-      setModelMessage(models.length ? models.join(", ") : "Ollama is available. No models are installed.");
-    } catch (error) { setModelMessage(errorText(error)); }
+      setModelMessage(models.length ? `${models.length} models installed.` : "Ollama is running, but no models are installed. Run “ollama pull qwen3:8b”.");
+    } catch (error) { setModels(null); setModelMessage(errorText(error)); }
+  }
+
+  async function checkUpdates() {
+    setChecking(true);
+    try { setUpdate(await invoke<UpdateStatus>("check_updates")); }
+    catch (error) { setMessage(errorText(error)); }
+    finally { setChecking(false); }
   }
 
   return <main className="settings-view">
@@ -66,7 +94,9 @@ export function SettingsView() {
     {!config ? <p className="message">{message || "Loading settings…"}</p> : <form onSubmit={save}>
       <section className="card settings-card">
         <h2><MousePointer2 size={18} /> Clickiee cursor</h2>
-        <p className="muted">Turn the cursor on or off with <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>. It starts off each time Clickiee opens.</p>
+        <CursorSwitch label="Use the Clickiee cursor now" />
+        <p className="muted">Also on the floating paper-plane button, in the tray, and with <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>. It starts off each time Clickiee opens.</p>
+        <label className="check"><input type="checkbox" checked={config.show_toggle} onChange={e => set("show_toggle", e.target.checked)} /> Show the floating cursor button (drag it anywhere)</label>
         <label className="check"><input type="checkbox" checked={config.peek_enabled} onChange={e => set("peek_enabled", e.target.checked)} /> Show suggestions when I rest the pointer on text</label>
         <label className="field">Wait before suggesting ({(config.peek_delay_ms / 1000).toFixed(1)} s)
           <input type="range" min={250} max={2000} step={50} value={config.peek_delay_ms} disabled={!config.peek_enabled}
@@ -84,10 +114,19 @@ export function SettingsView() {
       <section className="card settings-card">
         <h2><Cpu size={18} /> Local AI (Ollama)</h2>
         <div className="two">
-          <label className="field">Text model<input list="models" value={config.text_model} onChange={e => set("text_model", e.target.value)} /></label>
-          <label className="field">Vision model<input list="models" value={config.vision_model} onChange={e => set("vision_model", e.target.value)} /></label>
+          <ModelSelect label="Text model" value={config.text_model} models={models} onChange={value => set("text_model", value)} />
+          <ModelSelect label="Vision model" value={config.vision_model} models={models} onChange={value => set("vision_model", value)} />
         </div>
-        <datalist id="models">{models.map(model => <option key={model} value={model} />)}</datalist>
+        <p className="muted">If a chosen model isn't installed, Clickiee uses the best installed one instead.</p>
+        <label className="field">Keep the model ready for
+          <select value={config.keep_model_minutes} onChange={e => set("keep_model_minutes", Number(e.target.value))}>
+            <option value={0}>Unload after each answer (slowest, frees memory)</option>
+            <option value={5}>5 minutes</option>
+            <option value={15}>15 minutes</option>
+            <option value={60}>1 hour</option>
+            <option value={240}>4 hours</option>
+          </select>
+        </label>
         <button type="button" className="text-button" onClick={() => void checkModels()}>Find installed models</button>
         {modelMessage && <p className="muted" role="status">{modelMessage}</p>}
       </section>
@@ -115,6 +154,16 @@ export function SettingsView() {
           <textarea rows={4} className="mono" spellCheck={false} value={servers} onChange={e => setServers(e.target.value)} />
         </label>
         <p className="muted">A JSON array. Give each a name and either a command with args, or a url on 127.0.0.1. Set gui to true for tools that move the mouse or type, so moving the mouse stops them.</p>
+      </section>
+      <section className="card settings-card">
+        <h2><Download size={18} /> Updates</h2>
+        <p className="muted">{update ? <>Version {update.current}.{" "}
+          {update.available ? <strong>Version {update.available} is ready.</strong> : update.enabled ? "Up to date." : ""}</> : "Checking…"}</p>
+        <label className="check"><input type="checkbox" checked={config.auto_update} onChange={e => set("auto_update", e.target.checked)} /> Install updates automatically when Clickiee is idle</label>
+        <label className="field">Update folder<input value={config.update_dir} placeholder={update?.folder || "Release folder"} onChange={e => set("update_dir", e.target.value)} /></label>
+        <p className="muted">Clickiee installs only installers signed with your release key. Run <code>npm run release</code> to publish one to this folder.</p>
+        <button type="button" className="text-button" disabled={checking} onClick={() => void checkUpdates()}>{checking ? "Checking…" : update?.available ? `Install ${update.available} now` : "Check for updates"}</button>
+        {update?.message && <p className="muted" role="status">{update.message}</p>}
       </section>
       <footer className="settings-footer"><span role="status">{message}</span><button className="primary" disabled={pending}>{pending ? "Saving…" : "Save settings"}</button></footer>
     </form>}

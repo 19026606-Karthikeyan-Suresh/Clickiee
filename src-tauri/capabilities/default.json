@@ -7,6 +7,7 @@
     "card",
     "overlay",
     "settings",
+    "toggle",
     "snap-*"
   ],
   "permissions": [

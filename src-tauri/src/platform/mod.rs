@@ -90,6 +90,13 @@ pub struct Context {
     pub title: String,
     pub exe: String,
     pub redactions: usize,
+    /// Text around the hovered word (a couple of paragraphs). Model-only:
+    /// never serialized to webviews.
+    #[serde(skip)]
+    pub nearby: String,
+    /// Browser host and path ("dndbeyond.com/classes/barbarian"), scrubbed.
+    #[serde(skip)]
+    pub site: String,
 }
 
 #[derive(Clone, Serialize)]

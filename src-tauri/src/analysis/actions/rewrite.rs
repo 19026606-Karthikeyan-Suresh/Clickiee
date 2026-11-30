@@ -1,6 +1,6 @@
 //! "Make this clearer": rewrite a selection Clickiee can paste back.
 
-use super::{answer, readable};
+use super::{answer, readable, scaled};
 use crate::analysis::{Action, ActionId, Offer, Payload, pipeline::Job, registry::Running};
 
 pub struct Rewrite;
@@ -25,6 +25,7 @@ impl Action for Rewrite {
                 &job,
                 "Rewrite the selected text so it reads clearly and naturally. Keep its meaning, tone and language. Return only the rewritten text.",
                 job.replaceable,
+                scaled(&job.context.text),
             )
             .await
         })

@@ -127,9 +127,61 @@ pub fn blocked(exe: &str, title: &str, url: &str, extra: &[String]) -> bool {
             .any(|part| exe.contains(&part) || title.contains(&part) || url.contains(&part))
 }
 
+/// Reduces a browser address to scrubbed host and path ("dndbeyond.com/classes/barbarian"),
+/// dropping the scheme, credentials, port, query and fragment. Non-web
+/// addresses (files, browser pages) give an empty string.
+pub fn site(url: &str) -> String {
+    let url = url.trim();
+    let rest = match url.split_once("://") {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") => rest,
+        Some(_) => return String::new(),
+        None if url.contains(':') && !url.split(['/', '?', '#']).next().unwrap_or("").contains('.') => return String::new(),
+        None => url,
+    };
+    let rest = rest.split(['?', '#']).next().unwrap_or("");
+    let (authority, path) = rest.split_once('/').map_or((rest, ""), |(a, p)| (a, p));
+    let host = authority.rsplit('@').next().unwrap_or("");
+    let host = host.split(':').next().unwrap_or("").to_ascii_lowercase();
+    let host = host.strip_prefix("www.").unwrap_or(&host);
+    if host.is_empty() || host.contains(char::is_whitespace) {
+        return String::new();
+    }
+    let path = path.trim_end_matches('/');
+    let joined = if path.is_empty() {
+        host.to_owned()
+    } else {
+        format!("{host}/{path}")
+    };
+    let joined: String = joined.chars().take(160).collect();
+    scrub(&joined).0
+}
+
+/// The host part of [`site`].
+pub fn host(site: &str) -> &str {
+    site.split('/').next().unwrap_or("")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sites_keep_host_and_path_only() {
+        assert_eq!(
+            site("https://www.dndbeyond.com/classes/barbarian?ref=nav&token=abc#features"),
+            "dndbeyond.com/classes/barbarian"
+        );
+        assert_eq!(site("dndbeyond.com/classes/"), "dndbeyond.com/classes");
+        assert_eq!(site("http://user:pw@Example.COM:8080"), "example.com");
+        assert_eq!(site("chrome://settings/passwords"), "");
+        assert_eq!(site("file:///C:/notes.txt"), "");
+        assert_eq!(site("about:blank"), "");
+        assert!(
+            site("https://x.test/reset/sch_1234567890123456789012345678901234567890123")
+                .contains(MASK)
+        );
+        assert_eq!(host("dndbeyond.com/classes/barbarian"), "dndbeyond.com");
+    }
 
     #[test]
     fn redacts_pem_assignments_and_app_tokens() {

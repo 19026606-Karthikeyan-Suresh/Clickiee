@@ -1,6 +1,6 @@
 //! "Translate this into English": offered for text that looks non-English.
 
-use super::answer;
+use super::{answer, scaled};
 use crate::{
     analysis::{Action, ActionId, Offer, Payload, pipeline::Job, registry::Running},
     services::signals,
@@ -28,6 +28,7 @@ impl Action for Translate {
                 &job,
                 "Translate the selected text into English. Return only the translation.",
                 job.replaceable,
+                scaled(&job.context.text),
             )
             .await
         })

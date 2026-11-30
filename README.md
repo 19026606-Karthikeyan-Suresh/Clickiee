@@ -11,14 +11,15 @@ npm ci
 npm run tauri dev
 ```
 
-Start Ollama locally with cloud features disabled and install the default models, or select other installed local models in Clickiee Settings.
+Install Ollama and at least one local model, for example `ollama pull qwen3:8b` (add `qwen2.5vl:7b` for on-screen guides). If Ollama isn't running, Clickiee starts `ollama serve` itself with cloud features turned off (`OLLAMA_NO_CLOUD=1`).
 
-```powershell
-$env:OLLAMA_NO_CLOUD = "1"
-ollama serve
-```
+Use `npm run tauri build` to build the Windows installer, or `npm run release` to build a signed release that installed copies update to automatically (see [Updates](#updates)).
 
-With Ollama running, pull `qwen2.5:7b` and `qwen2.5vl:7b` if you want to use the defaults. Use `npm run tauri build` to build the Windows installer.
+### Fast answers
+
+Clickiee keeps the model loaded between answers (**Settings → Local AI → Keep the model ready for**, 15 minutes by default) and starts loading it as soon as cursor mode turns on, a suggestion appears or the panel opens. The first answer after a long break takes a few seconds while the model loads; the card says so. Later answers usually take about a second, and repeating the same question reuses the previous answer.
+
+If the model chosen in Settings isn't installed, Clickiee uses the best installed one and says which.
 
 ## Connect Scheduley
 
@@ -32,9 +33,15 @@ The production Scheduley adapter currently serves Google Calendar. Hosted Schedu
 
 ### Cursor mode
 
-Cursor mode starts off each time Clickiee launches. Turn it on or off from the tray or with **Alt+Shift+X**. While it is on, the pointer becomes Clickiee's paper plane, and the original Windows cursor scheme comes back when it ends.
+Cursor mode starts off each time Clickiee launches. Turn it on or off with:
 
-- **Hover to peek.** Rest the pointer on a word or short phrase in any app. A small bubble grows out of the pointer with suggestions in plain words, such as "Explain this in plain words", "Translate this into English", "Add "Lunch Friday" to my calendar" or "Press "Save" for me". Choose one to see the result on a card. Choose **Something else…** or press **Alt+Shift+C** to open the full panel.
+- the floating paper-plane button (drag it anywhere; it remembers where you leave it, and **Settings → Show the floating cursor button** hides it),
+- the **Cursor** switch in the panel or the switch in Settings,
+- the tray menu, or **Alt+Shift+X**.
+
+While it is on, the pointer becomes Clickiee's paper plane, the button glows, and the original Windows cursor scheme comes back when it ends.
+
+- **Hover to peek.** Rest the pointer on a word or short phrase in any app. A small bubble grows out of the pointer with suggestions in plain words, such as "What is "Barbarian" on dndbeyond.com?", "Translate this into English", "Add "Lunch Friday" to my calendar" or "Press "Save" for me". Choose one to see the result on a card. Choose **Something else…** or press **Alt+Shift+C** to open the full panel.
 - **Double-click empty space to select an area.** Double-clicking blank background, where there is no text or control, starts Snap Mode.
 
 You can turn either gesture off, or change how long the pointer must rest, in **Settings → Clickiee cursor**.
@@ -73,6 +80,8 @@ When you release the rectangle, or pick a suggestion in the peek, a card grows o
 
 Clickiee follows the Windows **Animation effects** setting (`prefers-reduced-motion`). With it off, surfaces fade instead of growing, and the card jumps to its new position instead of gliding.
 
+Answers use the context around what you point at: the app, the window title, the paragraphs around the word and, in browsers, the site and page path (never the query string). Secrets are removed first, and none of it leaves this computer.
+
 ### Connected tools
 
 In Settings, under **Connected tools (MCP)**, define tool servers as a JSON array. Give each one a name and either an executable with arguments or a loopback HTTP URL.
@@ -80,6 +89,20 @@ In Settings, under **Connected tools (MCP)**, define tool servers as a JSON arra
 - Tool steps run only after you choose **Run these steps**.
 - **Esc** stops a running plan.
 - For a server that controls the mouse or keyboard, set its `gui` flag to `true` so that moving the mouse also stops it. Each server decides how to handle a step already in progress.
+
+## Updates
+
+Clickiee updates itself from a folder on this PC, with no internet involved.
+
+```powershell
+npm run release
+```
+
+This bumps the patch version, builds the installer, signs it with the key in `%USERPROFILE%\.clickiee\updater.key` (created on first run, never committed) and publishes it with a `latest.json` manifest in `releases\`. A running Clickiee checks that folder every minute and installs a newer version once you're not using it, then restarts. It installs only installers whose checksum matches and whose signature verifies against the public key built into it, so a file dropped into the folder by anything else is ignored.
+
+- Install the first signed release yourself; it updates itself after that.
+- **Settings → Updates** shows the version, changes the folder, and turns automatic installs off. With them off, choose **Update to … now** in the tray or Settings.
+- The tray's **Check for updates** checks right away.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and how to add new actions.
 

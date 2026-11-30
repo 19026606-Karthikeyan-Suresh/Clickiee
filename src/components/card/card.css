@@ -22,6 +22,8 @@
 .shimmer i:nth-child(2) { width: 86%; }
 .shimmer i:nth-child(3) { width: 58%; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+.waiting { margin: 2px 0 0; color: var(--muted); font-size: 12px; animation: fade-in var(--dur-fast) var(--ease-out); }
+@keyframes fade-in { from { opacity: 0; } }
 
 .card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px 10px; }
 .card-actions .text-button { margin-left: auto; color: var(--muted); font-weight: 500; }

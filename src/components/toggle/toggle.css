@@ -1,0 +1,45 @@
+/* Cursor-mode controls. State changes animate transform and opacity only. */
+
+body[data-view="toggle"] { display: grid; place-items: center; user-select: none; }
+
+.toggle-button {
+  position: relative; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--surface); border: 1px solid var(--edge-strong);
+  box-shadow: 0 4px 12px rgb(0 0 0 / .4);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.toggle-button:hover { transform: scale(1.06); }
+.toggle-button:active { transform: scale(.96); }
+.toggle-button .plane {
+  display: grid; place-items: center; opacity: .5; transform: scale(.9) rotate(-8deg);
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+.toggle-button[data-on="true"] .plane { opacity: 1; transform: none; }
+.toggle-button .glow {
+  position: absolute; inset: -5px; border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px 2px rgb(167 239 196 / .45);
+  opacity: 0; transform: scale(.85);
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+.toggle-button[data-on="true"] .glow { opacity: 1; transform: none; }
+.toggle-button[data-pending="true"] .glow { opacity: .5; animation: toggle-pulse 900ms var(--ease-out) infinite alternate; }
+@keyframes toggle-pulse { from { opacity: .2; transform: scale(.9); } to { opacity: .7; transform: scale(1); } }
+
+.cursor-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); border-radius: 999px; }
+.cursor-switch .track {
+  position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--chip);
+  border: 1px solid var(--edge-strong); overflow: hidden;
+}
+.cursor-switch .track::before {
+  content: ""; position: absolute; inset: 0; background: #3f8f68; opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.cursor-switch[data-on="true"] .track::before { opacity: 1; }
+.cursor-switch .thumb {
+  position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.cursor-switch[data-on="true"] .thumb { transform: translateX(14px); }
+.cursor-switch[data-pending="true"] .thumb { opacity: .6; }
+.cursor-switch.compact .switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

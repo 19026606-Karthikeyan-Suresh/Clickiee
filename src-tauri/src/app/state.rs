@@ -202,6 +202,8 @@ pub struct AppState {
     pub requested: Mutex<Option<Mode>>,
     /// The tray item that toggles cursor mode.
     pub cursor_item: OnceLock<tauri::menu::MenuItem<tauri::Wry>>,
+    /// The tray item that checks for (or installs) updates.
+    pub update_item: OnceLock<tauri::menu::MenuItem<tauri::Wry>>,
     pub overlay: Mutex<Overlay>,
     pub surfaces: Surfaces,
     pub registry: Registry,
