@@ -1,0 +1,496 @@
+//! The interaction driver: one thread that turns global input into state
+//! machine events.
+//!
+//! It owns cursor mode (the system cursor theme), hover-dwell inspection via
+//! the UI Automation worker, double-click detection, Snap Mode pointer
+//! tracking, and the spring-damped card follower. It never touches app state
+//! directly: everything goes through the [`Host`] trait, which the app layer
+//! implements. The app talks back through [`Handle`].
+
+use super::{
+    gestures::{DoubleClick, Dwell},
+    placement::reachable,
+    state::{Event, Phase, Snapshot},
+    tracker::Tracker,
+};
+use crate::{
+    platform::{
+        CursorTheme, Displays, InputEvent, InputHooks, InputKind, Native, Point, Rect,
+        accessibility::{self, Observation, Request},
+    },
+    services::settings::Settings,
+};
+use std::{
+    sync::{OnceLock, mpsc},
+    time::{Duration, Instant},
+};
+
+/// How long the pointer may stray from the peek before it closes.
+const PEEK_GRACE: Duration = Duration::from_millis(500);
+/// Housekeeping cadence while cursor mode or Snap Mode is active.
+const TICK: Duration = Duration::from_millis(20);
+/// Housekeeping cadence otherwise.
+const IDLE_TICK: Duration = Duration::from_millis(250);
+/// Minimum spacing of Snap Mode rectangle updates sent to the webviews.
+const SNAP_FRAME: Duration = Duration::from_millis(8);
+/// How often to check for pointer-size or DPI changes while the theme is on.
+const THEME_REFRESH: Duration = Duration::from_secs(2);
+
+/// What the driver needs from the app.
+pub trait Host: Send + Sync + 'static {
+    /// Feeds an event into the state machine; the host runs the effects.
+    fn dispatch(&self, event: Event);
+    fn snapshot(&self) -> Snapshot;
+    /// A fresh hover observation. Returns whether it has suggestions to peek.
+    fn observed(&self, observation: Observation) -> bool;
+    /// Where the peek is on screen, once it has been placed.
+    fn peek_rect(&self) -> Option<Rect>;
+    /// Raw input for in-session behaviors (guide click-through, stopping a
+    /// GUI tool on mouse movement).
+    fn pointer(&self, event: InputEvent);
+    /// Cursor mode turned on (`Ok(true)`), off (`Ok(false)`), or failed.
+    fn cursor_mode_changed(&self, result: Result<bool, String>);
+}
+
+/// Card follower settings handed to the driver.
+pub struct Follow {
+    pub window: isize,
+    pub start: Rect,
+    /// Card size in DIP.
+    pub size: (f64, f64),
+}
+
+pub enum Command {
+    ToggleCursor,
+    /// Turn cursor mode off and restore the system cursors (on exit).
+    Shutdown(mpsc::SyncSender<()>),
+    Follow(Option<Follow>),
+    ResizeCard((f64, f64)),
+    Settings(Box<Settings>),
+}
+
+enum Message {
+    Input(InputEvent),
+    Observed(u64, Option<Observation>),
+    Empty(Point, bool),
+    Command(Command),
+}
+
+static INBOX: OnceLock<mpsc::Sender<Message>> = OnceLock::new();
+
+fn forward(event: InputEvent) {
+    if let Some(inbox) = INBOX.get() {
+        let _ = inbox.send(Message::Input(event));
+    }
+}
+
+/// The app's connection to the driver thread.
+#[derive(Clone)]
+pub struct Handle {
+    inbox: mpsc::Sender<Message>,
+    worker: mpsc::Sender<Request>,
+}
+
+impl Handle {
+    pub fn send(&self, command: Command) {
+        let _ = self.inbox.send(Message::Command(command));
+    }
+
+    /// The UI Automation worker, for approvals and selection re-verification.
+    pub fn accessibility(&self) -> mpsc::Sender<Request> {
+        self.worker.clone()
+    }
+}
+
+/// Starts the UIA worker, the driver thread and the global input hooks.
+pub fn start(host: impl Host, settings: Settings) -> Result<Handle, String> {
+    let (inbox, messages) = mpsc::channel();
+    INBOX
+        .set(inbox.clone())
+        .map_err(|_| "The interaction driver is already running.".to_owned())?;
+    let observations = inbox.clone();
+    let worker = accessibility::start(move |generation, observation| {
+        let _ = observations.send(Message::Observed(generation, observation));
+    })
+    .map_err(|error| error.to_string())?;
+    let (interval, slop) = Native::double_click();
+    let driver = Driver {
+        host,
+        messages,
+        inbox: inbox.clone(),
+        worker: worker.clone(),
+        settings,
+        theme: None,
+        dwell: Dwell::default(),
+        double_click: DoubleClick::new(interval, slop),
+        in_flight: None,
+        peek: None,
+        prior_bounds: None,
+        follow: None,
+        snap_move: None,
+        snap_sent: Instant::now(),
+        refreshed: Instant::now(),
+    };
+    std::thread::Builder::new()
+        .name("clickiee-interaction".into())
+        .spawn(move || driver.run())
+        .map_err(|error| error.to_string())?;
+    Native::install(forward)?;
+    Ok(Handle { inbox, worker })
+}
+
+struct Peek {
+    anchor: Point,
+    source: crate::platform::Source,
+    leave_at: Option<Instant>,
+}
+
+struct Following {
+    window: isize,
+    tracker: Tracker,
+    last: Instant,
+    idle: bool,
+}
+
+struct Driver<H: Host> {
+    host: H,
+    messages: mpsc::Receiver<Message>,
+    inbox: mpsc::Sender<Message>,
+    worker: mpsc::Sender<Request>,
+    settings: Settings,
+    theme: Option<CursorTheme>,
+    dwell: Dwell,
+    double_click: DoubleClick,
+    in_flight: Option<u64>,
+    peek: Option<Peek>,
+    prior_bounds: Option<Rect>,
+    follow: Option<Following>,
+    snap_move: Option<Point>,
+    snap_sent: Instant,
+    refreshed: Instant,
+}
+
+impl<H: Host> Driver<H> {
+    fn run(mut self) {
+        loop {
+            let animating = self.follow.as_ref().is_some_and(|follow| !follow.idle);
+            if animating {
+                // Pace the card to the compositor and drain input in between.
+                Native::wait_for_frame();
+                loop {
+                    match self.messages.try_recv() {
+                        Ok(message) => self.handle(message),
+                        Err(mpsc::TryRecvError::Empty) => break,
+                        Err(mpsc::TryRecvError::Disconnected) => return,
+                    }
+                }
+            } else {
+                let busy = self.theme.is_some() || self.snapshot().phase == Phase::SnapSelecting;
+                match self
+                    .messages
+                    .recv_timeout(if busy { TICK } else { IDLE_TICK })
+                {
+                    Ok(message) => self.handle(message),
+                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                }
+            }
+            self.tick(Instant::now());
+        }
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        self.host.snapshot()
+    }
+
+    fn handle(&mut self, message: Message) {
+        match message {
+            Message::Input(event) => self.input(event),
+            Message::Observed(generation, observation) => self.observed(generation, observation),
+            Message::Empty(point, empty) => {
+                if empty && self.snapshot().snap_gesture_allowed() {
+                    self.peek = None;
+                    self.dwell.invalidate();
+                    self.host.dispatch(Event::EmptyDoubleClick);
+                }
+                let _ = point;
+            }
+            Message::Command(command) => self.command(command),
+        }
+    }
+
+    fn command(&mut self, command: Command) {
+        match command {
+            Command::ToggleCursor => {
+                let result = if self.theme.is_some() {
+                    self.disable_theme().map(|()| false)
+                } else {
+                    match CursorTheme::enable() {
+                        Ok(theme) => {
+                            self.theme = Some(theme);
+                            self.resume();
+                            Ok(true)
+                        }
+                        Err(error) => Err(error),
+                    }
+                };
+                let on = matches!(result, Ok(true));
+                self.host.cursor_mode_changed(result);
+                self.host.dispatch(Event::CursorMode(on));
+            }
+            Command::Shutdown(reply) => {
+                if let Err(error) = self.disable_theme() {
+                    eprintln!("{error}");
+                }
+                let _ = reply.send(());
+            }
+            Command::Follow(Some(follow)) => {
+                self.follow = Some(Following {
+                    window: follow.window,
+                    tracker: Tracker::new(follow.start, follow.size, Native::animations_enabled()),
+                    last: Instant::now(),
+                    idle: false,
+                });
+            }
+            Command::Follow(None) => self.follow = None,
+            Command::ResizeCard(size) => {
+                if let Some(follow) = &mut self.follow {
+                    follow.tracker.resize(size);
+                    follow.idle = false;
+                }
+            }
+            Command::Settings(settings) => {
+                self.settings = *settings;
+                self.prior_bounds = None;
+                self.dwell.invalidate();
+                let _ = self.worker.send(Request::Reset);
+                self.resume();
+            }
+        }
+    }
+
+    fn disable_theme(&mut self) -> Result<(), String> {
+        let theme = self.theme.take();
+        self.dwell.invalidate();
+        self.prior_bounds = None;
+        self.peek = None;
+        let _ = self.worker.send(Request::Reset);
+        theme.map_or(Ok(()), |mut theme| theme.disable())
+    }
+
+    /// Restarts the hover timer at the current pointer position.
+    fn resume(&mut self) {
+        if let Some(point) = Native::cursor_position() {
+            self.dwell
+                .schedule(point, Instant::now(), self.settings.peek_delay());
+        }
+    }
+
+    fn input(&mut self, event: InputEvent) {
+        let snapshot = self.snapshot();
+        if let Some(follow) = &mut self.follow
+            && event.kind == InputKind::Move
+        {
+            follow.idle = false;
+        }
+        if event.kind == InputKind::Escape {
+            self.dwell.invalidate();
+            self.peek = None;
+            self.host.dispatch(Event::Escape);
+            self.host.pointer(event);
+            return;
+        }
+        // Gestures accept synthesized input too, so mouse emulators (voice
+        // or eye control, on-screen pointers) can use them. Only the in-session
+        // behaviors below ignore it, so a GUI tool's own clicks never stop it.
+        if snapshot.phase == Phase::SnapSelecting {
+            self.snap_input(event);
+            return;
+        }
+        if self.theme.is_some() {
+            self.dwell.input(event, self.settings.peek_delay());
+            self.peek_input(event);
+            if self
+                .prior_bounds
+                .is_some_and(|bounds| !bounds.contains(event.point.0, event.point.1))
+            {
+                self.prior_bounds = None;
+            }
+        }
+        if let Some(point) = self.double_click.input(event)
+            && self.settings.snap_on_double_click
+            && snapshot.snap_gesture_allowed()
+        {
+            let inbox = self.inbox.clone();
+            let _ = self.worker.send(Request::HitTest {
+                point,
+                reply: Box::new(move |empty| {
+                    let _ = inbox.send(Message::Empty(point, empty));
+                }),
+            });
+        }
+        if !event.injected {
+            self.host.pointer(event);
+        }
+    }
+
+    fn snap_input(&mut self, event: InputEvent) {
+        match event.kind {
+            InputKind::Down(crate::platform::Button::Left) => {
+                self.snap_move = None;
+                self.host.dispatch(Event::PointerDown(event.point));
+            }
+            InputKind::Move => {
+                self.snap_move = Some(event.point);
+                self.flush_snap(event.at, false);
+            }
+            InputKind::Up(crate::platform::Button::Left) => {
+                self.flush_snap(event.at, true);
+                self.host.dispatch(Event::PointerUp(event.point));
+            }
+            _ => {}
+        }
+    }
+
+    /// Sends the latest Snap Mode pointer position, at most once per frame.
+    fn flush_snap(&mut self, now: Instant, force: bool) {
+        if (force || now.duration_since(self.snap_sent) >= SNAP_FRAME)
+            && let Some(point) = self.snap_move.take()
+        {
+            self.snap_sent = now;
+            self.host.dispatch(Event::PointerMoved(point));
+        }
+    }
+
+    fn peek_input(&mut self, event: InputEvent) {
+        let Some(peek) = &mut self.peek else {
+            return;
+        };
+        let rect = self.host.peek_rect();
+        let on_peek = rect.is_some_and(|rect| rect.contains(event.point.0, event.point.1));
+        let near = rect.is_none_or(|rect| reachable(rect, peek.anchor, event.point));
+        match event.kind {
+            InputKind::Move if near => peek.leave_at = None,
+            InputKind::Move => {
+                peek.leave_at.get_or_insert(event.at + PEEK_GRACE);
+            }
+            InputKind::Down(_) | InputKind::Up(_) if on_peek => peek.leave_at = None,
+            _ => {
+                self.peek = None;
+                self.host.dispatch(Event::HoverEnded);
+            }
+        }
+    }
+
+    fn observed(&mut self, generation: u64, observation: Option<Observation>) {
+        if self.in_flight != Some(generation) {
+            return;
+        }
+        self.in_flight = None;
+        let snapshot = self.snapshot();
+        if self.theme.is_none()
+            || !self.settings.peek_enabled
+            || !snapshot.hover_allowed()
+            || self.peek.is_some()
+            || !self.dwell.accepts(generation)
+        {
+            return;
+        }
+        let Some(observation) = observation else {
+            self.prior_bounds = None;
+            return;
+        };
+        if Native::cursor_position() != Some(observation.source.cursor)
+            || !observation.source.still_at_point()
+            || observation.same_target && self.prior_bounds.is_some()
+        {
+            return;
+        }
+        self.prior_bounds = Some(observation.bounds);
+        self.peek = Some(Peek {
+            anchor: observation.source.cursor,
+            source: observation.source.clone(),
+            leave_at: None,
+        });
+        if self.host.observed(observation) {
+            self.host.dispatch(Event::Hovered);
+        } else {
+            self.peek = None;
+        }
+    }
+
+    fn tick(&mut self, now: Instant) {
+        let snapshot = self.snapshot();
+        if let Some(theme) = &mut self.theme {
+            if !theme.healthy() {
+                let result = self.disable_theme().and(Err(
+                    "Cursor mode stopped because the restore helper exited.".to_owned(),
+                ));
+                self.host.cursor_mode_changed(result);
+                self.host.dispatch(Event::CursorMode(false));
+            } else if now.duration_since(self.refreshed) >= THEME_REFRESH {
+                self.refreshed = now;
+                if let Err(error) = theme.refresh() {
+                    eprintln!("{error}");
+                }
+            }
+        }
+        if snapshot.phase != Phase::HoverPeek {
+            self.peek = None;
+        }
+        if let Some(peek) = &self.peek
+            && (peek.leave_at.is_some_and(|until| now >= until) || !peek.source.still_at_point())
+        {
+            self.peek = None;
+            self.host.dispatch(Event::HoverEnded);
+        }
+        if snapshot.phase == Phase::SnapSelecting {
+            self.flush_snap(now, false);
+            self.host.dispatch(Event::Tick(now));
+        }
+        if self.theme.is_some()
+            && self.settings.peek_enabled
+            && snapshot.hover_allowed()
+            && self.peek.is_none()
+            && self.in_flight.is_none()
+            && !self.dwell.pressed()
+            && self.dwell.due.is_some_and(|due| now >= due)
+        {
+            self.dwell.due = None;
+            let generation = self.dwell.generation;
+            let sent = self.worker.send(Request::Inspect {
+                generation,
+                point: self.dwell.point,
+                blocklist: self.settings.blocklist.clone(),
+            });
+            if sent.is_ok() {
+                self.in_flight = Some(generation);
+            }
+        }
+        self.follow_frame(now);
+    }
+
+    fn follow_frame(&mut self, now: Instant) {
+        let Some(follow) = &mut self.follow else {
+            return;
+        };
+        if follow.idle {
+            follow.last = now;
+            return;
+        }
+        let Some(pointer) = Native::cursor_position() else {
+            return;
+        };
+        let Some(monitor) = Native::monitor_at(pointer) else {
+            return;
+        };
+        let frame = follow
+            .tracker
+            .frame(pointer, &monitor, now.duration_since(follow.last));
+        follow.last = now;
+        if let Some(rect) = frame.rect {
+            <Native as crate::platform::Overlays>::move_to(follow.window, rect);
+        }
+        follow.idle = frame.idle;
+    }
+}

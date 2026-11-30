@@ -1,0 +1,190 @@
+//! Platform abstraction layer.
+//!
+//! Everything that talks to the operating system lives under this module:
+//! global input hooks, monitors and DPI, window identity and privacy checks,
+//! screen capture, OCR, UI Automation, clipboard, the system cursor scheme,
+//! overlay window styles and the secret store.
+//!
+//! The rest of the app depends only on the neutral types and traits declared
+//! here. [`Native`] is the backend for the current OS. Clickiee ships a
+//! Windows backend ([`win`]); a new OS would add a sibling module that
+//! implements the same traits and swap the `Native` alias.
+
+pub mod frame;
+pub mod geometry;
+pub mod win;
+
+pub use frame::Frame;
+pub use geometry::{Point, Rect};
+use serde::Serialize;
+use std::time::{Duration, Instant};
+
+/// The backend for this build.
+pub type Native = win::Windows;
+
+/// Opaque handle to a top-level window in another app, with the identity
+/// snapshot (process, title, bounds, monitor work area, pointer) taken when
+/// it was resolved. Use its `guard*` methods before reading any content.
+pub use win::window::Source;
+/// System cursor scheme handle. Dropping it does not restore the scheme; call
+/// `disable`. A watchdog process restores it if Clickiee crashes.
+pub use win::cursor_theme::Theme as CursorTheme;
+/// UI Automation worker (hover inspection, approvals, empty-space hit tests).
+pub use win::uia as accessibility;
+
+pub const BLOCKED: &str = "Capture paused: Sensitive window detected";
+
+/// A monitor's full bounds, its work area (without taskbars) and DPI scale.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Monitor {
+    pub bounds: Rect,
+    pub work: Rect,
+    pub scale: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    Left,
+    Right,
+    Middle,
+    X,
+}
+
+impl Button {
+    pub fn mask(self) -> u8 {
+        match self {
+            Self::Left => 1,
+            Self::Right => 2,
+            Self::Middle => 4,
+            Self::X => 8,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InputKind {
+    Move,
+    Down(Button),
+    Up(Button),
+    Wheel,
+    /// A physical Esc key press anywhere on the desktop.
+    Escape,
+}
+
+/// One global input event, already translated from OS messages.
+#[derive(Clone, Copy, Debug)]
+pub struct InputEvent {
+    pub kind: InputKind,
+    pub point: Point,
+    pub at: Instant,
+    /// Synthesized by software (SendInput, automation tools) rather than a person.
+    pub injected: bool,
+}
+
+/// Scrubbed text context about the window being worked on. Safe to hand to
+/// local models and, in parts, to webviews.
+#[derive(Clone, Default, Serialize)]
+pub struct Context {
+    pub text: String,
+    pub paragraph: String,
+    pub title: String,
+    pub exe: String,
+    pub redactions: usize,
+}
+
+#[derive(Clone, Serialize)]
+pub struct OcrLine {
+    pub text: String,
+    pub rect: Rect,
+}
+
+/// The only form in which captured pixels leave the platform layer: OCR text
+/// with secrets scrubbed and, for vision, a PNG whose secret words are blacked out.
+pub struct Masked {
+    pub rect: Rect,
+    pub text: String,
+    pub lines: Vec<OcrLine>,
+    pub redactions: usize,
+    pub png: Vec<u8>,
+}
+
+/// How a Clickiee surface window behaves on top of other apps.
+#[derive(Clone, Copy, Debug)]
+pub struct OverlayStyle {
+    /// Clicking the window never takes focus from the app underneath.
+    pub no_activate: bool,
+    /// Keep the window out of screenshots and screen capture (including ours).
+    pub exclude_from_capture: bool,
+}
+
+/// Monitors, DPI, pointer position and system motion preferences.
+pub trait Displays {
+    fn monitors() -> Vec<Monitor>;
+    fn monitor_at(point: Point) -> Option<Monitor>;
+    /// The bounding box of every monitor.
+    fn virtual_bounds() -> Rect;
+    fn cursor_position() -> Option<Point>;
+    /// The OS double-click interval and the maximum pointer travel between clicks.
+    fn double_click() -> (Duration, Point);
+    /// False when the user turned off UI animations in OS settings.
+    fn animations_enabled() -> bool;
+    /// Blocks until the compositor presents the next frame (vsync pacing).
+    fn wait_for_frame();
+}
+
+/// Global, passive mouse and keyboard listeners. Events are observed, never swallowed.
+pub trait InputHooks {
+    fn install(sink: fn(InputEvent)) -> Result<(), String>;
+}
+
+/// Resolves windows in other apps.
+pub trait WindowInspector {
+    /// The foreground window, with the pointer position as its anchor.
+    fn foreground() -> Result<Source, String>;
+}
+
+/// Pixel capture. Every function runs the privacy guard before reading pixels.
+pub trait ScreenCapture {
+    /// Pixels of one window, clipped to that window.
+    fn capture_window(source: &Source, blocklist: &[String]) -> Result<Frame, String>;
+    /// Pixels of a desktop region across apps. Every window touching the region
+    /// is checked: blocked windows are blacked out, and the capture fails closed
+    /// when a window's privacy cannot be verified.
+    fn capture_region(region: Rect, blocklist: &[String]) -> Result<(Frame, Source), String>;
+}
+
+/// OCR plus secret masking. Vision callers must use `vision = true`, which
+/// fails closed when no text can be verified.
+pub trait TextRecognition {
+    fn mask(frame: Frame, vision: bool) -> Result<Masked, String>;
+}
+
+/// Selected-text reading and clipboard writes.
+pub trait TextAccess {
+    /// Reads the guarded selection of `source`, returning scrubbed context and
+    /// a SHA-256 fingerprint of the raw selection for later re-verification.
+    fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32]), String>;
+    fn copy(text: &str, owner: isize) -> Result<(), String>;
+    /// Pastes `text` over the selection after `verify` confirms it is unchanged,
+    /// preserving and restoring the user's clipboard.
+    fn replace(
+        source: &Source,
+        text: &str,
+        owner: isize,
+        verify: impl FnOnce() -> Result<(), String>,
+    ) -> Result<(), String>;
+}
+
+/// Window flags for Clickiee's own surfaces.
+pub trait Overlays {
+    fn style(window: isize, style: OverlayStyle) -> Result<(), String>;
+    /// Moves a window without activating it or waiting for its thread.
+    fn move_to(window: isize, rect: Rect);
+}
+
+/// OS credential storage.
+pub trait SecretStore {
+    fn read(key: &str) -> Result<String, String>;
+    fn write(key: &str, secret: &str) -> Result<(), String>;
+    fn delete(key: &str) -> Result<(), String>;
+}

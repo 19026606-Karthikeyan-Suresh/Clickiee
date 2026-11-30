@@ -1,0 +1,40 @@
+//! Analysis pipeline and action registry.
+//!
+//! Captured content arrives as scrubbed [`crate::platform::Context`] (plus an
+//! optional OCR-masked image). The [`registry`] ranks plain-language
+//! [`Offer`]s for it, and [`pipeline`] runs the chosen [`Action`] into an
+//! [`Outcome`] the user then approves or dismisses.
+
+pub mod actions;
+pub mod pipeline;
+pub mod registry;
+
+pub use pipeline::{Job, JobHost};
+pub use registry::{Action, ActionId, Offer, Payload, Registry};
+
+use crate::{
+    platform::{OcrLine, accessibility::Preview},
+    services::{ai, calendar, mcp},
+};
+use serde::Serialize;
+use uuid::Uuid;
+
+/// What an action produced, awaiting the user's decision.
+#[derive(Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Outcome {
+    /// Event drafts to review before anything is written to the calendar.
+    Calendar {
+        drafts: Vec<calendar::Draft>,
+        preferred_calendar: String,
+        lines: Vec<OcrLine>,
+    },
+    /// Text to copy, or to paste over the original selection when `replace`.
+    Answer { text: String, replace: bool },
+    /// Click-by-click steps highlighted on screen.
+    Guide { steps: Vec<ai::Step> },
+    /// Tool calls that run only after approval.
+    Agent { id: Uuid, plan: mcp::Plan },
+    /// A control Clickiee will press only after approval.
+    Press { preview: Preview },
+}

@@ -2,9 +2,12 @@
   "identifier": "clickiee-ui",
   "description": "Local Clickiee windows",
   "windows": [
-    "popover",
+    "panel",
+    "peek",
+    "card",
     "overlay",
-    "settings"
+    "settings",
+    "snap-*"
   ],
   "permissions": [
     "core:default",

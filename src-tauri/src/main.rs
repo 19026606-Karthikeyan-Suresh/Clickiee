@@ -3,21 +3,24 @@
     windows_subsystem = "windows"
 )]
 
-mod ai;
-mod booking;
-mod calendar;
-mod capture;
-mod cursor;
-mod cursor_theme;
-mod cursor_uia;
-mod desktop;
-mod mcp;
-mod privacy;
-mod settings;
+//! Clickiee: a desktop assistant that works on top of any app.
+//!
+//! - [`platform`]: everything OS-specific, behind neutral types and traits.
+//! - [`interaction`]: global gestures and the interaction state machine.
+//! - [`analysis`]: the action registry and the pipeline that runs actions.
+//! - [`services`]: local models, tool servers, calendar, privacy, settings.
+//! - [`app`]: startup, windows ("surfaces"), hotkeys, tray and commands.
+
+mod analysis;
+mod app;
+mod interaction;
+mod platform;
+mod services;
 
 fn main() {
-    if let Some(code) = cursor_theme::helper() {
+    // The cursor-restore watchdog runs as a child copy of this executable.
+    if let Some(code) = platform::win::cursor_theme::helper() {
         std::process::exit(code);
     }
-    desktop::run();
+    app::run();
 }

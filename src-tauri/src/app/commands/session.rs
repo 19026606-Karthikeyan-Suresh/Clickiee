@@ -1,0 +1,466 @@
+//! Commands for working with the active session: running actions in the
+//! panel, approving results, guide steps, calendar badges and tool plans.
+
+use crate::{
+    analysis::{ActionId, Outcome, pipeline},
+    app::{
+        allow,
+        entry::Mode,
+        flows::{self, dispatch, run_action, update_guide},
+        state::{AppState, Badge, Overlay, OverlayKind, View},
+        surfaces::{CARD, OVERLAY, PANEL},
+    },
+    interaction::Event,
+    platform::{Displays, Native, TextAccess, accessibility},
+    services::{mcp, privacy, settings},
+};
+use serde::Serialize;
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use uuid::Uuid;
+
+#[tauri::command]
+pub fn current_capture(app: AppHandle, window: WebviewWindow) -> Result<Option<View>, String> {
+    allow(&window, &[PANEL])?;
+    Ok(app
+        .state::<AppState>()
+        .session
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|session| session.view.clone()))
+}
+
+/// Runs `action` (or the model's pick for `request`) for the panel.
+#[tauri::command]
+pub async fn process(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    request: String,
+    action: Option<ActionId>,
+    request_id: Option<u64>,
+) -> Result<Outcome, String> {
+    allow(&window, &[PANEL])?;
+    let request = privacy::scrub(request.trim()).0;
+    if request.len() > 8000 {
+        return Err("Keep the request under 8 KB.".into());
+    }
+    let state = app.state::<AppState>();
+    let (settings, context, job) = state
+        .with_session(session, |active| {
+            if !active.view.ready {
+                return Err("The capture has expired.".to_owned());
+            }
+            if active.running {
+                return Err("An approved action is running.".to_owned());
+            }
+            active.model_job += 1;
+            if action != Some(ActionId::Press) {
+                active.view.activation = None;
+            }
+            Ok((
+                active.config.clone(),
+                Arc::clone(&active.context),
+                active.model_job,
+            ))
+        })
+        .ok_or("The capture has expired.")??;
+    clear_overlay(&app, session);
+    let action = pipeline::resolve(action, &settings, &context, &request).await?;
+    let outcome = run_action(&app, session, job, action, request, PANEL, request_id).await?;
+    state.with_session(session, |active| {
+        active.view.chosen = Some(action);
+        active.view.outcome = Some(outcome.clone());
+    });
+    Ok(outcome)
+}
+
+fn clear_overlay(app: &AppHandle, session: u64) {
+    let state = app.state::<AppState>();
+    let mut overlay = state.overlay.lock().unwrap();
+    if overlay.session == session && overlay.kind != OverlayKind::Notice {
+        *overlay = Overlay::default();
+        drop(overlay);
+        state.surfaces.render_overlay(app);
+    }
+}
+
+#[tauri::command]
+pub fn guide_step(app: AppHandle, window: WebviewWindow, session: u64, delta: i32) -> Result<(), String> {
+    allow(&window, &[PANEL])?;
+    app.state::<AppState>()
+        .with_session(session, |active| {
+            active.index = (active.index as i32)
+                .saturating_add(delta)
+                .clamp(0, active.guide.len() as i32) as usize;
+        })
+        .ok_or("The guide has expired.")?;
+    update_guide(&app, session);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn calendar_badges(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    badges: Vec<Badge>,
+) -> Result<(), String> {
+    allow(&window, &[PANEL])?;
+    let state = app.state::<AppState>();
+    let area = state
+        .with_session(session, |active| {
+            (active.view.mode == Mode::Snip)
+                .then(|| active.image.as_ref().map(|image| image.rect))
+                .flatten()
+        })
+        .flatten()
+        .ok_or("This capture cannot display calendar badges.")?;
+    let badges: Vec<_> = badges
+        .into_iter()
+        .take(12)
+        .filter(|badge| {
+            matches!(badge.label.as_str(), "Free" | "Busy" | "Unknown")
+                && area.intersection(badge.rect).is_some()
+        })
+        .collect();
+    let next = if badges.is_empty() {
+        Overlay::default()
+    } else {
+        Overlay {
+            session,
+            kind: OverlayKind::Badges,
+            bounds: Some(Native::virtual_bounds()),
+            badges,
+            ..Default::default()
+        }
+    };
+    {
+        let mut overlay = state.overlay.lock().unwrap();
+        let unchanged = overlay.kind == next.kind
+            && overlay.session == next.session
+            && overlay.badges.len() == next.badges.len()
+            && overlay
+                .badges
+                .iter()
+                .zip(&next.badges)
+                .all(|(a, b)| a.rect == b.rect && a.label == b.label);
+        if unchanged {
+            return Ok(());
+        }
+        if overlay.kind == OverlayKind::Notice {
+            return Ok(());
+        }
+        *overlay = next;
+    }
+    state.surfaces.render_overlay(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn dismiss(app: AppHandle, window: WebviewWindow, session: u64) -> Result<(), String> {
+    allow(&window, &[PANEL, CARD, OVERLAY])?;
+    dispatch(&app, Event::Dismissed { session });
+    Ok(())
+}
+
+/// Copies the answer, or pastes it over the original selection after
+/// re-verifying that the selection has not changed.
+#[tauri::command]
+pub async fn use_answer(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    replace: bool,
+) -> Result<(), String> {
+    allow(&window, &[PANEL, CARD])?;
+    let state = app.state::<AppState>();
+    let (text, target) = state
+        .with_session(session, |active| {
+            if active.last_answer.is_empty() {
+                return Err("The answer is no longer available.".to_owned());
+            }
+            let target = if replace {
+                Some((
+                    active
+                        .source
+                        .clone()
+                        .ok_or("The original window is unavailable.")?,
+                    active
+                        .fingerprint
+                        .ok_or("There is no selection to replace.")?,
+                    active.config.blocklist.clone(),
+                    active.pointer_generation,
+                ))
+            } else {
+                None
+            };
+            Ok((active.last_answer.clone(), target))
+        })
+        .ok_or("The answer is no longer available.")??;
+    let owner = window
+        .hwnd()
+        .map_err(|_| "The Clickiee window is unavailable.")?
+        .0 as isize;
+    let Some((source, fingerprint, blocklist, pointer_generation)) = target else {
+        Native::copy(&text, owner)?;
+        if window.label() == CARD {
+            dispatch(&app, Event::Finished { session });
+        }
+        return Ok(());
+    };
+    dispatch(&app, Event::Approved { session });
+    state.with_session(session, |active| active.running = true);
+    window.hide().ok();
+    let worker = app
+        .state::<AppState>()
+        .driver
+        .get()
+        .map(|driver| driver.accessibility());
+    let handle = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let state = handle.state::<AppState>();
+        let _serial = state.capture_lock.lock().unwrap();
+        state.check(session)?;
+        Native::replace(&source, &text, owner, || {
+            if let Some(generation) = pointer_generation {
+                verify_cursor_selection(worker, generation, blocklist)?;
+            } else if Native::selection(&source, &blocklist)?.1 != fingerprint {
+                return Err("The selection changed. Capture it again before replacing it.".into());
+            }
+            state.check(session)
+        })
+    })
+    .await
+    .map_err(|_| "Could not replace the selection.")?;
+    state.with_session(session, |active| active.running = false);
+    match &result {
+        Ok(()) => dispatch(&app, Event::Finished { session }),
+        Err(_) => {
+            if state.check(session).is_ok() {
+                window.show().ok();
+            }
+            dispatch(&app, Event::Settled { session });
+        }
+    }
+    result
+}
+
+fn verify_cursor_selection(
+    worker: Option<std::sync::mpsc::Sender<accessibility::Request>>,
+    generation: u64,
+    blocklist: Vec<String>,
+) -> Result<(), String> {
+    let (reply, result) = std::sync::mpsc::sync_channel(1);
+    worker
+        .ok_or(accessibility::STALE)?
+        .send(accessibility::Request::VerifySelection {
+            generation,
+            blocklist,
+            reply,
+        })
+        .map_err(|_| accessibility::STALE.to_owned())?;
+    result
+        .recv_timeout(Duration::from_secs(4))
+        .map_err(|_| accessibility::STALE.to_owned())?
+}
+
+/// Presses the control the user approved, after the UIA worker re-verifies it.
+#[tauri::command]
+pub async fn approve_cursor(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    id: Uuid,
+) -> Result<(), String> {
+    allow(&window, &[PANEL, CARD])?;
+    let state = app.state::<AppState>();
+    let (generation, cancelled, blocklist) = state
+        .with_session(session, |active| {
+            let matches = !active.running
+                && active
+                    .view
+                    .activation
+                    .as_ref()
+                    .is_some_and(|preview| preview.id == id);
+            if !matches {
+                return None;
+            }
+            active.view.activation = None;
+            Some((
+                active.pointer_generation?,
+                Arc::clone(&active.cancellation),
+                active.config.blocklist.clone(),
+            ))
+        })
+        .flatten()
+        .ok_or(accessibility::STALE)?;
+    dispatch(&app, Event::Approved { session });
+    let (reply, result) = tokio::sync::oneshot::channel();
+    let sent = state
+        .driver
+        .get()
+        .ok_or(accessibility::STALE)?
+        .accessibility()
+        .send(accessibility::Request::Approve {
+            generation,
+            id,
+            blocklist,
+            cancelled,
+            reply,
+        });
+    let result = match sent {
+        Ok(()) => result
+            .await
+            .map_err(|_| accessibility::STALE.to_owned())
+            .and_then(|result| result),
+        Err(_) => Err(accessibility::STALE.to_owned()),
+    };
+    dispatch(
+        &app,
+        if result.is_ok() {
+            Event::Finished { session }
+        } else {
+            Event::Settled { session }
+        },
+    );
+    result
+}
+
+#[derive(Serialize, Clone)]
+struct ToolProgress {
+    session: u64,
+    index: usize,
+    state: &'static str,
+    message: String,
+}
+
+async fn wait_cancel(cancelled: &AtomicBool) {
+    while !cancelled.load(Ordering::Acquire) {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+/// Runs the approved tool plan, one call at a time, stoppable with Esc.
+#[tauri::command]
+pub async fn run_agent(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    id: Uuid,
+) -> Result<(), String> {
+    allow(&window, &[PANEL])?;
+    let state = app.state::<AppState>();
+    let (plan, servers, cancelled) = state
+        .with_session(session, |active| {
+            if active.running || active.agent.as_ref().is_none_or(|(current, _, _)| *current != id) {
+                return None;
+            }
+            let (_, plan, servers) = active.agent.take()?;
+            active.running = true;
+            active.cancellation.store(false, Ordering::Release);
+            Some((plan, servers, Arc::clone(&active.cancellation)))
+        })
+        .flatten()
+        .ok_or("The tool plan expired.")?;
+    dispatch(&app, Event::Approved { session });
+    let result = execute_plan(&app, session, plan, servers, &cancelled).await;
+    let forgotten = {
+        let mut active = state.session.lock().unwrap();
+        match active.as_mut().filter(|s| s.view.session == session) {
+            Some(current) => {
+                current.running = false;
+                current.cancel_on_mouse = false;
+                // Dismissed while running: forget it now that it has stopped.
+                flows::snapshot(&app).session != session
+            }
+            None => false,
+        }
+    };
+    if forgotten {
+        *state.session.lock().unwrap() = None;
+    } else {
+        dispatch(&app, Event::Settled { session });
+    }
+    result
+}
+
+async fn execute_plan(
+    app: &AppHandle,
+    session: u64,
+    plan: mcp::Plan,
+    servers: Vec<settings::Server>,
+    cancelled: &AtomicBool,
+) -> Result<(), String> {
+    let mut connections = HashMap::<String, mcp::Session>::new();
+    for (index, step) in plan.steps.into_iter().enumerate() {
+        let progress = |state, message| {
+            let _ = app.emit_to(
+                PANEL,
+                "agent-progress",
+                ToolProgress {
+                    session,
+                    index,
+                    state,
+                    message,
+                },
+            );
+        };
+        progress("running", String::new());
+        if !connections.contains_key(&step.server) {
+            let server = servers
+                .iter()
+                .find(|s| s.name == step.server)
+                .ok_or("The tool server is unavailable.")?;
+            let client = tokio::select! {
+                biased;
+                _ = wait_cancel(cancelled) => return Err("Stopped.".into()),
+                result = mcp::Session::start(server) => result?,
+            };
+            connections.insert(step.server.clone(), client);
+        }
+        let client = connections.get_mut(&step.server).unwrap();
+        app.state::<AppState>().with_session(session, |active| {
+            active.cancel_on_mouse = servers
+                .iter()
+                .any(|server| server.name == step.server && server.gui);
+        });
+        let result = tokio::select! {
+            biased;
+            _ = wait_cancel(cancelled) => None,
+            result = client.call(&step) => Some(result),
+        };
+        match result {
+            Some(Ok(output)) => progress("done", output),
+            Some(Err(error)) => {
+                progress("failed", error.clone());
+                return Err(error);
+            }
+            None => {
+                client.cancel().await;
+                progress("cancelled", "Stopped.".into());
+                return Err("Stopped.".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn stop_agent(app: AppHandle, window: WebviewWindow, session: u64) -> Result<(), String> {
+    allow(&window, &[PANEL])?;
+    app.state::<AppState>().with_session(session, |active| {
+        if active.running {
+            active.cancel();
+        }
+    });
+    Ok(())
+}

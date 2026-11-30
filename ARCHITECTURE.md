@@ -1,0 +1,116 @@
+# Clickiee architecture
+
+Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews that only render what Rust sends them. Webviews never see raw pixels, raw selections or credentials. They receive scrubbed context through typed commands and events.
+
+## Module map
+
+### Rust (`src-tauri/src`)
+
+| Module | What lives there |
+|---|---|
+| `platform/` | Everything OS-specific, behind neutral types and traits. |
+| `platform/mod.rs` | The neutral types (`Rect`, `Monitor`, `InputEvent`, `Context`, `Masked`) and the traits (`Displays`, `InputHooks`, `WindowInspector`, `ScreenCapture`, `TextRecognition`, `TextAccess`, `Overlays`, `SecretStore`). `Native` is the backend for this build. |
+| `platform/frame.rs` | `Frame`: raw pixels that never leave Rust and are wiped on drop. |
+| `platform/win/` | The Windows backend: hooks, display/DPI, window identity and the privacy guard (`window.rs`), capture (`capture.rs`), OCR masking (`ocr.rs`), UI Automation worker (`uia.rs`), clipboard, overlay window styles, credentials, and the system cursor theme and paper-plane art. |
+| `interaction/` | Global gestures and the state machine. |
+| `interaction/state.rs` | The pure reducer: `Idle`, `HoverPeek`, `SnapSelecting`, `Analyzing`, `DecisionPending`. |
+| `interaction/gestures.rs` | Hover dwell and double-click recognizers. |
+| `interaction/placement.rs` | Where floating surfaces go relative to the pointer. |
+| `interaction/tracker.rs` | The critically damped spring that makes the card follow the pointer. |
+| `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
+| `analysis/` | The action registry and the pipeline. |
+| `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label) and `Registry::builtin()`. |
+| `analysis/actions/*` | One module per capability: calendar, explain, rewrite, translate, guide, agent, press. |
+| `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture) and `run`. |
+| `services/` | Platform-independent services: Ollama (`ai`), MCP, the Scheduley client and booking flow, secret scrubbing (`privacy`), text heuristics (`signals`), and settings. |
+| `app/` | The shell. |
+| `app/flows.rs` | Runs the machine's effects and the capture flows. |
+| `app/surfaces.rs` | Windows and their show/hide handshake. |
+| `app/state.rs` | Sessions and what each surface shows. |
+| `app/hotkeys.rs`, `app/tray.rs`, `app/entry.rs` | Entry points. |
+| `app/commands/*` | Tauri commands, grouped by surface. |
+
+Dependencies point one way: `app → analysis → services`, and `app/interaction → platform`. `platform` depends on nothing above it except the pure `services::{privacy, signals}` helpers.
+
+### Frontend (`src`)
+
+| Path | What lives there |
+|---|---|
+| `main.tsx` | Picks a view from `?view=`. |
+| `ipc/` | Every command (`commands.ts`), event (`events.ts`) and payload type (`types.ts`), in one place. |
+| `motion/` | Motion tokens (`tokens.css`), the surface handshake hook (`useSurface.ts`) and `useReducedMotion`. |
+| `components/cursor/PaperPlane.tsx` | The paper-plane mark. |
+| `components/peek/PeekBubble.tsx` | Hover suggestions. |
+| `components/card/ActionCard.tsx` | The analysis card. |
+| `components/snap/SelectionFrame.tsx` | The Snap Mode rectangle. |
+| `components/panel/*` | Command bar, calendar review and result views. |
+| `components/offers/OfferIcon.tsx` | Icons for offers. |
+| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`. |
+| `styles/` | Base tokens and panel styles. Component styles sit next to their components. |
+
+## Windows ("surfaces")
+
+| Label | Purpose | Behaviour |
+|---|---|---|
+| `peek` | Hover suggestions | No-activate, excluded from capture, sized to content, placed beside the pointer. |
+| `card` | Analysis result after a snap or a peek choice | No-activate, follows the pointer until approved or dismissed. |
+| `panel` | Typed requests and full reviews (calendar, guide, tool plans) | Normal focusable window. |
+| `snap-N` | One Snap Mode overlay per monitor | Each renders at its own DPI. Shown only while selecting. |
+| `overlay` | Guide highlights, calendar badges, notices | Click-through. |
+| `settings` | Settings | Normal decorated window. |
+
+All surfaces are created at startup and reused. Showing one follows a handshake:
+
+1. Rust emits the content, then `surface {state: "enter"}`.
+2. The webview renders and calls `surface_ready(seq, w, h)`.
+3. Rust places and shows the window, then returns the corner that faces the pointer.
+4. The webview animates from that corner.
+
+Hiding plays the exit, then the webview calls `surface_exited`. Timers in `surfaces.rs` cover webviews that never answer.
+
+When Clickiee is idle, every surface is hidden. Input always reaches the apps underneath.
+
+## Interaction state machine
+
+`interaction/state.rs` decides which gesture is in charge:
+
+- Hover and double-click work only in `Idle` and `HoverPeek`, and only while cursor mode is on.
+- Snap Mode, analysis and pending decisions ignore new gestures.
+- Explicit hotkeys can replace a pending result, but not an action that is already running.
+- Esc returns to `Idle` from every state and cancels running work.
+- Failures return to `Idle`, so gestures never stay blocked.
+
+Each interaction gets a session number. Async results for an older session are dropped.
+
+## Privacy rules the code enforces
+
+- **Before reading content.** Window identity is checked, including that the window is not one of Clickiee's own. The privacy guard then runs: the blocklist, browser addresses (failing closed when an address cannot be read) and password fields.
+- **Snap Mode.** Every window that touches the region is checked. Blocked or unidentifiable windows are blacked out, and an unverifiable window fails the capture.
+- **Raw pixels.** They exist only in a `Frame`. They become text through OCR with secrets scrubbed, or for vision a PNG with secret words blacked out. Vision fails closed if OCR finds nothing to verify.
+- **Calendar writes.** They happen only after explicit approval in the panel. Operation IDs and request bodies are reused on retry (`services/booking.rs`).
+- **Tools.** MCP tools run only from configured servers, and only the exact plan the user approved.
+
+## Recipe: add an action
+
+1. Create `src-tauri/src/analysis/actions/<name>.rs` with a struct that implements `Action`:
+   - `offer` returns `Some(Offer)` when it applies, with a label in the user's words such as "Summarize this email". Higher `rank` sorts first; the top offer runs automatically after a snap.
+   - `run` returns an `Outcome`. Reuse `actions::answer` for text answers, or add an `Outcome` variant if it needs a new kind of review.
+2. Add `pub mod <name>;` in `actions/mod.rs` and register it in `Registry::builtin()`.
+3. Add the id to `ActionId` in `registry.rs` and to `ActionId` in `src/ipc/types.ts`. Give it an icon in `components/offers/OfferIcon.tsx`.
+4. If you added an `Outcome` variant, render it in `components/card/ActionCard.tsx` (`decision` and `Summary`) and in `views/PanelView.tsx`.
+5. Add a ranking test in `analysis/registry.rs`.
+
+## Recipe: add a platform capability
+
+1. Add neutral types and a trait (or a method on an existing trait) in `platform/mod.rs`. Use only neutral types: no `HWND`, no `windows` crate types.
+2. Implement it in a `platform/win/<area>.rs` module and wire it into `impl … for Windows` in `platform/win/mod.rs`.
+3. Call it from `app/` or `interaction/` through `Native` with the trait imported.
+4. Keep anything that reads pixels or text behind the privacy guard. Return scrubbed `Context` or `Masked` values, never raw buffers.
+
+## Paper-plane cursor
+
+The polygon is defined once in `src/assets/paper-plane.svg`. Three things draw it:
+
+- `platform/win/cursor_shapes.rs` draws the system cursor while cursor mode is on. A unit test keeps its points identical to the SVG. It is rasterized at the system cursor size and re-rasterized when the pointer size changes.
+- `scripts/cursor-assets.mjs` renders the PNGs used as the CSS cursor in Snap Mode. Run `node scripts/cursor-assets.mjs` after editing the SVG.
+- `components/cursor/PaperPlane.tsx` draws it inside the UI.

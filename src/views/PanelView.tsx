@@ -1,0 +1,280 @@
+// The panel: the full surface for typed requests and for results that need
+// review (calendar drafts, guides, tool plans). Opens from hotkeys, the tray,
+// the peek ("Something else...") and the card ("Review and add").
+
+import { Settings2, ShieldCheck, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { PaperPlane } from "../components/cursor/PaperPlane";
+import { CalendarPreview, type Results } from "../components/panel/CalendarPreview";
+import { CommandBar, type PanelMode } from "../components/panel/CommandBar";
+import { AnswerView, GuideView, PressReview, SavedEvents, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
+import { commands } from "../ipc/commands";
+import { useEvent } from "../ipc/events";
+import { errorText, type ActionId, type Capture, type Outcome, type Progress } from "../ipc/types";
+import { useSurface } from "../motion/useSurface";
+
+const presets: { label: string; action: ActionId; request: string }[] = [
+  { label: "Make it clearer", action: "rewrite", request: "" },
+  { label: "Make it shorter", action: "explain", request: "Shorten the selected text. Keep its meaning and language. Return only the shortened text." },
+  { label: "Translate", action: "translate", request: "" },
+  { label: "Fix the code", action: "explain", request: "Fix any mistakes in the selected code. Return only the corrected code." },
+];
+
+function modeFor(action: ActionId | null): PanelMode | null {
+  switch (action) {
+    case "calendar": case "guide": case "agent": return action;
+    case "explain": case "rewrite": case "translate": return "explain";
+    default: return null;
+  }
+}
+
+export function PanelView() {
+  const root = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const surface = useSurface(root, { onEnter: () => input.current?.focus() });
+  const [capture, setCapture] = useState<Capture | null>(null);
+  const [request, setRequest] = useState("");
+  const [mode, setMode] = useState<PanelMode | null>(null);
+  const [response, setResponse] = useState<Outcome | null>(null);
+  const [partial, setPartial] = useState("");
+  const [unsaved, setUnsaved] = useState<Results | null>(null);
+  const [showUnsaved, setShowUnsaved] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [undoable, setUndoable] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [pressing, setPressing] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [step, setStep] = useState(0);
+  const [progress, setProgress] = useState<Record<number, Progress>>({});
+  const [toolState, setToolState] = useState<"pending" | "running" | "finished">("pending");
+  const activeSession = useRef(0);
+  const automatic = useRef(0);
+  const ticket = useRef(0);
+
+  function receive(next: Capture) {
+    if (next.session < activeSession.current) return;
+    if (next.session > activeSession.current) {
+      activeSession.current = next.session;
+      ticket.current++;
+      setRequest("");
+      setMode(next.mode === "guide" ? "guide" : modeFor(next.chosen) ??
+        (next.suggestion === "rewrite" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
+      setResponse(next.outcome);
+      if (next.outcome) {
+        automatic.current = next.session;
+        setRevision(value => value + 1);
+      }
+      setPartial("");
+      setUnsaved(null);
+      setShowUnsaved(false);
+      setRetrying(false);
+      void invoke<Results | null>("pending_batch").then(results => {
+        if (activeSession.current === next.session) setUnsaved(results);
+      }).catch(() => {});
+      setLoading(false);
+      setStep(0);
+      setProgress({});
+      setToolState("pending");
+      setPressed(false);
+      setPressing(false);
+    }
+    setCapture(next);
+    setMessage(next.message);
+  }
+
+  useEvent("capture", receive, () => {
+    void commands.currentCapture().then(current => { if (current) receive(current); })
+      .catch(error => setMessage(errorText(error)));
+  });
+  useEvent("guide-index", ([session, index]) => { if (session === activeSession.current) setStep(index); });
+  useEvent("agent-progress", payload => {
+    if (payload.session === activeSession.current) setProgress(current => ({ ...current, [payload.index]: payload }));
+  });
+  useEvent("answer-stream", delta => {
+    if (delta.session !== activeSession.current || delta.request_id !== ticket.current) return;
+    setPartial(current => delta.offset === 0 ? delta.text : current.slice(0, delta.offset) + delta.text);
+  });
+
+  async function process(session: number, text: string, action: ActionId | null) {
+    const run = ++ticket.current;
+    setLoading(true);
+    setResponse(null);
+    setPartial("");
+    setMessage("");
+    setStep(0);
+    setProgress({});
+    setToolState("pending");
+    try {
+      const result = await commands.process(session, text, action, run);
+      if (ticket.current !== run) return;
+      setResponse(result);
+      setRevision(value => value + 1);
+    } catch (error) {
+      if (ticket.current === run) setMessage(errorText(error));
+    } finally {
+      if (ticket.current === run) setLoading(false);
+    }
+  }
+
+  // Selections, snipped areas and meeting text get a first answer right away.
+  useEffect(() => {
+    if (!capture?.ready || capture.message || automatic.current === capture.session) return;
+    const calendar = capture.suggestion === "review_event";
+    if (calendar || capture.mode === "selection" || capture.mode === "snip") {
+      automatic.current = capture.session;
+      void process(capture.session, "", calendar ? "calendar" : capture.offers[0]?.action ?? null);
+    }
+  }, [capture]);
+
+  useEffect(() => {
+    if (capture?.ready && !loading) input.current?.focus();
+  }, [capture?.session, capture?.ready, loading]);
+
+  function submit() {
+    if (!capture?.ready || loading) return;
+    if (request.trim() || mode === "calendar" || (mode === "explain" && capture.selection)) {
+      void process(capture.session, request, mode);
+    }
+  }
+
+  function act(run: (session: number) => Promise<unknown>) {
+    if (capture) void run(capture.session).catch(error => setMessage(errorText(error)));
+  }
+
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && capture && !event.defaultPrevented) {
+        void (toolState === "running" ? commands.stopAgent(capture.session) : commands.dismiss(capture.session)).catch(() => {});
+      }
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [capture, toolState]);
+
+  async function runTools(id: string) {
+    if (!capture || toolState !== "pending") return;
+    const session = capture.session;
+    setToolState("running");
+    setMessage("");
+    try {
+      await commands.runAgent(session, id);
+      if (activeSession.current === session) setMessage("All steps finished.");
+    } catch (error) {
+      if (activeSession.current === session) setMessage(errorText(error));
+    } finally {
+      if (activeSession.current === session) setToolState("finished");
+    }
+  }
+
+  async function press(id: string) {
+    if (!capture || pressing || pressed) return;
+    const session = capture.session;
+    setPressing(true);
+    setPressed(true);
+    setMessage("");
+    try {
+      await commands.approveCursor(session, id);
+      if (activeSession.current === session) setMessage("Done.");
+    } catch (error) {
+      if (activeSession.current === session) setMessage(errorText(error));
+    } finally {
+      if (activeSession.current === session) setPressing(false);
+    }
+  }
+
+  useEffect(() => {
+    setUndoable(!!unsaved && unsaved.undo_ms > 0 && unsaved.rows.some(row => row.status === "added"));
+    if (!unsaved?.undo_ms) return;
+    const timer = window.setTimeout(() => setUndoable(false), unsaved.undo_ms);
+    return () => window.clearTimeout(timer);
+  }, [unsaved]);
+
+  async function finishUnsaved(undo = false) {
+    if (!unsaved || retrying) return;
+    const session = activeSession.current;
+    setRetrying(true);
+    setMessage("");
+    try {
+      const result = await invoke<Results>("finish_batch", { id: unsaved.id, undo });
+      if (activeSession.current === session) setUnsaved(result);
+    } catch (error) {
+      if (activeSession.current === session) setMessage(errorText(error));
+    } finally {
+      if (activeSession.current === session) setRetrying(false);
+    }
+  }
+
+  function chooseMode(next: PanelMode) {
+    setMode(next);
+    setMessage("");
+    if (next === "calendar" && capture) {
+      if (request.trim() || capture.mode === "selection" || capture.mode === "snip") {
+        void process(capture.session, request, next);
+      } else {
+        setResponse({ kind: "calendar", drafts: [], preferred_calendar: "", lines: [] });
+        setRevision(value => value + 1);
+      }
+    } else {
+      setResponse(null);
+      input.current?.focus();
+    }
+  }
+
+  const ready = capture?.ready ?? false;
+  const working = loading || pressing || toolState === "running";
+  const pressPreview = response?.kind === "press" ? response.preview
+    : !mode && !response && !loading && !pressed ? capture?.activation : null;
+  const draggable = capture?.mode !== "cursor" || undefined;
+  return <div ref={root} className="frame">
+    <main className="surface panel" data-state={surface.state} style={surface.style}>
+      <header className="titlebar" data-tauri-drag-region={draggable}>
+        <span className="brand-icon"><PaperPlane size={16} /></span>
+        <h1 data-tauri-drag-region={draggable}>Clickiee</h1>
+        {!!capture?.redactions && <span className="privacy" title="Passwords, keys and tokens are hidden before anything is read.">
+          <ShieldCheck size={14} />{capture.redactions} hidden for privacy</span>}
+        <button className="icon-button" title="Settings" aria-label="Settings" onClick={() => void commands.openSettings().catch(() => {})}><Settings2 size={17} /></button>
+        <button className="icon-button" title="Close (Esc)" aria-label="Close" onClick={() => act(commands.dismiss)}><X size={18} /></button>
+      </header>
+      <CommandBar input={input} request={request} mode={mode} disabled={!ready || working}
+        onRequest={setRequest} onSubmit={submit} onMode={chooseMode} />
+      <div className="content">
+        {unsaved && !showUnsaved && <UnsavedNotice onOpen={() => setShowUnsaved(true)} />}
+        {loading && !partial && <p className="loading" role="status"><i /> Thinking on this computer&hellip;</p>}
+        {loading && partial && <p className="answer panel-content streaming">{partial}<i className="caret" aria-hidden="true" /></p>}
+        {message && <p className="message panel-content reveal" role="status">{message}</p>}
+        {pressPreview && <PressReview preview={pressPreview} busy={pressing} onApprove={() => void press(pressPreview.id)} />}
+        {unsaved && showUnsaved && <SavedEvents results={unsaved} retrying={retrying} undoable={undoable}
+          onRetry={() => void finishUnsaved()} onUndo={() => void finishUnsaved(true)} onError={setMessage}
+          onDone={() => {
+            setShowUnsaved(false);
+            if (!unsaved.rows.some(row => row.status === "retry")) {
+              setUnsaved(null);
+              const session = activeSession.current;
+              void invoke<Results | null>("pending_batch").then(results => {
+                if (activeSession.current === session) setUnsaved(results);
+              }).catch(() => {});
+            }
+          }} />}
+        {!response && !loading && ready && mode === "explain" && capture?.selection && <div className="panel-content preset-list reveal">
+          {presets.map(preset => <button className="secondary" key={preset.label} onClick={() => {
+            setRequest(preset.label);
+            if (capture) void process(capture.session, preset.request, preset.action);
+          }}>{preset.label}</button>)}
+        </div>}
+        {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace}
+          onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
+          onReplace={() => act(session => commands.useAnswer(session, true))} />}
+        {response?.kind === "calendar" && capture && <CalendarPreview key={revision} drafts={response.drafts} preferred={response.preferred_calendar}
+          lines={response.lines} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"} />}
+        {response?.kind === "guide" && <GuideView steps={response.steps} step={step}
+          onStep={delta => act(session => commands.guideStep(session, delta))} onExit={() => act(commands.dismiss)} />}
+        {response?.kind === "agent" && <ToolPlanReview steps={response.plan.steps} progress={progress} state={toolState}
+          onRun={() => void runTools(response.id)} onStop={() => act(commands.stopAgent)} />}
+      </div>
+      <footer className="statusbar"><span className="local-dot" /> Runs on this computer <span className="status-escape"><kbd>Esc</kbd> Close</span></footer>
+    </main>
+  </div>;
+}

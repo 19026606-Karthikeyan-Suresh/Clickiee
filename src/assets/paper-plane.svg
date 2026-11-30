@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Clickiee paper plane. The nose (2,2) is the cursor hotspot.
+       platform/win/cursor_shapes.rs mirrors these points; a Rust test keeps them in sync. -->
+  <polygon id="body" points="2,2 29,11 15,15 11,29" fill="#a7efc4" stroke="#101815" stroke-width="1.6" stroke-linejoin="round"/>
+  <polygon id="lower-wing" points="2,2 15,15 11,29" fill="#62c193"/>
+  <polyline id="crease" points="2,2 15,15" fill="none" stroke="#1e3a2e" stroke-width="1.1" stroke-linecap="round"/>
+  <polygon points="2,2 29,11 15,15 11,29" fill="none" stroke="#101815" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

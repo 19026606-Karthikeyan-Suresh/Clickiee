@@ -1,0 +1,56 @@
+.snap {
+  position: fixed;
+  inset: 0;
+  user-select: none;
+  touch-action: none;
+  cursor: url("../../assets/cursor/plane-32.png") 2 2, crosshair;
+  cursor: image-set(
+    url("../../assets/cursor/plane-32.png") 1x,
+    url("../../assets/cursor/plane-48.png") 1.5x,
+    url("../../assets/cursor/plane-64.png") 2x,
+    url("../../assets/cursor/plane-96.png") 3x
+  ) 2 2, crosshair;
+  animation: snap-in var(--dur-fast) var(--ease-out) both;
+}
+@keyframes snap-in { from { opacity: 0; } }
+
+.snap-part {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  transform-origin: top left;
+  will-change: transform;
+}
+.snap-part.top, .snap-part.bottom, .snap-part.left, .snap-part.right {
+  width: 100vw;
+  height: 100vh;
+  background: rgb(5 9 6 / .42);
+}
+.snap-part.top { transform: scaleY(1); }
+.snap-part.bottom { transform-origin: bottom left; top: auto; bottom: 0; transform: scaleY(0); }
+.snap-part.left, .snap-part.right { transform: scale(0); }
+.snap-part.edge-top, .snap-part.edge-bottom { width: 100vw; height: 1.5px; background: var(--accent); }
+.snap-part.edge-left, .snap-part.edge-right { width: 1.5px; height: 100vh; background: var(--accent); }
+.snap-part[class*="edge-"] { box-shadow: 0 0 10px rgb(167 239 196 / .55); opacity: 0; }
+
+.snap-banner {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--edge-strong);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+.snap[data-dragging="true"] .snap-banner { opacity: 0; transform: translate(-50%, -8px); }

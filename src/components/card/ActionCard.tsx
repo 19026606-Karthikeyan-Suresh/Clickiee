@@ -1,0 +1,90 @@
+// The analysis card: grows out of the pointer after a snap or a peek choice,
+// follows the pointer, and waits for an explicit Approve or Dismiss.
+
+import { Check, Copy, RotateCcw, ShieldCheck, X } from "lucide-react";
+import type { ActionId, Card, Offer, Outcome } from "../../ipc/types";
+import { OfferIcon } from "../offers/OfferIcon";
+import { PaperPlane } from "../cursor/PaperPlane";
+import "./card.css";
+
+/** The primary decision for an outcome, in plain words. */
+export function decision(outcome: Outcome): { label: string; kind: "copy" | "replace" | "press" | "expand" } {
+  switch (outcome.kind) {
+    case "answer": return outcome.replace ? { label: "Replace my text", kind: "replace" } : { label: "Copy", kind: "copy" };
+    case "press": return {
+      label: outcome.preview.state === "On" ? "Turn it off" : outcome.preview.state === "Off" ? "Turn it on" : "Press it",
+      kind: "press",
+    };
+    case "calendar": return { label: "Review and add", kind: "expand" };
+    case "guide": return { label: "Show me the steps", kind: "expand" };
+    case "agent": return { label: "Review the plan", kind: "expand" };
+  }
+}
+
+function Summary({ outcome }: { outcome: Outcome }) {
+  switch (outcome.kind) {
+    case "answer": return <p className="card-answer">{outcome.text}</p>;
+    case "press": return <p className="card-summary">
+      Clickiee will press <strong>{outcome.preview.control}</strong> in {outcome.preview.app}, after checking it's still the same control.
+    </p>;
+    case "calendar": return <div className="card-summary">
+      <p>{outcome.drafts.length === 1 ? "Found 1 event." : "Found " + outcome.drafts.length + " events."} Nothing is saved until you review it.</p>
+      <ul className="card-list">{outcome.drafts.slice(0, 3).map((draft, i) => <li key={i}>{draft.title || "Untitled event"}</li>)}</ul>
+    </div>;
+    case "guide": return <p className="card-summary">{outcome.steps.length} {outcome.steps.length === 1 ? "step" : "steps"} ready. Clickiee highlights each one; you do the clicking.</p>;
+    case "agent": return <p className="card-summary">{outcome.plan.steps.length} tool {outcome.plan.steps.length === 1 ? "step" : "steps"} planned. Nothing runs until you approve.</p>;
+  }
+}
+
+export function ActionCard({ card, stream, busy, message, onApprove, onCopy, onDismiss, onChoose }: {
+  card: Card;
+  stream: string;
+  busy: boolean;
+  message: string;
+  onApprove: () => void;
+  onCopy: () => void;
+  onDismiss: () => void;
+  onChoose: (action: ActionId) => void;
+}) {
+  const offer: Offer | null = card.offer;
+  const outcome = card.outcome;
+  const primary = outcome ? decision(outcome) : null;
+  return <article className="action-card" aria-live="polite" aria-busy={card.status === "working"}>
+    <header className="card-heading">
+      <span className="card-mark"><PaperPlane size={15} /></span>
+      <h1>{offer?.label ?? "Looking at your selection"}</h1>
+      <button className="icon-button" title="Dismiss (Esc)" aria-label="Dismiss" onClick={onDismiss}><X size={16} /></button>
+    </header>
+
+    <div className="card-body">
+      {card.status === "working" && (stream
+        ? <p className="card-answer streaming">{stream}<i className="caret" aria-hidden="true" /></p>
+        : <div className="shimmer" role="status" aria-label="Working"><i /><i /><i /></div>)}
+      {card.status === "ready" && outcome && <div className="reveal" key={card.offer?.action}><Summary outcome={outcome} /></div>}
+      {card.status === "failed" && <p className="message reveal" role="alert">{card.message}</p>}
+      {message && <p className="message reveal" role="status">{message}</p>}
+    </div>
+
+    <footer className="card-actions">
+      {card.status === "ready" && primary && <button className="primary" autoFocus disabled={busy} onClick={onApprove}>
+        <Check size={15} /> {busy ? "Working…" : primary.label}
+      </button>}
+      {card.status === "ready" && primary?.kind === "replace" && <button className="secondary" disabled={busy} onClick={onCopy}>
+        <Copy size={14} /> Copy
+      </button>}
+      {card.status === "failed" && offer && <button className="secondary" onClick={() => onChoose(offer.action)}>
+        <RotateCcw size={14} /> Try again
+      </button>}
+      <button className="text-button" onClick={onDismiss}>Not now <kbd>Esc</kbd></button>
+    </footer>
+
+    {card.others.length > 0 && <nav className="card-others" aria-label="Other suggestions">
+      {card.others.slice(0, 3).map(other => <button key={other.action} className="chip" title={other.detail}
+        disabled={busy || card.status === "working"} onClick={() => onChoose(other.action)}>
+        <OfferIcon action={other.action} size={13} /> {other.label}
+      </button>)}
+    </nav>}
+
+    {card.redactions > 0 && <p className="card-privacy"><ShieldCheck size={12} /> {card.redactions === 1 ? "1 secret was" : card.redactions + " secrets were"} hidden before reading.</p>}
+  </article>;
+}

@@ -1,0 +1,728 @@
+//! Runs the interaction machine's effects and the session flows behind them:
+//! hotkey captures, Snap Mode regions, hover suggestions and card actions.
+
+use super::{
+    entry::Mode,
+    state::{AppState, CardStatus, OverlayKind, Peek, Session},
+    surfaces::{CARD, OVERLAY, PANEL, PEEK},
+};
+use crate::{
+    analysis::{
+        ActionId, Job, JobHost, Offer, Outcome, Payload,
+        pipeline::{self, Recapture},
+    },
+    interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
+    platform::{
+        Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, TextAccess,
+        TextRecognition, WindowInspector, accessibility::Observation, win::window::describe,
+    },
+    services::settings,
+};
+use serde::Serialize;
+use std::{
+    sync::{Arc, Mutex},
+    time::Instant,
+};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// Feeds `event` into the machine, then runs the resulting effects with no
+/// locks held (so effects may freely show windows or dispatch again).
+pub fn dispatch(app: &AppHandle, event: Event) {
+    let state = app.state::<AppState>();
+    let (effects, snapshot) = {
+        let mut machine = state.machine.lock().unwrap();
+        let effects = machine.step(event, Instant::now());
+        (effects, machine.snapshot())
+    };
+    for effect in effects {
+        apply(app, effect, snapshot);
+    }
+}
+
+pub fn snapshot(app: &AppHandle) -> Snapshot {
+    app.state::<AppState>().machine.lock().unwrap().snapshot()
+}
+
+fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
+    let state = app.state::<AppState>();
+    match effect {
+        Effect::ShowPeek => {
+            let peek = state.hover.lock().unwrap().as_ref().map(|(peek, observation)| {
+                (peek.clone(), observation.source.cursor)
+            });
+            if let Some((peek, anchor)) = peek {
+                let _ = app.emit_to(PEEK, "peek", peek);
+                state.surfaces.present(app, PEEK, Some(anchor), false);
+            }
+        }
+        Effect::HidePeek => state.surfaces.dismiss(app, PEEK),
+        Effect::EnterSnap => {
+            state.surfaces.dismiss(app, PEEK);
+            state.surfaces.enter_snap(app);
+        }
+        Effect::SnapRect(rect) => state.surfaces.snap_rect(app, rect),
+        Effect::ExitSnap => state.surfaces.exit_snap(app),
+        Effect::CaptureRegion {
+            session,
+            rect,
+            anchor,
+        } => capture_region(app, session, rect, anchor),
+        Effect::Begin { session, surface } => {
+            let mode = state.requested.lock().unwrap().take().unwrap_or(Mode::Palette);
+            begin(app, session, mode, surface);
+        }
+        Effect::AnalyzeHover { session } => analyze_hover(app, session),
+        Effect::Show { session, surface } => show(app, session, surface),
+        Effect::Track(on) => state.surfaces.follow(app, on),
+        Effect::Cancel { session } => cancel(app, session),
+        Effect::HideSurfaces => {
+            state.surfaces.dismiss(app, CARD);
+            state.surfaces.dismiss(app, PANEL);
+            let mut overlay = state.overlay.lock().unwrap();
+            if matches!(overlay.kind, OverlayKind::Guide | OverlayKind::Badges) {
+                *overlay = Default::default();
+                drop(overlay);
+                state.surfaces.render_overlay(app);
+            }
+        }
+        Effect::Publish => {
+            for label in [PANEL, CARD, PEEK, OVERLAY] {
+                let _ = app.emit_to(label, "interaction", snapshot);
+            }
+        }
+    }
+}
+
+/// Starts a capture from a hotkey, the tray or a deep link.
+pub fn trigger(app: &AppHandle, mode: Mode) {
+    let state = app.state::<AppState>();
+    if mode == Mode::Snip {
+        dispatch(app, Event::SnapRequested);
+        return;
+    }
+    *state.requested.lock().unwrap() = Some(mode);
+    dispatch(app, Event::CaptureRequested(Surface::Panel));
+}
+
+fn show(app: &AppHandle, session: u64, surface: Surface) {
+    let state = app.state::<AppState>();
+    let found = state.with_session(session, |active| {
+        (
+            active.view.clone(),
+            active.card.clone(),
+            active.anchor,
+            active.source.is_some(),
+        )
+    });
+    let Some((view, card, anchor, anchored)) = found else {
+        return;
+    };
+    match surface {
+        Surface::Card => {
+            let _ = app.emit_to(CARD, "card", card);
+            state.surfaces.present(app, CARD, Some(anchor), false);
+        }
+        Surface::Panel => {
+            state.surfaces.dismiss(app, CARD);
+            let _ = app.emit_to(PANEL, "capture", view);
+            state
+                .surfaces
+                .present(app, PANEL, anchored.then_some(anchor), true);
+        }
+    }
+}
+
+/// Stops work for `session` and forgets it, unless an approved action is
+/// still winding down (it cleans up when it finishes).
+fn cancel(app: &AppHandle, session: u64) {
+    let state = app.state::<AppState>();
+    let mut active = state.session.lock().unwrap();
+    if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {
+        current.cancel();
+        if !current.running {
+            *active = None;
+        }
+    }
+    drop(active);
+    let mut overlay = state.overlay.lock().unwrap();
+    if overlay.session == session && overlay.kind != OverlayKind::Notice {
+        *overlay = Default::default();
+        drop(overlay);
+        state.surfaces.render_overlay(app);
+    }
+}
+
+/// Reports a failure. Privacy pauses and card flows show a short notice and
+/// return to idle; panel flows show the message in the panel instead.
+pub fn report(app: &AppHandle, session: u64, error: String) {
+    let state = app.state::<AppState>();
+    let panel = snapshot(app).surface == Surface::Panel;
+    if panel && !error.starts_with("Capture paused") {
+        let shown = state.with_session(session, |active| {
+            active.view.message = error.clone();
+        });
+        if shown.is_some() {
+            dispatch(
+                app,
+                Event::Ready {
+                    session,
+                    surface: Surface::Panel,
+                },
+            );
+            return;
+        }
+    }
+    state.surfaces.notice(app, &error);
+    dispatch(app, Event::Failed { session });
+}
+
+fn offers(app: &AppHandle, session: &Session) -> Vec<Offer> {
+    app.state::<AppState>().registry.offers(&Payload {
+        context: &session.context,
+        request: "",
+        replaceable: session.fingerprint.is_some(),
+        press: session.view.activation.as_ref(),
+        tools: !session.config.servers.is_empty(),
+    })
+}
+
+fn store(app: &AppHandle, mut session: Session) {
+    session.view.offers = offers(app, &session);
+    let state = app.state::<AppState>();
+    let previous = state.session.lock().unwrap().replace(session);
+    if let Some(previous) = previous {
+        previous.cancel();
+    }
+}
+
+/// Panel captures: selection, guide and command bar.
+fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
+    let config = settings::load(app).unwrap_or_default();
+    let source = Native::foreground();
+    let anchor = source
+        .as_ref()
+        .map(|source| source.cursor)
+        .ok()
+        .or_else(Native::cursor_position)
+        .unwrap_or_default();
+    let mut fresh = Session::new(session, mode, config.clone(), anchor);
+    fresh.source = source.as_ref().ok().cloned();
+    store(app, fresh);
+    let source = match source {
+        Ok(source) => Some(source),
+        Err(_) if mode == Mode::Palette => None,
+        Err(error) => {
+            report(app, session, error);
+            return;
+        }
+    };
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let _serial = state.capture_lock.lock().unwrap();
+        if state.check(session).is_err() {
+            return;
+        }
+        let captured = (|| {
+            let Some(source) = source.as_ref() else {
+                return Ok((Default::default(), None, None));
+            };
+            match mode {
+                Mode::Selection => {
+                    let (context, hash) = Native::selection(source, &config.blocklist)?;
+                    Ok((context, Some(hash), None))
+                }
+                Mode::Guide => {
+                    let frame = Native::capture_window(source, &config.blocklist)?;
+                    let image = Native::mask(frame, true)?;
+                    let mut context = describe(source);
+                    context.text.clone_from(&image.text);
+                    context.redactions += image.redactions;
+                    Ok((context, None, Some(Arc::new(image))))
+                }
+                _ => {
+                    if source.guard(&config.blocklist).is_err() {
+                        return Ok((Default::default(), None, None));
+                    }
+                    Ok((describe(source), None, None))
+                }
+            }
+        })();
+        let (context, hash, image) = match captured {
+            Ok(captured) => captured,
+            Err(error) => {
+                drop(_serial);
+                report(&app, session, error);
+                return;
+            }
+        };
+        let ready = state.with_session(session, |active| {
+            active.view.selection = hash.is_some();
+            active.view.redactions = context.redactions;
+            active.view.ready = true;
+            active.context = Arc::new(context);
+            active.fingerprint = hash;
+            active.image = image;
+        });
+        drop(_serial);
+        if ready.is_some() {
+            let offers = state
+                .with_session(session, |active| offers(&app, active))
+                .unwrap_or_default();
+            state.with_session(session, |active| active.view.offers = offers);
+            dispatch(
+                &app,
+                Event::Ready {
+                    session,
+                    surface: Surface::Panel,
+                },
+            );
+        }
+    });
+}
+
+/// Snap Mode: capture the released region across apps, then show the card.
+fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
+    let config = settings::load(app).unwrap_or_default();
+    store(app, Session::new(session, Mode::Snip, config.clone(), anchor));
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let captured = {
+            let _serial = state.capture_lock.lock().unwrap();
+            // Let the compositor drop the selection overlays before reading pixels.
+            Native::wait_for_frame();
+            Native::wait_for_frame();
+            state.check(session).and_then(|()| {
+                let (frame, front) = Native::capture_region(rect, &config.blocklist)?;
+                let image = Native::mask(frame, false)?;
+                let mut context = describe(&front);
+                context.text.clone_from(&image.text);
+                context.redactions += image.redactions;
+                if !context.text.chars().any(char::is_alphanumeric) {
+                    return Err("No text was found there. Try selecting a larger area.".into());
+                }
+                Ok((front, context, image))
+            })
+        };
+        let (front, context, image) = match captured {
+            Ok(captured) => captured,
+            Err(error) => {
+                report(&app, session, error);
+                return;
+            }
+        };
+        let top = state.with_session(session, |active| {
+            active.view.ready = true;
+            active.view.redactions = context.redactions;
+            active.card.app = context.exe.clone();
+            active.card.redactions = context.redactions;
+            active.source = Some(front);
+            active.context = Arc::new(context);
+            active.image = Some(Arc::new(image));
+            let offers = offers(&app, active);
+            active.view.offers = offers.clone();
+            offers.first().map(|offer| offer.action)
+        });
+        let Some(top) = top else {
+            return;
+        };
+        match top {
+            Some(action) => {
+                start_card(&app, session, action);
+                dispatch(
+                    &app,
+                    Event::Ready {
+                        session,
+                        surface: Surface::Card,
+                    },
+                );
+                run_card_action(&app, session, action);
+            }
+            None => report(&app, session, "There is nothing Clickiee can do with that area.".into()),
+        }
+    });
+}
+
+/// The user picked a suggestion in the peek (or asked for the panel).
+fn analyze_hover(app: &AppHandle, session: u64) {
+    let state = app.state::<AppState>();
+    let chosen = state.chosen.lock().unwrap().take();
+    let Some((_, observation)) = state.hover.lock().unwrap().take() else {
+        dispatch(app, Event::Failed { session });
+        return;
+    };
+    let config = settings::load(app).unwrap_or_default();
+    store(app, Session::from_observation(session, observation, config));
+    match chosen {
+        Some(action) => {
+            start_card(app, session, action);
+            dispatch(
+                app,
+                Event::Ready {
+                    session,
+                    surface: Surface::Card,
+                },
+            );
+            run_card_action(app, session, action);
+        }
+        None => dispatch(
+            app,
+            Event::Ready {
+                session,
+                surface: Surface::Panel,
+            },
+        ),
+    }
+}
+
+fn start_card(app: &AppHandle, session: u64, action: ActionId) {
+    app.state::<AppState>().with_session(session, |active| {
+        let (picked, others): (Vec<_>, Vec<_>) = active
+            .view
+            .offers
+            .iter()
+            .cloned()
+            .partition(|offer| offer.action == action);
+        active.card.offer = picked.into_iter().next();
+        active.card.others = others;
+        active.card.status = CardStatus::Working;
+        active.card.outcome = None;
+        active.card.message.clear();
+        active.view.chosen = Some(action);
+    });
+}
+
+pub fn emit_card(app: &AppHandle, session: u64) {
+    if let Some(card) = app
+        .state::<AppState>()
+        .with_session(session, |active| active.card.clone())
+    {
+        let _ = app.emit_to(CARD, "card", card);
+    }
+}
+
+/// Runs `action` for the card, streaming text into it as it arrives.
+pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId) {
+    let state = app.state::<AppState>();
+    let Some(job) = state.with_session(session, |active| {
+        active.model_job += 1;
+        active.model_job
+    }) else {
+        return;
+    };
+    start_card(app, session, action);
+    emit_card(app, session);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let result = run_action(&app, session, job, action, String::new(), CARD, None).await;
+        let state = app.state::<AppState>();
+        let updated = state.with_session(session, |active| {
+            if active.model_job != job {
+                return false;
+            }
+            match result {
+                Ok(outcome) => {
+                    active.card.status = CardStatus::Ready;
+                    active.card.outcome = Some(outcome.clone());
+                    active.view.outcome = Some(outcome);
+                }
+                Err(error) => {
+                    active.card.status = CardStatus::Failed;
+                    active.card.message = error;
+                }
+            }
+            true
+        });
+        if updated == Some(true) {
+            emit_card(&app, session);
+        }
+    });
+}
+
+#[derive(Clone, Serialize)]
+struct Delta<'a> {
+    session: u64,
+    request_id: Option<u64>,
+    offset: usize,
+    text: &'a str,
+}
+
+/// Desktop services for one running action.
+struct ActionHost {
+    app: AppHandle,
+    session: u64,
+    job: u64,
+    target: &'static str,
+    request_id: Option<u64>,
+    sent: Mutex<usize>,
+}
+
+impl JobHost for ActionHost {
+    fn stream(&self, text: &str) {
+        let current = self
+            .app
+            .state::<AppState>()
+            .with_session(self.session, |active| active.model_job == self.job)
+            .unwrap_or(false);
+        if !current {
+            return;
+        }
+        let mut sent = self.sent.lock().unwrap();
+        let offset = (*sent).min(text.len());
+        if !text.is_char_boundary(offset) || offset == text.len() {
+            return;
+        }
+        *sent = text.len();
+        let _ = self.app.emit_to(
+            self.target,
+            "answer-stream",
+            Delta {
+                session: self.session,
+                request_id: self.request_id,
+                offset,
+                text: &text[offset..],
+            },
+        );
+    }
+
+    fn current(&self) -> bool {
+        self.app.state::<AppState>().check(self.session).is_ok()
+    }
+
+    fn recapture(&self) -> Recapture<'_> {
+        Box::pin(async move {
+            let state = self.app.state::<AppState>();
+            let (source, blocklist) = state
+                .with_session(self.session, |active| {
+                    (active.source.clone(), active.config.blocklist.clone())
+                })
+                .ok_or("This capture has expired.")?;
+            let source = source.ok_or("Open the guide from the app you want help with.")?;
+            let panel = self.app.get_webview_window(PANEL);
+            if let Some(panel) = &panel {
+                panel.hide().ok();
+            }
+            let app = self.app.clone();
+            let masked = tauri::async_runtime::spawn_blocking(move || {
+                let state = app.state::<AppState>();
+                let _serial = state.capture_lock.lock().unwrap();
+                if !source.focused_again() {
+                    return Err("Could not refocus the original app.".into());
+                }
+                Native::mask(Native::capture_window(&source, &blocklist)?, true)
+            })
+            .await
+            .map_err(|_| "The guide capture did not complete.")?;
+            if self.current()
+                && let Some(panel) = &panel
+            {
+                panel.show().ok();
+                panel.set_focus().ok();
+            }
+            Ok(Arc::new(masked?))
+        })
+    }
+}
+
+/// Runs one action for `session` and records what it needs for approval.
+pub async fn run_action(
+    app: &AppHandle,
+    session: u64,
+    job: u64,
+    action: ActionId,
+    request: String,
+    target: &'static str,
+    request_id: Option<u64>,
+) -> Result<Outcome, String> {
+    let state = app.state::<AppState>();
+    let (settings, context, image, replaceable, preview) = state
+        .with_session(session, |active| {
+            active.agent = None;
+            active.last_answer.clear();
+            active.guide.clear();
+            (
+                active.config.clone(),
+                Arc::clone(&active.context),
+                active.image.clone(),
+                active.fingerprint.is_some(),
+                active.view.activation.clone(),
+            )
+        })
+        .ok_or("The capture has expired.")?;
+    let host = ActionHost {
+        app: app.clone(),
+        session,
+        job,
+        target,
+        request_id,
+        sent: Mutex::new(0),
+    };
+    let outcome = pipeline::run(
+        &state.registry,
+        action,
+        Job {
+            host: &host,
+            settings: &settings,
+            context: &context,
+            request: &request,
+            image,
+            replaceable,
+            preview,
+        },
+    )
+    .await?;
+    state
+        .with_session(session, |active| {
+            if active.model_job != job {
+                return Err("This request was superseded.".to_owned());
+            }
+            match &outcome {
+                Outcome::Answer { text, .. } => active.last_answer.clone_from(text),
+                Outcome::Agent { id, plan } => {
+                    active.agent = Some((*id, plan.clone(), settings.servers.clone()));
+                }
+                Outcome::Guide { steps } => {
+                    active.guide.clone_from(steps);
+                    active.index = 0;
+                }
+                Outcome::Calendar { .. } | Outcome::Press { .. } => {}
+            }
+            Ok(())
+        })
+        .ok_or("The capture has expired.")??;
+    if matches!(outcome, Outcome::Guide { .. }) {
+        update_guide(app, session);
+    }
+    Ok(outcome)
+}
+
+/// Shows the current guide step (or clears the guide when finished).
+pub fn update_guide(app: &AppHandle, session: u64) {
+    let state = app.state::<AppState>();
+    let Some((overlay, index)) = state.with_session(session, |active| {
+        let overlay = active.guide.get(active.index).cloned().map(|step| {
+            super::state::Overlay {
+                session,
+                kind: OverlayKind::Guide,
+                bounds: Some(Native::virtual_bounds()),
+                step: Some(step),
+                cursor: active.source.as_ref().map(|source| source.cursor),
+                index: active.index,
+                count: active.guide.len(),
+                ..Default::default()
+            }
+        });
+        (overlay, active.index)
+    }) else {
+        return;
+    };
+    *state.overlay.lock().unwrap() = overlay.unwrap_or_default();
+    state.surfaces.render_overlay(app);
+    let _ = app.emit_to(PANEL, "guide-index", (session, index));
+}
+
+/// The driver's view of the app.
+pub struct AppHost(pub AppHandle);
+
+impl Host for AppHost {
+    fn dispatch(&self, event: Event) {
+        dispatch(&self.0, event);
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        snapshot(&self.0)
+    }
+
+    fn observed(&self, observation: Observation) -> bool {
+        let app = &self.0;
+        let state = app.state::<AppState>();
+        let offers = state.registry.offers(&Payload {
+            context: &observation.context,
+            request: "",
+            replaceable: observation.fingerprint.is_some(),
+            press: observation.preview.as_ref(),
+            tools: false,
+        });
+        if offers.is_empty() {
+            return false;
+        }
+        let phrase = if observation.phrase.trim().is_empty() {
+            observation.context.text.chars().take(80).collect()
+        } else {
+            observation.phrase.clone()
+        };
+        let peek = Peek {
+            id: observation.generation,
+            phrase,
+            app: observation.context.exe.clone(),
+            offers: offers.into_iter().take(4).collect(),
+        };
+        *state.hover.lock().unwrap() = Some((peek, observation));
+        true
+    }
+
+    fn peek_rect(&self) -> Option<Rect> {
+        self.0.state::<AppState>().surfaces.rect(PEEK)
+    }
+
+    fn pointer(&self, event: InputEvent) {
+        let app = &self.0;
+        let state = app.state::<AppState>();
+        let mut advance = None;
+        {
+            let mut active = state.session.lock().unwrap();
+            let Some(session) = active.as_mut() else {
+                return;
+            };
+            if event.kind == InputKind::Move && session.running && session.cancel_on_mouse {
+                session.cancel();
+            } else if event.kind == InputKind::Up(crate::platform::Button::Left)
+                && session
+                    .guide
+                    .get(session.index)
+                    .is_some_and(|step| step.rect.contains(event.point.0, event.point.1))
+                && session.source.as_ref().is_some_and(|source| source.current())
+            {
+                session.index += 1;
+                advance = Some(session.view.session);
+            }
+        }
+        if let Some(session) = advance {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { update_guide(&app, session) });
+        }
+    }
+
+    fn cursor_mode_changed(&self, result: Result<bool, String>) {
+        let app = &self.0;
+        let state = app.state::<AppState>();
+        let on = matches!(result, Ok(true));
+        if let Some(item) = state.cursor_item.get() {
+            let _ = item.set_text(if on {
+                "Turn off Clickiee cursor"
+            } else {
+                "Turn on Clickiee cursor"
+            });
+        }
+        if let Some(tray) = app.tray_by_id("clickiee") {
+            let _ = tray.set_tooltip(Some(if on { "Clickiee is listening" } else { "Clickiee" }));
+        }
+        if let Err(error) = result {
+            state.surfaces.notice(app, &error);
+        }
+        if !on && snapshot(app).phase == Phase::DecisionPending {
+            // Cards opened from the cursor close with it, as before.
+            let cursor_session = state
+                .session
+                .lock()
+                .unwrap()
+                .as_ref()
+                .filter(|active| active.view.mode == Mode::Cursor && !active.running)
+                .map(|active| active.view.session);
+            if let Some(session) = cursor_session {
+                dispatch(app, Event::Dismissed { session });
+            }
+        }
+    }
+}

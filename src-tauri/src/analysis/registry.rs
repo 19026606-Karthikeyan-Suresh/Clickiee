@@ -1,0 +1,213 @@
+//! The action registry. Each capability is an [`Action`]: it decides from a
+//! [`Payload`] whether to offer itself (with a plain-language label) and how
+//! to run. Adding a capability means writing one module in `actions/` and
+//! registering it in [`Registry::builtin`].
+
+use super::{
+    Outcome,
+    actions::{agent, calendar, explain, guide, press, rewrite, translate},
+    pipeline::Job,
+};
+use crate::platform::{Context, accessibility::Preview};
+use serde::{Deserialize, Serialize};
+use std::{future::Future, pin::Pin};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ActionId {
+    Calendar,
+    Explain,
+    Rewrite,
+    Translate,
+    Guide,
+    Agent,
+    Press,
+}
+
+/// A suggestion shown in the peek, the card or the panel.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Offer {
+    pub action: ActionId,
+    /// What Clickiee will do, in the user's words ("Add 'Lunch Friday' to my calendar").
+    pub label: String,
+    /// One short line on what happens next ("You'll review it before anything is saved.").
+    pub detail: String,
+    /// Higher ranks are listed first; the top offer runs automatically after a snap.
+    pub rank: u8,
+}
+
+/// What an action can know about the content before running.
+pub struct Payload<'a> {
+    pub context: &'a Context,
+    /// Text the user typed in the panel, if any.
+    pub request: &'a str,
+    /// The text is a live selection Clickiee can replace.
+    pub replaceable: bool,
+    /// A button or toggle under the pointer Clickiee could press.
+    pub press: Option<&'a Preview>,
+    /// At least one MCP tool server is configured.
+    pub tools: bool,
+}
+
+pub type Running<'a> = Pin<Box<dyn Future<Output = Result<Outcome, String>> + Send + 'a>>;
+
+pub trait Action: Send + Sync {
+    fn id(&self) -> ActionId;
+    /// Returns an offer when this action makes sense for `payload`.
+    fn offer(&self, payload: &Payload) -> Option<Offer>;
+    /// Runs the action. Model calls stream progress through the job.
+    fn run<'a>(&'a self, job: Job<'a>) -> Running<'a>;
+}
+
+pub struct Registry {
+    actions: Vec<Box<dyn Action>>,
+}
+
+impl Default for Registry {
+    fn default() -> Self {
+        Self::builtin()
+    }
+}
+
+impl Registry {
+    pub fn builtin() -> Self {
+        Self {
+            actions: vec![
+                Box::new(calendar::Calendar),
+                Box::new(press::Press),
+                Box::new(rewrite::Rewrite),
+                Box::new(translate::Translate),
+                Box::new(explain::Explain),
+                Box::new(guide::Guide),
+                Box::new(agent::Agent),
+            ],
+        }
+    }
+
+    pub fn get(&self, id: ActionId) -> Option<&dyn Action> {
+        self.actions
+            .iter()
+            .find(|action| action.id() == id)
+            .map(AsRef::as_ref)
+    }
+
+    /// Every applicable offer, best first.
+    pub fn offers(&self, payload: &Payload) -> Vec<Offer> {
+        let mut offers: Vec<_> = self
+            .actions
+            .iter()
+            .filter_map(|action| action.offer(payload))
+            .collect();
+        offers.sort_by(|a, b| b.rank.cmp(&a.rank));
+        offers
+    }
+}
+
+/// Shortens screen text for use inside a label, on a word boundary.
+pub fn quote(text: &str, limit: usize) -> String {
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.chars().count() <= limit {
+        return text;
+    }
+    let mut cut: String = text.chars().take(limit).collect();
+    if let Some(space) = cut.rfind(' ').filter(|&space| space > limit / 2) {
+        cut.truncate(space);
+    }
+    format!("{}…", cut.trim_end_matches([',', ';', ':', '.', ' ']))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn context(text: &str) -> Context {
+        Context {
+            text: text.into(),
+            ..Default::default()
+        }
+    }
+
+    fn payload<'a>(context: &'a Context) -> Payload<'a> {
+        Payload {
+            context,
+            request: "",
+            replaceable: false,
+            press: None,
+            tools: false,
+        }
+    }
+
+    fn labels(offers: &[Offer]) -> Vec<(ActionId, &str)> {
+        offers
+            .iter()
+            .map(|offer| (offer.action, offer.label.as_str()))
+            .collect()
+    }
+
+    #[test]
+    fn meetings_rank_first_and_quote_the_text() {
+        let context = context("Lunch with Sam on Friday at 1pm?");
+        let offers = Registry::builtin().offers(&payload(&context));
+        assert_eq!(
+            labels(&offers),
+            vec![
+                (
+                    ActionId::Calendar,
+                    "Add \u{201c}Lunch with Sam on Friday at 1pm?\u{201d} to my calendar"
+                ),
+                (ActionId::Explain, "Explain this in plain words"),
+            ]
+        );
+    }
+
+    #[test]
+    fn selections_can_be_rewritten_and_foreign_text_translated() {
+        let context = context("Nous devons réviser le budget trimestriel avant jeudi.");
+        let mut selection = payload(&context);
+        selection.replaceable = true;
+        let actions: Vec<_> = Registry::builtin()
+            .offers(&selection)
+            .into_iter()
+            .map(|offer| offer.action)
+            .collect();
+        assert_eq!(
+            actions,
+            vec![ActionId::Rewrite, ActionId::Translate, ActionId::Explain]
+        );
+    }
+
+    #[test]
+    fn guide_and_tools_need_a_typed_request() {
+        let context = context("Settings page");
+        let mut panel = payload(&context);
+        panel.tools = true;
+        assert!(
+            Registry::builtin()
+                .offers(&panel)
+                .iter()
+                .all(|offer| !matches!(offer.action, ActionId::Guide | ActionId::Agent))
+        );
+        panel.request = "turn on dark mode";
+        let actions: Vec<_> = Registry::builtin()
+            .offers(&panel)
+            .into_iter()
+            .map(|offer| offer.action)
+            .collect();
+        assert!(actions.contains(&ActionId::Guide) && actions.contains(&ActionId::Agent));
+    }
+
+    #[test]
+    fn empty_content_offers_nothing() {
+        let context = context("   ");
+        assert!(Registry::builtin().offers(&payload(&context)).is_empty());
+    }
+
+    #[test]
+    fn quotes_are_trimmed_on_word_boundaries() {
+        assert_eq!(quote("short", 20), "short");
+        assert_eq!(
+            quote("Quarterly planning review with the whole team", 24),
+            "Quarterly planning…"
+        );
+    }
+}

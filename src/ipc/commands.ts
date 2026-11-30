@@ -1,0 +1,38 @@
+// Typed wrappers for every Tauri command. Rust checks which window may call
+// each one (see src-tauri/src/app/commands).
+
+import { invoke } from "@tauri-apps/api/core";
+import type { ActionId, Badge, Capture, Card, Outcome, Overlay, Peek, Placement, Snapshot } from "./types";
+
+export const commands = {
+  // Surface handshake (every surface)
+  surfaceReady: (seq: number, width: number, height: number) => invoke<Placement>("surface_ready", { seq, width, height }),
+  surfaceExited: (seq: number) => invoke<void>("surface_exited", { seq }),
+  surfaceResize: (width: number, height: number) => invoke<void>("surface_resize", { width, height }),
+  interactionState: () => invoke<Snapshot>("interaction_state"),
+
+  // Peek
+  currentPeek: () => invoke<Peek | null>("current_peek"),
+  chooseOffer: (peek: number, action: ActionId | null) => invoke<void>("choose_offer", { peek, action }),
+
+  // Card
+  currentCard: () => invoke<Card | null>("current_card"),
+  cardChoose: (session: number, action: ActionId) => invoke<void>("card_choose", { session, action }),
+  expand: (session: number) => invoke<void>("expand", { session }),
+
+  // Panel and card
+  currentCapture: () => invoke<Capture | null>("current_capture"),
+  process: (session: number, request: string, action: ActionId | null, requestId: number) =>
+    invoke<Outcome>("process", { session, request, action, requestId }),
+  useAnswer: (session: number, replace: boolean) => invoke<void>("use_answer", { session, replace }),
+  approveCursor: (session: number, id: string) => invoke<void>("approve_cursor", { session, id }),
+  dismiss: (session: number) => invoke<void>("dismiss", { session }),
+  guideStep: (session: number, delta: number) => invoke<void>("guide_step", { session, delta }),
+  calendarBadges: (session: number, badges: Badge[]) => invoke<void>("calendar_badges", { session, badges }),
+  runAgent: (session: number, id: string) => invoke<void>("run_agent", { session, id }),
+  stopAgent: (session: number) => invoke<void>("stop_agent", { session }),
+  openSettings: () => invoke<void>("open_settings"),
+
+  // Overlay
+  currentOverlay: () => invoke<Overlay>("current_overlay"),
+};

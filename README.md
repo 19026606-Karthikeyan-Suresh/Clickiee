@@ -24,33 +24,74 @@ With Ollama running, pull `qwen2.5:7b` and `qwen2.5vl:7b` if you want to use the
 
 Create a Clickiee credential in Scheduley’s Connected Apps. Choose each calendar to share and grant availability, event details, or write access. Enter the Scheduley API URL and the app credential in Clickiee Settings. Clickiee stores the credential in Windows Credential Manager.
 
-Choose **Schedule** in the command bar to enter an event manually, or capture selected text or a screen region to extract proposals. Review the target calendar and event times before selecting **Add Selected**. **Unknown** means Scheduley could not confirm availability across every shared calendar. **Undo** is available for four seconds after the save results appear.
+Choose **Add to calendar** in the panel to enter an event yourself, or select text or an area that mentions a meeting. Check the calendar and times, then choose **Add to calendar**. **Can't tell** means Scheduley could not confirm availability on every shared calendar. **Undo** is available for four seconds after the results appear.
 
 The production Scheduley adapter currently serves Google Calendar. Hosted Scheduley uses HTTPS. The local demo can use loopback HTTP.
 
-## Windows entry points
+## Using Clickiee
 
-Cursor mode starts off each time Clickiee launches. Turn it on or off from the tray or with **Alt+Shift+X**. Once enabled, pause over a control or click normally to see a suggestion. Click the hint or press **Alt+Shift+C** to open the panel beside the original pointer location. **Esc** dismisses the hint or panel, or requests cancellation of a running tool.
+### Cursor mode
 
-**Review event** opens an editable Scheduley preview. **Rewrite** opens rewrite controls for the selected text. **Activate** shows the target app and control for approval. If the control changes, reopen the panel at the target. Clickiee restores the configured Windows cursor scheme when cursor mode ends.
+Cursor mode starts off each time Clickiee launches. Turn it on or off from the tray or with **Alt+Shift+X**. While it is on, the pointer becomes Clickiee's paper plane, and the original Windows cursor scheme comes back when it ends.
+
+- **Hover to peek.** Rest the pointer on a word or short phrase in any app. A small bubble grows out of the pointer with suggestions in plain words, such as "Explain this in plain words", "Translate this into English", "Add "Lunch Friday" to my calendar" or "Press "Save" for me". Choose one to see the result on a card. Choose **Something else…** or press **Alt+Shift+C** to open the full panel.
+- **Double-click empty space to select an area.** Double-clicking blank background, where there is no text or control, starts Snap Mode.
+
+You can turn either gesture off, or change how long the pointer must rest, in **Settings → Clickiee cursor**.
+
+### Snap Mode
+
+Drag a rectangle over anything: text, images or parts of several apps, across monitors. Every window under the rectangle is privacy-checked first:
+
+- Password managers and other blocked windows are blacked out.
+- A browser whose address cannot be checked stops the capture.
+
+The area is then read with Windows OCR, and secrets are hidden before anything reaches the local model.
+
+To start Snap Mode without cursor mode, press **Alt+Shift+S** or choose **Select an area of the screen** from the tray.
+
+### The card
+
+When you release the rectangle, or pick a suggestion in the peek, a card grows out of the pointer and gently follows it. It stays inside the current monitor and pauses when you move toward it, so its buttons are easy to reach.
+
+- Clickiee runs the best suggestion right away. Other suggestions sit at the bottom of the card.
+- Nothing happens until you choose the main button: **Copy**, **Replace my text**, **Press it**, or **Review and add** (which opens the panel for calendar events, guides and tool plans).
+- **Esc** or **Not now** dismisses the card.
+
+### Hotkeys, deep links and command-line flags
 
 | Action | URI | CLI | Default hotkey |
 | --- | --- | --- | --- |
-| Capture selection | `desktopai://capture-selection` | `--mode=selection` | Alt+Shift+Space |
-| Snip region | `desktopai://snip` | `--mode=snip` | Alt+Shift+S |
-| Guide | `desktopai://guide` | `--mode=guide` | |
-| Command bar | `desktopai://palette` | `--mode=palette` | |
+| Use my selected text | `desktopai://capture-selection` | `--mode=selection` | Alt+Shift+Space |
+| Select an area | `desktopai://snip` | `--mode=snip` | Alt+Shift+S |
+| Show me how | `desktopai://guide` | `--mode=guide` | |
+| Ask Clickiee (command bar) | `desktopai://palette` | `--mode=palette` | |
+| Turn cursor mode on or off | | | Alt+Shift+X |
+| Open the panel from a peek, or focus the card | | | Alt+Shift+C |
 
-A region snip can span monitors when the foreground window spans them. Clickiee clips the image to that window so background apps stay out of the capture. If the browser address or OCR cannot be checked, Clickiee pauses the affected capture.
+**Esc** works everywhere. It cancels Snap Mode, closes the peek, card or panel, and stops running tools.
 
-In Settings, define MCP servers as a JSON array with a name and either an executable and arguments or a loopback HTTP URL. Agent actions run after **Approve & Run**. **Esc** stops a running plan. If a server controls the GUI, set its `gui` flag to `true` so moving the mouse also requests cancellation. Servers determine how to handle an action already in progress.
+Clickiee follows the Windows **Animation effects** setting (`prefers-reduced-motion`). With it off, surfaces fade instead of growing, and the card jumps to its new position instead of gliding.
+
+### Connected tools
+
+In Settings, under **Connected tools (MCP)**, define tool servers as a JSON array. Give each one a name and either an executable with arguments or a loopback HTTP URL.
+
+- Tool steps run only after you choose **Run these steps**.
+- **Esc** stops a running plan.
+- For a server that controls the mouse or keyboard, set its `gui` flag to `true` so that moving the mouse also stops it. Each server decides how to handle a step already in progress.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and how to add new actions.
 
 ## Verification
 
 ```powershell
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored windows_ocr
 python scripts/test_scheduley.py C:\dev\Scheduley
 ```
+
+The OCR test needs an installed Windows OCR language pack. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
 
 The contract test uses Scheduley’s Python cloud dependencies and a disposable demo database. Pass `--site-packages` if the packages live in a separate environment.

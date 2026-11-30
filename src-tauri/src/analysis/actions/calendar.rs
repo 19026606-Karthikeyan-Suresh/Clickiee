@@ -1,0 +1,46 @@
+//! "Add '...' to my calendar": draft events for review. Nothing is written
+//! until the user approves the drafts in the panel.
+
+use crate::{
+    analysis::{
+        Action, ActionId, Offer, Outcome, Payload,
+        pipeline::Job,
+        registry::{Running, quote},
+    },
+    services::{ai, signals},
+};
+
+pub struct Calendar;
+
+impl Action for Calendar {
+    fn id(&self) -> ActionId {
+        ActionId::Calendar
+    }
+
+    fn offer(&self, payload: &Payload) -> Option<Offer> {
+        let text = &payload.context.text;
+        signals::mentions_event(text).then(|| Offer {
+            action: ActionId::Calendar,
+            label: format!("Add \u{201c}{}\u{201d} to my calendar", quote(text, 40)),
+            detail: "You'll check the time and calendar before anything is saved.".into(),
+            rank: 90,
+        })
+    }
+
+    fn run<'a>(&'a self, job: Job<'a>) -> Running<'a> {
+        Box::pin(async move {
+            let drafts = ai::drafts(job.settings, job.context, job.request).await?;
+            let (_, preferred_calendar) =
+                ai::skill_context(job.settings, job.context, job.request);
+            Ok(Outcome::Calendar {
+                drafts,
+                preferred_calendar,
+                lines: job
+                    .image
+                    .as_ref()
+                    .map(|image| image.lines.clone())
+                    .unwrap_or_default(),
+            })
+        })
+    }
+}

@@ -1,0 +1,39 @@
+.action-card {
+  width: 340px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--edge-strong);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(20px) saturate(140%);
+  overflow: hidden;
+}
+.card-heading { display: flex; align-items: center; gap: 9px; padding: 11px 10px 6px 12px; }
+.card-heading h1 { flex: 1; font-size: 13.5px; font-weight: 650; line-height: 1.35; letter-spacing: -.01em; }
+.card-mark { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--chip); }
+.card-body { padding: 4px 12px 2px; min-height: 40px; }
+.card-answer { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.55; scrollbar-color: var(--edge-strong) transparent; }
+.card-summary { font-size: 13px; line-height: 1.5; color: var(--text); }
+.card-list { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: var(--accent); animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { opacity: 0; } }
+
+.shimmer { display: grid; gap: 7px; padding: 4px 0 6px; }
+.shimmer i { height: 9px; border-radius: 5px; background: linear-gradient(90deg, var(--chip) 0%, var(--hover) 50%, var(--chip) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.shimmer i:nth-child(2) { width: 86%; }
+.shimmer i:nth-child(3) { width: 58%; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px 10px; }
+.card-actions .text-button { margin-left: auto; color: var(--muted); font-weight: 500; }
+.card-actions .text-button kbd { margin-left: 2px; }
+.card-others { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 11px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+  background: var(--chip); color: var(--text); font-size: 12px;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.chip svg { color: var(--accent); }
+.chip:hover:not(:disabled) { background: var(--hover); }
+.chip:active:not(:disabled) { transform: scale(.97); }
+.card-privacy { display: flex; align-items: center; gap: 5px; padding: 6px 12px 8px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 11px; }
+.card-privacy svg { color: var(--accent); }
