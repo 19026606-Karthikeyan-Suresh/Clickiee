@@ -20,8 +20,9 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 pub const TOGGLE: &str = "toggle";
-/// The button window's size in DIP (the 44 DIP button plus room for its glow).
-pub const SIZE: f64 = 56.;
+/// The button window's size in DIP: the 44 DIP button plus 10 DIP on each
+/// side, which holds its ring, glow and shadow (see `toggle.css`).
+pub const SIZE: f64 = 64.;
 /// How long the button must rest after a drag before its position is saved.
 const SAVE_AFTER: Duration = Duration::from_millis(500);
 
@@ -195,15 +196,15 @@ mod tests {
         assert_eq!(clamp_onto((100, 200), &monitors), Some((100, 200)));
         assert_eq!(clamp_onto((3000, 500), &monitors), Some((3000, 500)));
         // Off the right edge of the second monitor: pulled back fully inside.
-        assert_eq!(clamp_onto((3900, 500), &monitors), Some((3840 - 84, 500)));
+        assert_eq!(clamp_onto((3900, 500), &monitors), Some((3840 - 96, 500)));
         // A monitor that was unplugged: moved onto the nearest one.
-        assert_eq!(clamp_onto((-900, 1200), &monitors), Some((0, 1040 - 56)));
+        assert_eq!(clamp_onto((-900, 1200), &monitors), Some((0, 1040 - 64)));
         assert_eq!(clamp_onto((10, 10), &[]), None);
     }
 
     #[test]
     fn the_button_starts_on_the_primary_right_edge() {
         let monitors = [monitor(-1920, 1.), monitor(0, 1.)];
-        assert_eq!(default_position(&monitors), Some((1920 - 56 - 8, 624)));
+        assert_eq!(default_position(&monitors), Some((1920 - 64 - 8, 624)));
     }
 }

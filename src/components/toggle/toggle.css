@@ -1,15 +1,21 @@
 /* Cursor-mode controls. State changes animate transform and opacity only. */
 
-body[data-view="toggle"] { display: grid; place-items: center; user-select: none; }
+/* The window is 64 DIP (toggle::SIZE) around a 44 DIP button, so everything
+   drawn outside the button (ring, glow, shadow, hover growth) must stay
+   within 10 DIP of it, or the window edge clips it into a square. */
+body[data-view="toggle"] { user-select: none; overflow: hidden; }
+body[data-view="toggle"] #root { display: grid; place-items: center; }
 
 .toggle-button {
   position: relative; width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center;
   background: var(--surface); border: 1px solid var(--edge-strong);
-  box-shadow: 0 4px 12px rgb(0 0 0 / .4);
+  box-shadow: 0 2px 5px rgb(0 0 0 / .4);
   transition: transform var(--dur-fast) var(--ease-out);
 }
-.toggle-button:hover { transform: scale(1.06); }
+.toggle-button:focus-visible { outline: none; }
+.toggle-button:focus-visible .glow { opacity: .6; transform: none; }
+.toggle-button:hover { transform: scale(1.04); }
 .toggle-button:active { transform: scale(.96); }
 .toggle-button .plane {
   display: grid; place-items: center; opacity: .5; transform: scale(.9) rotate(-8deg);
@@ -17,8 +23,8 @@ body[data-view="toggle"] { display: grid; place-items: center; user-select: none
 }
 .toggle-button[data-on="true"] .plane { opacity: 1; transform: none; }
 .toggle-button .glow {
-  position: absolute; inset: -5px; border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 14px 2px rgb(167 239 196 / .45);
+  position: absolute; inset: -4px; border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 3px 1px rgb(167 239 196 / .5);
   opacity: 0; transform: scale(.85);
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring);
 }
