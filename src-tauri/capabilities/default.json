@@ -1,0 +1,13 @@
+{
+  "identifier": "clickiee-ui",
+  "description": "Local Clickiee windows",
+  "windows": [
+    "popover",
+    "overlay",
+    "settings"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging"
+  ]
+}
