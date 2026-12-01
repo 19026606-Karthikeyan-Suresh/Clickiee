@@ -133,11 +133,10 @@ pub fn check(folder: &Path, current: &str, pubkey: &str) -> Result<Option<Verifi
     };
     let file = Path::new(&manifest.installer);
     let plain_name = file.components().count() == 1
-        && file.file_name().is_some_and(|name| name == file.as_os_str())
-        && manifest
-            .installer
-            .to_ascii_lowercase()
-            .ends_with(".exe");
+        && file
+            .file_name()
+            .is_some_and(|name| name == file.as_os_str())
+        && manifest.installer.to_ascii_lowercase().ends_with(".exe");
     if !plain_name {
         return Err("The update manifest names an invalid installer.".into());
     }
@@ -155,17 +154,32 @@ pub fn check(folder: &Path, current: &str, pubkey: &str) -> Result<Option<Verifi
     }))
 }
 
+/// Remove staged installers whose version is now installed or superseded.
+pub fn prune_installed(staging: &Path, current: &str) {
+    let (Ok(entries), Ok(current)) = (fs::read_dir(staging), Version::parse(current)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|kind| kind.is_file()) {
+            continue;
+        }
+        let name = entry.file_name();
+        let version = name
+            .to_str()
+            .and_then(|name| name.strip_prefix("Clickiee_"))
+            .and_then(|name| name.strip_suffix("_setup.exe"))
+            .and_then(|version| Version::parse(version).ok());
+        if version.is_some_and(|version| version <= current) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
 /// Writes the verified installer and a helper script into `staging`, then
 /// starts the script hidden. The script waits for Clickiee to exit, runs the
 /// installer silently and starts the new Clickiee. The caller exits next.
 pub fn launch(update: &Verified, staging: &Path, relaunch: &Path) -> Result<(), String> {
     fs::create_dir_all(staging).map_err(|_| "Could not prepare the update folder.")?;
-    // Old installers are no longer needed.
-    if let Ok(entries) = fs::read_dir(staging) {
-        for entry in entries.flatten() {
-            let _ = fs::remove_file(entry.path());
-        }
-    }
     let installer = staging.join(format!("Clickiee_{}_setup.exe", update.version));
     fs::write(&installer, &update.installer).map_err(|_| "Could not stage the update.")?;
     let script = staging.join("install.cmd");
@@ -227,8 +241,14 @@ mod tests {
 
     #[test]
     fn only_newer_versions_are_offered() {
-        assert_eq!(newer("0.1.1", "0.1.0").unwrap(), Some(Version::new(0, 1, 1)));
-        assert_eq!(newer("0.2.0", "0.1.9").unwrap(), Some(Version::new(0, 2, 0)));
+        assert_eq!(
+            newer("0.1.1", "0.1.0").unwrap(),
+            Some(Version::new(0, 1, 1))
+        );
+        assert_eq!(
+            newer("0.2.0", "0.1.9").unwrap(),
+            Some(Version::new(0, 2, 0))
+        );
         assert_eq!(newer("0.1.0", "0.1.0").unwrap(), None);
         assert_eq!(newer("0.0.9", "0.1.0").unwrap(), None);
         assert!(newer("latest", "0.1.0").is_err());
@@ -236,7 +256,10 @@ mod tests {
 
     #[test]
     fn signed_installers_with_matching_checksums_verify() {
-        assert_eq!(verify(&manifest(sha(PAYLOAD)), PAYLOAD, SIGNATURE, KEY), Ok(()));
+        assert_eq!(
+            verify(&manifest(sha(PAYLOAD)), PAYLOAD, SIGNATURE, KEY),
+            Ok(())
+        );
     }
 
     #[test]
@@ -251,6 +274,28 @@ mod tests {
         let error = verify(&manifest(sha(tampered)), tampered, SIGNATURE, KEY).unwrap_err();
         assert!(error.contains("signature"));
         assert!(verify(&manifest(sha(PAYLOAD)), PAYLOAD, "bm9wZQ==", KEY).is_err());
+    }
+
+    #[test]
+    fn successful_updates_only_remove_installed_or_older_staged_installers() {
+        let folder = std::env::temp_dir().join(format!("clickiee-prune-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        for name in [
+            "Clickiee_0.1.0_setup.exe",
+            "Clickiee_0.1.1_setup.exe",
+            "Clickiee_0.1.2_setup.exe",
+            "unrelated.exe",
+        ] {
+            fs::write(folder.join(name), b"").unwrap();
+        }
+
+        prune_installed(&folder, "0.1.1");
+
+        assert!(!folder.join("Clickiee_0.1.0_setup.exe").exists());
+        assert!(!folder.join("Clickiee_0.1.1_setup.exe").exists());
+        assert!(folder.join("Clickiee_0.1.2_setup.exe").is_file());
+        assert!(folder.join("unrelated.exe").is_file());
+        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

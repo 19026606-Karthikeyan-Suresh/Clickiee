@@ -72,7 +72,17 @@ pub async fn check(app: &AppHandle, by_user: bool) -> Status {
         }
         (Some(_), None) => status.message = "Choose an update folder.".into(),
         (Some(key), Some(folder)) => {
+            let staging = app
+                .path()
+                .app_local_data_dir()
+                .ok()
+                .map(|data| data.join("updates"));
             let found = tauri::async_runtime::spawn_blocking(move || {
+                if !cfg!(debug_assertions)
+                    && let Some(staging) = staging
+                {
+                    updates::prune_installed(&staging, CURRENT);
+                }
                 updates::check(&folder, CURRENT, key)
             })
             .await
@@ -125,7 +135,10 @@ fn install(app: &AppHandle, update: Verified) {
         if cfg!(debug_assertions) {
             state.surfaces.notice(
                 &app,
-                &format!("Clickiee {} is ready. Development builds don't install updates.", update.version),
+                &format!(
+                    "Clickiee {} is ready. Development builds don't install updates.",
+                    update.version
+                ),
             );
             INSTALLING.store(false, Ordering::Release);
             return;
