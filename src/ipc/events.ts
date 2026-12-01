@@ -2,7 +2,7 @@
 
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
-import type { Capture, Card, Delta, Overlay, Peek, Progress, Rect, Snapshot, SnapSignal, SurfaceSignal } from "./types";
+import type { Capture, Card, Delta, ModelStatus, Overlay, Peek, Progress, Rect, Snapshot, SnapSignal, SurfaceSignal } from "./types";
 
 export type Events = {
   surface: SurfaceSignal;
@@ -16,6 +16,7 @@ export type Events = {
   "answer-stream": Delta;
   "guide-index": [number, number];
   "agent-progress": Progress;
+  "model-status": ModelStatus;
 };
 
 /**

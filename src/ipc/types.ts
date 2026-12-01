@@ -70,6 +70,9 @@ export type Peek = { id: number; phrase: string; app: string; offers: Offer[]; c
 export type Phase = "idle" | "hover-peek" | "snap-selecting" | "analyzing" | "decision-pending";
 export type Snapshot = { phase: Phase; surface: "card" | "panel"; running: boolean; session: number; cursor_mode: boolean };
 
+/** The local model's load state. `ready` is sent once, when a load finishes. */
+export type ModelStatus = "idle" | "loading" | "ready";
+
 export type OverlayKind = "none" | "guide" | "badges" | "notice";
 export type Overlay = {
   session: number; kind: OverlayKind; bounds: Rect | null; step: Step | null;

@@ -285,29 +285,45 @@ fn keep_alive(settings: &Settings) -> u64 {
     settings.keep_model_minutes.min(24 * 60) * 60
 }
 
+/// What a call to [`warm`] did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Warm {
+    /// Nothing was loaded: keep-alive is off, no model is available, or the
+    /// same model was warmed recently enough that it is still in memory.
+    Skipped,
+    /// The model is loaded and ready to answer.
+    Loaded,
+    /// Loading was attempted and did not succeed.
+    Failed,
+}
+
 /// Loads the text model into memory ahead of the first answer without
 /// generating anything. Calls within half the keep-alive window are skipped.
-pub async fn warm(settings: &Settings) {
+/// `loading` runs once, just before a real load starts.
+pub async fn warm(settings: &Settings, loading: impl FnOnce()) -> Warm {
     static WARMED: Mutex<Option<(String, Instant)>> = Mutex::new(None);
     let seconds = keep_alive(settings);
     if seconds == 0 {
-        return;
+        return Warm::Skipped;
     }
-    let Ok(http) = client() else { return };
+    let Ok(http) = client() else {
+        return Warm::Skipped;
+    };
     let Ok(model) = resolve(settings, false).await else {
-        return;
+        return Warm::Skipped;
     };
     {
         let mut warmed = WARMED.lock().unwrap();
         if warmed.as_ref().is_some_and(|(prior, at)| {
             *prior == model && at.elapsed() < Duration::from_secs(seconds / 2)
         }) {
-            return;
+            return Warm::Skipped;
         }
         *warmed = Some((model.clone(), Instant::now()));
     }
+    loading();
     if verify(&http, &model).await.is_err() {
-        return;
+        return Warm::Failed;
     }
     let started = Instant::now();
     let loaded = send(
@@ -321,6 +337,7 @@ pub async fn warm(settings: &Settings) {
         if loaded { "ready" } else { "failed" },
         started.elapsed().as_millis()
     );
+    if loaded { Warm::Loaded } else { Warm::Failed }
 }
 
 struct Call<'a> {

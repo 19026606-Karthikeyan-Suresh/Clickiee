@@ -34,3 +34,15 @@
   animation: notice-in var(--dur-base) var(--ease-spring) both;
 }
 @keyframes notice-in { from { opacity: 0; transform: translate(-50%, -10px) scale(.97); } }
+
+/* The model-ready notice beside the pointer. The anchor carries the position
+   (transform), the notice its own entrance and a fade before Rust clears it
+   at 3 s. */
+.notice-anchor { position: absolute; left: 0; top: 0; pointer-events: none; }
+.notice.beside {
+  position: static; white-space: nowrap; color: var(--accent); padding: 8px 12px; transform-origin: top left;
+  transform: none;
+  animation: beside-in var(--dur-base) var(--ease-spring) both, beside-out 300ms var(--ease-in) 2650ms forwards;
+}
+@keyframes beside-in { from { opacity: 0; transform: translate(-4px, -4px) scale(.94); } }
+@keyframes beside-out { to { opacity: 0; transform: scale(.97); } }

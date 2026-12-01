@@ -77,6 +77,7 @@ pub fn run() {
             save_settings,
             ollama_models,
             toggle::set_cursor_mode,
+            toggle::model_status,
             updater::update_status,
             updater::check_updates,
             booking::calendars,

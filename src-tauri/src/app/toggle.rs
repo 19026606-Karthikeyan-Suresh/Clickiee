@@ -5,7 +5,7 @@
 use super::{
     flows,
     hotkeys,
-    state::AppState,
+    state::{AppState, ModelStatus},
     surfaces::{self, PANEL, SETTINGS},
 };
 use crate::{
@@ -175,6 +175,14 @@ pub fn set_cursor_mode(app: AppHandle, window: WebviewWindow, on: bool) -> Resul
     }
     hotkeys::toggle_cursor(&app);
     Ok(())
+}
+
+/// The local model's load state, so the button can show its ring after a
+/// reload without waiting for the next `model-status` event.
+#[tauri::command]
+pub fn model_status(app: AppHandle, window: WebviewWindow) -> Result<ModelStatus, String> {
+    super::allow(&window, &[TOGGLE])?;
+    Ok(*app.state::<AppState>().model.lock().unwrap())
 }
 
 #[cfg(test)]

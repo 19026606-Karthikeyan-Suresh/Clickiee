@@ -3,7 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, Outcome, Overlay, Peek, Placement, Results, Review, Snapshot,
+  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, ModelStatus, Outcome, Overlay, Peek, Placement, Results, Review, Snapshot,
 } from "./types";
 
 export const commands = {
@@ -47,6 +47,7 @@ export const commands = {
 
   // Cursor mode (floating button, panel and Settings)
   setCursorMode: (on: boolean) => invoke<void>("set_cursor_mode", { on }),
+  modelStatus: () => invoke<ModelStatus>("model_status"),
 
   // Overlay
   currentOverlay: () => invoke<Overlay>("current_overlay"),

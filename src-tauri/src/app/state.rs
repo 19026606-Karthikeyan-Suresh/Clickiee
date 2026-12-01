@@ -49,6 +49,17 @@ pub enum OverlayKind {
     Notice,
 }
 
+/// Whether the local model is loading, shown as a ring on the cursor button.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModelStatus {
+    #[default]
+    Idle,
+    Loading,
+    /// Just finished loading; the button plays its settle animation.
+    Ready,
+}
+
 /// The click-through overlay: guide highlights, calendar badges, notices.
 #[derive(Clone, Default, Serialize)]
 pub struct Overlay {
@@ -207,6 +218,8 @@ pub struct AppState {
     /// The tray item that checks for (or installs) updates.
     pub update_item: OnceLock<tauri::menu::MenuItem<tauri::Wry>>,
     pub overlay: Mutex<Overlay>,
+    /// The local model's load state, mirrored to the cursor button.
+    pub model: Mutex<ModelStatus>,
     pub surfaces: Surfaces,
     pub registry: Registry,
     pub bookings: booking::Bookings,

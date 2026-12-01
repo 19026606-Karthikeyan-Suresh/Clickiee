@@ -188,6 +188,12 @@ fn set_rect(window: &WebviewWindow, rect: Rect) -> tauri::Result<()> {
     window.set_position(PhysicalPosition::new(rect.x, rect.y))
 }
 
+/// The model-ready notice may replace another notice or an empty overlay,
+/// never a guide or calendar badges the user is looking at.
+fn ready_notice_allowed(kind: OverlayKind) -> bool {
+    matches!(kind, OverlayKind::None | OverlayKind::Notice)
+}
+
 fn monitor_for(anchor: Option<Point>) -> Option<Monitor> {
     anchor
         .or_else(Native::cursor_position)
@@ -504,8 +510,27 @@ impl Surfaces {
 
     /// Shows a short notice on the pointer's monitor for a few seconds.
     pub fn notice(&self, app: &AppHandle, message: &str) {
+        self.show_notice(app, message, None);
+    }
+
+    /// Says beside the pointer that the local model is ready. Skipped while
+    /// the overlay shows a guide or calendar badges, so it never replaces them.
+    pub fn ready_notice(&self, app: &AppHandle) {
+        let kind = app.state::<AppState>().overlay.lock().unwrap().kind;
+        if !ready_notice_allowed(kind) {
+            return;
+        }
+        let Some(cursor) = Native::cursor_position() else {
+            return;
+        };
+        self.show_notice(app, "Clickiee is ready", Some(cursor));
+    }
+
+    /// Shows `message` for a few seconds: beside `cursor` when given,
+    /// otherwise at the top of the pointer's monitor.
+    fn show_notice(&self, app: &AppHandle, message: &str, cursor: Option<Point>) {
         let state = app.state::<AppState>();
-        let Some(monitor) = monitor_for(None) else {
+        let Some(monitor) = monitor_for(cursor) else {
             return;
         };
         let seq = self.next();
@@ -513,6 +538,7 @@ impl Surfaces {
             session: seq,
             kind: OverlayKind::Notice,
             bounds: Some(monitor.work),
+            cursor,
             message: message.to_owned(),
             ..Default::default()
         };
@@ -528,5 +554,28 @@ impl Surfaces {
                 state.surfaces.render_overlay(&app);
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::state::ModelStatus;
+
+    #[test]
+    fn the_ready_notice_never_replaces_a_guide_or_badges() {
+        assert!(ready_notice_allowed(OverlayKind::None));
+        assert!(ready_notice_allowed(OverlayKind::Notice));
+        assert!(!ready_notice_allowed(OverlayKind::Guide));
+        assert!(!ready_notice_allowed(OverlayKind::Badges));
+    }
+
+    #[test]
+    fn model_status_reaches_the_webview_in_lowercase() {
+        let names: Vec<String> = [ModelStatus::Idle, ModelStatus::Loading, ModelStatus::Ready]
+            .iter()
+            .map(|status| serde_json::to_string(status).unwrap())
+            .collect();
+        assert_eq!(names, [r#""idle""#, r#""loading""#, r#""ready""#]);
     }
 }

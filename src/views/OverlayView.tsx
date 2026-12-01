@@ -31,6 +31,17 @@ export function OverlayView() {
   const at = (x: number, y: number, extra: CSSProperties = {}): CSSProperties =>
     ({ transform: `translate(${x}px, ${y}px)`, ...extra });
 
+  // A notice with a cursor (the model-ready message) sits just below-right of
+  // the pointer, kept on screen; other notices stay at the top centre.
+  if (overlay.kind === "notice" && overlay.cursor) {
+    const x = (overlay.cursor[0] - bounds.x) * xScale;
+    const y = (overlay.cursor[1] - bounds.y) * yScale;
+    return <div key={overlay.session} className="notice-anchor" style={at(Math.max(8, Math.min(size.width - 200, x + 20)),
+      Math.max(8, Math.min(size.height - 48, y + 22)))}>
+      <div className="notice beside" role="status"><PaperPlane size={15} /> {overlay.message}</div>
+    </div>;
+  }
+
   if (overlay.kind === "notice") return <div className="notice" role="status">
     <PaperPlane size={15} /> {overlay.message}
   </div>;

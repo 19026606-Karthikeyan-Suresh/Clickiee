@@ -32,6 +32,29 @@ body[data-view="toggle"] #root { display: grid; place-items: center; }
 .toggle-button[data-pending="true"] .glow { opacity: .5; animation: toggle-pulse 900ms var(--ease-out) infinite alternate; }
 @keyframes toggle-pulse { from { opacity: .2; transform: scale(.9); } to { opacity: .7; transform: scale(1); } }
 
+/* Model loading: an arc spins around the button (52 DIP, inside the window
+   margin). On "ready" it keeps spinning while its dash grows into a full
+   ring, then fades as the glow settles with a small pulse. The glow's outer
+   blur reaches 60 DIP at rest, so the pulse peaks at 1.06 to stay within 64. */
+.toggle-button .arc {
+  position: absolute; inset: -4px; width: 52px; height: 52px; overflow: visible; pointer-events: none;
+  opacity: 0; transform: rotate(-90deg);
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.toggle-button .arc circle {
+  fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round;
+  stroke-dasharray: .28 .72;
+  transition: stroke-dasharray var(--dur-slow) var(--ease-out);
+}
+.toggle-button[data-model="loading"] .arc,
+.toggle-button[data-model="ready"] .arc { animation: arc-spin 900ms linear infinite; }
+.toggle-button[data-model="loading"] .arc { opacity: 1; }
+.toggle-button[data-model="ready"] .arc { opacity: 0; transition: opacity var(--dur-base) var(--ease-out) 380ms; }
+.toggle-button[data-model="ready"] .arc circle { stroke-dasharray: 1 0; }
+.toggle-button[data-model="ready"] .glow { animation: ring-settle 520ms var(--ease-out) 260ms both; }
+@keyframes arc-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes ring-settle { 45% { opacity: 1; transform: scale(1.06); } }
+
 .cursor-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); border-radius: 999px; }
 .cursor-switch .track {
   position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--chip);

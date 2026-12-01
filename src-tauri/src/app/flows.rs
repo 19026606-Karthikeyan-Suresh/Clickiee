@@ -3,7 +3,7 @@
 
 use super::{
     entry::Mode,
-    state::{AppState, CardStatus, OverlayKind, Peek, Session},
+    state::{AppState, CardStatus, ModelStatus, OverlayKind, Peek, Session},
     surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
     toggle::TOGGLE,
 };
@@ -106,11 +106,29 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
 }
 
 /// Loads the local model in the background so the next answer starts fast.
+/// The cursor button shows a ring while it loads, and a short notice beside
+/// the pointer says when it is ready.
 pub fn warm(app: &AppHandle) {
     let Ok(settings) = settings::load(app) else {
         return;
     };
-    tauri::async_runtime::spawn(async move { ai::warm(&settings).await });
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let outcome = ai::warm(&settings, || set_model_status(&app, ModelStatus::Loading)).await;
+        match outcome {
+            ai::Warm::Loaded => {
+                set_model_status(&app, ModelStatus::Ready);
+                app.state::<AppState>().surfaces.ready_notice(&app);
+            }
+            ai::Warm::Failed => set_model_status(&app, ModelStatus::Idle),
+            ai::Warm::Skipped => {}
+        }
+    });
+}
+
+fn set_model_status(app: &AppHandle, status: ModelStatus) {
+    *app.state::<AppState>().model.lock().unwrap() = status;
+    let _ = app.emit_to(TOGGLE, "model-status", status);
 }
 
 /// Starts a capture from a hotkey, the tray or a deep link.
