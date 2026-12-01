@@ -17,6 +17,7 @@ export type Events = {
   "guide-index": [number, number];
   "agent-progress": Progress;
   "model-status": ModelStatus;
+  "open-hotkey": boolean;
 };
 
 /**

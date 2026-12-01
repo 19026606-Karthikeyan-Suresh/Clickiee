@@ -52,6 +52,9 @@ pub struct Settings {
     pub keep_model_minutes: u64,
     /// Show the floating cursor-mode button.
     pub show_toggle: bool,
+    /// Alt+Shift+C opens the current suggestion (or focuses the card). When
+    /// off, the key is released for other apps. Saved by its switch.
+    pub open_hotkey: bool,
     /// Where the floating button was last dragged to (physical pixels).
     pub toggle_position: Option<[i32; 2]>,
     /// Install signed updates from `update_dir` when Clickiee is idle.
@@ -78,6 +81,7 @@ impl Default for Settings {
             snap_on_double_click: true,
             keep_model_minutes: 15,
             show_toggle: true,
+            open_hotkey: true,
             toggle_position: None,
             auto_update: true,
             update_dir: String::new(),

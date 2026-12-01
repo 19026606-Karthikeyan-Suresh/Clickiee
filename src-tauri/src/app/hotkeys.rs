@@ -1,17 +1,18 @@
 //! Global hotkeys: the configurable selection and snip keys, plus the fixed
-//! cursor-mode keys (Alt+Shift+X toggles, Alt+Shift+C opens or focuses).
+//! cursor-mode keys (Alt+Shift+X toggles, Alt+Shift+C opens or focuses; the
+//! latter can be switched off in Settings or the panel).
 
 use super::{
     entry::Mode,
     flows::{self, dispatch, trigger},
     state::AppState,
-    surfaces::CARD,
+    surfaces::{CARD, PANEL, SETTINGS},
 };
 use crate::{
     interaction::{Event, Phase, Surface, driver::Command},
-    services::settings::Settings,
+    services::settings::{self, Settings},
 };
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
 pub const TOGGLE_CURSOR: &str = "Alt+Shift+X";
@@ -67,14 +68,49 @@ pub fn register(app: &AppHandle, config: &Settings) -> Result<(), String> {
     Ok(())
 }
 
-/// Registers the fixed cursor-mode keys. Returns the ones Windows refused.
+/// Registers the fixed cursor-mode keys (Alt+Shift+C only while its switch
+/// is on). Returns the ones Windows refused.
 pub fn register_cursor(app: &AppHandle) -> Vec<&'static str> {
+    let open = settings::load(app).map_or(true, |config| config.open_hotkey);
     cursor_shortcuts()
         .into_iter()
         .zip([TOGGLE_CURSOR, OPEN_CURSOR])
+        .filter(|(_, label)| open || *label != OPEN_CURSOR)
         .filter(|(key, _)| app.global_shortcut().register(*key).is_err())
         .map(|(_, label)| label)
         .collect()
+}
+
+/// Whether Alt+Shift+C is on, for the switches in the panel and Settings.
+#[tauri::command]
+pub fn open_hotkey(app: AppHandle, window: WebviewWindow) -> Result<bool, String> {
+    super::allow(&window, &[PANEL, SETTINGS])?;
+    Ok(settings::load(&app)?.open_hotkey)
+}
+
+/// Turns Alt+Shift+C on or off: registers or releases the key, saves the
+/// choice and tells both switches.
+#[tauri::command]
+pub fn set_open_hotkey(app: AppHandle, window: WebviewWindow, on: bool) -> Result<(), String> {
+    super::allow(&window, &[PANEL, SETTINGS])?;
+    let mut config = settings::load(&app)?;
+    let [_, open] = cursor_shortcuts();
+    let plugin = app.global_shortcut();
+    if on && !plugin.is_registered(open) {
+        plugin.register(open).map_err(|_| {
+            format!("Windows could not register {OPEN_CURSOR}. It may already be in use.")
+        })?;
+    } else if !on && plugin.is_registered(open) {
+        plugin.unregister(open).ok();
+    }
+    if config.open_hotkey != on {
+        config.open_hotkey = on;
+        settings::save(&app, &config)?;
+    }
+    for label in [PANEL, SETTINGS] {
+        let _ = app.emit_to(label, "open-hotkey", on);
+    }
+    Ok(())
 }
 
 pub fn toggle_cursor(app: &AppHandle) {
@@ -122,5 +158,22 @@ pub fn handle(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
         toggle_cursor(app);
     } else if *shortcut == open {
         open_cursor(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alt_shift_c_starts_on() {
+        assert!(Settings::default().open_hotkey);
+    }
+
+    #[test]
+    fn settings_saved_before_the_switch_keep_alt_shift_c_on() {
+        let config: Settings = serde_json::from_str(r#"{"show_toggle": false}"#).unwrap();
+        assert!(config.open_hotkey);
+        assert!(!config.show_toggle);
     }
 }

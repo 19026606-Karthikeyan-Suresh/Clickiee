@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { CalendarDays, Cpu, Download, Keyboard, Link2, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
+import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { errorText } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
@@ -10,7 +11,7 @@ type Config = {
   scheduley_url: string; text_model: string; vision_model: string; time_zone: string;
   selection_hotkey: string; snip_hotkey: string; blocklist: string[]; skills: Skill[]; servers: Server[];
   peek_enabled: boolean; highlight_peek: boolean; peek_delay_ms: number; snap_on_double_click: boolean;
-  keep_model_minutes: number; show_toggle: boolean; toggle_position: [number, number] | null;
+  keep_model_minutes: number; show_toggle: boolean; open_hotkey: boolean; toggle_position: [number, number] | null;
   auto_update: boolean; update_dir: string;
 };
 type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; message: string; enabled: boolean };
@@ -96,6 +97,8 @@ export function SettingsView() {
         <h2><MousePointer2 size={18} /> Clickiee cursor</h2>
         <CursorSwitch label="Use the Clickiee cursor now" />
         <p className="muted">Also on the floating paper-plane button, in the tray, and with <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>. It starts off each time Clickiee opens.</p>
+        <OpenHotkeySwitch label="Alt+Shift+C opens the current suggestion" onError={setMessage} />
+        <p className="muted">While a suggestion is showing, <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>C</kbd> opens it in the panel, or moves focus to the card so <kbd>Enter</kbd> approves it. Turn it off to free the key for other apps.</p>
         <label className="check"><input type="checkbox" checked={config.show_toggle} onChange={e => set("show_toggle", e.target.checked)} /> Show the floating cursor button (drag it anywhere)</label>
         <label className="check"><input type="checkbox" checked={config.peek_enabled} onChange={e => set("peek_enabled", e.target.checked)} /> Show suggestions when I rest the pointer on text</label>
         <label className="field">Wait before suggesting ({(config.peek_delay_ms / 1000).toFixed(1)} s)

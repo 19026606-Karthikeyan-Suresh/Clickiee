@@ -73,6 +73,8 @@ pub async fn save_settings(
     config.keep_model_minutes = config.keep_model_minutes.min(24 * 60);
     // The button position is saved by dragging, not by this form.
     config.toggle_position = prior.toggle_position;
+    // Alt+Shift+C is turned on and off by its switch, not by this form.
+    config.open_hotkey = prior.open_hotkey;
     if disconnect {
         config.scheduley_url.clear();
     } else if !config.scheduley_url.trim().is_empty() || !token.trim().is_empty() {

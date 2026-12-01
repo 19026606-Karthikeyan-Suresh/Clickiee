@@ -78,6 +78,8 @@ pub fn run() {
             ollama_models,
             toggle::set_cursor_mode,
             toggle::model_status,
+            hotkeys::open_hotkey,
+            hotkeys::set_open_hotkey,
             updater::update_status,
             updater::check_updates,
             booking::calendars,

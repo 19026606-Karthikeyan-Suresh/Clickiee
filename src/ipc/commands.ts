@@ -49,6 +49,10 @@ export const commands = {
   setCursorMode: (on: boolean) => invoke<void>("set_cursor_mode", { on }),
   modelStatus: () => invoke<ModelStatus>("model_status"),
 
+  // Alt+Shift+C switch (panel and Settings)
+  openHotkey: () => invoke<boolean>("open_hotkey"),
+  setOpenHotkey: (on: boolean) => invoke<void>("set_open_hotkey", { on }),
+
   // Overlay
   currentOverlay: () => invoke<Overlay>("current_overlay"),
 };

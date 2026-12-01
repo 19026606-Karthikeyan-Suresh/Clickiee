@@ -6,6 +6,7 @@ import { Settings2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PaperPlane } from "../components/cursor/PaperPlane";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
+import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { CalendarReview } from "../components/calendar/CalendarReview";
 import { CommandBar, type PanelMode } from "../components/panel/CommandBar";
 import { AnswerView, GuideView, PressReview, SavedEvents, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
@@ -237,6 +238,7 @@ export function PanelView() {
         {!!capture?.redactions && <span className="privacy" title="Passwords, keys and tokens are hidden before anything is read.">
           <ShieldCheck size={14} />{capture.redactions} hidden for privacy</span>}
         <CursorSwitch label="Cursor" />
+        <OpenHotkeySwitch label="Alt+Shift+C" />
         <button className="icon-button" title="Settings" aria-label="Settings" onClick={() => void commands.openSettings().catch(() => {})}><Settings2 size={17} /></button>
         <button className="icon-button" title="Close (Esc)" aria-label="Close" onClick={() => act(commands.dismiss)}><X size={18} /></button>
       </header>
