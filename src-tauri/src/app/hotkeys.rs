@@ -7,6 +7,7 @@ use super::{
     flows::{self, dispatch, trigger},
     state::AppState,
     surfaces::{CARD, PANEL, SETTINGS},
+    toggle::TOGGLE,
 };
 use crate::{
     interaction::{Event, Phase, Surface, driver::Command},
@@ -84,7 +85,7 @@ pub fn register_cursor(app: &AppHandle) -> Vec<&'static str> {
 /// Whether Alt+Shift+C is on, for the switches in the panel and Settings.
 #[tauri::command]
 pub fn open_hotkey(app: AppHandle, window: WebviewWindow) -> Result<bool, String> {
-    super::allow(&window, &[PANEL, SETTINGS])?;
+    super::allow(&window, &[PANEL, SETTINGS, TOGGLE])?;
     Ok(settings::load(&app)?.open_hotkey)
 }
 
@@ -92,7 +93,7 @@ pub fn open_hotkey(app: AppHandle, window: WebviewWindow) -> Result<bool, String
 /// choice and tells both switches.
 #[tauri::command]
 pub fn set_open_hotkey(app: AppHandle, window: WebviewWindow, on: bool) -> Result<(), String> {
-    super::allow(&window, &[PANEL, SETTINGS])?;
+    super::allow(&window, &[PANEL, SETTINGS, TOGGLE])?;
     let mut config = settings::load(&app)?;
     let [_, open] = cursor_shortcuts();
     let plugin = app.global_shortcut();
@@ -107,7 +108,7 @@ pub fn set_open_hotkey(app: AppHandle, window: WebviewWindow, on: bool) -> Resul
         config.open_hotkey = on;
         settings::save(&app, &config)?;
     }
-    for label in [PANEL, SETTINGS] {
+    for label in [PANEL, SETTINGS, TOGGLE] {
         let _ = app.emit_to(label, "open-hotkey", on);
     }
     Ok(())

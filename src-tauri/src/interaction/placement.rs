@@ -59,6 +59,38 @@ pub fn origin(rect: Rect, anchor: Point) -> &'static str {
     }
 }
 
+/// Where the status badge sits relative to the pointer, in DIP: right of the
+/// paper-plane cursor and above it, so it never covers the cursor and stays
+/// clear of the card, which [`place`] puts below-right of the pointer.
+pub const BADGE_OFFSET: (f64, f64) = (18., -38.);
+/// How far right of the pointer the badge moves when there is no room above
+/// it, so it clears the cursor art (32 DIP at the default pointer size).
+const BADGE_BESIDE: f64 = 34.;
+
+/// The status badge's window (`size` in DIP) beside `pointer`: above-right,
+/// flipping left at the right edge and dropping beside the cursor at the top
+/// edge, always inside `area`. Returns physical pixels.
+pub fn badge_rect(area: Rect, pointer: Point, size: (f64, f64), scale: f64) -> Rect {
+    let px = |dip: f64| (dip * scale).round() as i32;
+    let w = px(size.0).clamp(1, area.w.max(1));
+    let h = px(size.1).clamp(1, area.h.max(1));
+    let (mut dx, mut y) = (px(BADGE_OFFSET.0), pointer.1 + px(BADGE_OFFSET.1));
+    if y < area.y {
+        dx = px(BADGE_BESIDE);
+        y = pointer.1;
+    }
+    let mut x = pointer.0 + dx;
+    if x + w > area.right() {
+        x = pointer.0 - dx - w;
+    }
+    Rect {
+        x: x.clamp(area.x, area.right() - w),
+        y: y.clamp(area.y, area.bottom() - h),
+        w,
+        h,
+    }
+}
+
 /// True while `point` is on `rect` or in the corridor between it and `anchor`,
 /// so moving from the anchor to the surface does not count as leaving.
 pub fn reachable(rect: Rect, anchor: Point, (x, y): Point) -> bool {
@@ -89,6 +121,25 @@ mod tests {
         assert_eq!(origin(rect, (160, 90)), "top right");
         assert_eq!(origin(rect, (90, 170)), "bottom left");
         assert_eq!(origin(rect, (170, 170)), "bottom right");
+    }
+
+    #[test]
+    fn the_badge_rides_above_right_of_the_pointer_and_flips_at_edges() {
+        let area = Rect::new(0, 0, 1920, 1040);
+        // Room everywhere: 18 DIP right, 38 DIP up, scaled 1.5x.
+        let rect = badge_rect(area, (800, 500), (176., 40.), 1.5);
+        assert_eq!((rect.x, rect.y, rect.w, rect.h), (827, 443, 264, 60));
+        // At the right edge it moves to the pointer's left.
+        let rect = badge_rect(area, (1900, 500), (176., 40.), 1.);
+        assert_eq!((rect.x, rect.y), (1900 - 18 - 176, 462));
+        // At the top it drops beside the cursor instead of leaving the screen.
+        let rect = badge_rect(area, (800, 10), (176., 40.), 1.);
+        assert_eq!((rect.x, rect.y), (834, 10));
+        // A negative-coordinate monitor keeps it inside the work area.
+        let area = Rect::new(-1920, -100, 1920, 1000);
+        let rect = badge_rect(area, (-1, 899), (176., 40.), 1.);
+        assert!(rect.x >= area.x && rect.right() <= area.right());
+        assert!(rect.y >= area.y && rect.bottom() <= area.bottom());
     }
 
     #[test]

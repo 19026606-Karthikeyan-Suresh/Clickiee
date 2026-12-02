@@ -2,7 +2,9 @@
 
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
-import type { Capture, Card, Delta, ModelStatus, Overlay, Peek, Progress, Rect, Snapshot, SnapSignal, SurfaceSignal } from "./types";
+import type {
+  Capture, Card, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, Snapshot, SnapSignal, SurfaceSignal,
+} from "./types";
 
 export type Events = {
   surface: SurfaceSignal;
@@ -18,6 +20,9 @@ export type Events = {
   "agent-progress": Progress;
   "model-status": ModelStatus;
   "open-hotkey": boolean;
+  status: Generation;
+  "quick-settings": QuickSettings;
+  "toggle-menu-close": null;
 };
 
 /**

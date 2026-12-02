@@ -3,7 +3,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, ModelStatus, Outcome, Overlay, Peek, Placement, Results, Review, Snapshot,
+  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
+  Placement, QuickSetting, QuickSettings, Results, Review, Snapshot,
 } from "./types";
 
 export const commands = {
@@ -49,7 +50,18 @@ export const commands = {
   setCursorMode: (on: boolean) => invoke<void>("set_cursor_mode", { on }),
   modelStatus: () => invoke<ModelStatus>("model_status"),
 
-  // Alt+Shift+C switch (panel and Settings)
+  // Radial menu on the floating button
+  toggleMenu: (open: boolean) => invoke<MenuLayout | null>("toggle_menu", { open }),
+  toggleSnip: () => invoke<void>("toggle_snip"),
+
+  // Quick settings (radial menu and Settings)
+  quickSettings: () => invoke<QuickSettings>("quick_settings"),
+  setQuickSetting: (key: QuickSetting, on: boolean) => invoke<void>("set_quick_setting", { key, on }),
+
+  // Status badge beside the pointer
+  generation: () => invoke<Generation>("generation"),
+
+  // Alt+Shift+C switch (panel, Settings and the radial menu)
   openHotkey: () => invoke<boolean>("open_hotkey"),
   setOpenHotkey: (on: boolean) => invoke<void>("set_open_hotkey", { on }),
 

@@ -5,7 +5,8 @@
 //   snap      one Snap Mode overlay per monitor (?monitor=<index>)
 //   overlay   click-through guide steps, calendar badges and notices
 //   settings  the Settings window
-//   toggle    the floating cursor-mode button
+//   toggle    the floating cursor-mode button and its radial menu
+//   status    the badge beside the pointer while the model works
 
 import { createRoot } from "react-dom/client";
 import { ViewBoundary } from "./components/ViewBoundary";
@@ -15,6 +16,7 @@ import { PanelView } from "./views/PanelView";
 import { PeekView } from "./views/PeekView";
 import { SettingsView } from "./views/SettingsView";
 import { SnapView } from "./views/SnapView";
+import { StatusView } from "./views/StatusView";
 import { ToggleView } from "./views/ToggleView";
 import "./styles/base.css";
 import "./styles/panel.css";
@@ -27,6 +29,7 @@ const views = {
   overlay: OverlayView,
   settings: SettingsView,
   toggle: ToggleView,
+  status: StatusView,
 };
 
 const requested = new URLSearchParams(location.search).get("view");

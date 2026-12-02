@@ -4,6 +4,7 @@
 use super::{
     entry::Mode,
     state::{AppState, CardStatus, ModelStatus, OverlayKind, Peek, Session},
+    status,
     surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
     toggle::TOGGLE,
 };
@@ -174,6 +175,8 @@ fn show(app: &AppHandle, session: u64, surface: Surface) {
 /// Stops work for `session` and forgets it, unless an approved action is
 /// still winding down (it cleans up when it finishes).
 fn cancel(app: &AppHandle, session: u64) {
+    // Model calls run on after a cancel; the badge must not wait for them.
+    status::reset(app);
     let state = app.state::<AppState>();
     let mut active = state.session.lock().unwrap();
     if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {
@@ -524,6 +527,8 @@ impl JobHost for ActionHost {
             return;
         }
         *sent = text.len();
+        drop(sent);
+        status::streaming(&self.app);
         let _ = self.app.emit_to(
             self.target,
             "answer-stream",
@@ -585,6 +590,8 @@ pub async fn run_action(
     target: &'static str,
     request_id: Option<u64>,
 ) -> Result<Outcome, String> {
+    // Shows the status badge until this run ends, however it ends.
+    let _working = status::begin(app, Some(action));
     let state = app.state::<AppState>();
     let (settings, context, image, replaceable, preview) = state
         .with_session(session, |active| {

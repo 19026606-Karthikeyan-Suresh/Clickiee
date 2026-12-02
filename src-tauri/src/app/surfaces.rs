@@ -16,6 +16,7 @@
 
 use super::{
     state::{AppState, OverlayKind},
+    status::{self, STATUS},
     toggle::{self, TOGGLE},
 };
 use crate::{
@@ -100,6 +101,7 @@ fn default_size(label: &str) -> (f64, f64) {
         PEEK => (300., 150.),
         CARD => (360., 220.),
         TOGGLE => (toggle::SIZE, toggle::SIZE),
+        STATUS => status::SIZE,
         _ => (420., 520.),
     }
 }
@@ -162,12 +164,15 @@ pub fn window(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
     if label == TOGGLE {
         toggle::watch_moves(app, &window);
     }
+    if label == STATUS {
+        window.set_ignore_cursor_events(true)?;
+    }
     Ok(window)
 }
 
 /// Builds every surface up front so the first gesture is as fast as the rest.
 pub fn prewarm(app: &AppHandle) {
-    for label in [PANEL, PEEK, CARD, OVERLAY] {
+    for label in [PANEL, PEEK, CARD, OVERLAY, STATUS] {
         if let Err(error) = window(app, label) {
             eprintln!("Could not prepare the {label} surface: {error}");
         }

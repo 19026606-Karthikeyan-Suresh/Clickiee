@@ -15,7 +15,7 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `interaction/` | Global gestures and the state machine. |
 | `interaction/state.rs` | The pure reducer: `Idle`, `HoverPeek`, `SnapSelecting`, `Analyzing`, `DecisionPending`. |
 | `interaction/gestures.rs` | Hover dwell and double-click recognizers. |
-| `interaction/placement.rs` | Where floating surfaces go relative to the pointer. |
+| `interaction/placement.rs` | Where floating surfaces go relative to the pointer, including the status badge (`badge_rect`). |
 | `interaction/tracker.rs` | The critically damped spring that makes the card follow the pointer. |
 | `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
 | `analysis/` | The action registry and the pipeline. |
@@ -29,7 +29,8 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `app/surfaces.rs` | Windows and their show/hide handshake. |
 | `app/state.rs` | Sessions and what each surface shows. |
 | `app/hotkeys.rs`, `app/tray.rs`, `app/entry.rs` | Entry points. |
-| `app/toggle.rs` | The floating cursor-mode button: placement, saved position, `set_cursor_mode`. |
+| `app/toggle.rs` | The floating cursor-mode button: placement, saved position, `set_cursor_mode`, and its radial menu (`toggle_menu` grows the window around the button and shrinks it back; `toggle_snip` starts Snap Mode). |
+| `app/status.rs` | The status badge beside the pointer while the model works: `Generation` (stage and action) and the `Working` guard every model run holds. |
 | `app/updater.rs` | Checks the release folder every minute and installs verified updates when idle. |
 | `app/commands/*` | Tauri commands, grouped by surface. |
 
@@ -49,8 +50,9 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `components/panel/*` | Command bar and result views. |
 | `components/calendar/*` | The calendar review: `CalendarReview` (state, checks, saving), `WeekGrid`, `MonthStrip`, `IssueList`, `EventEditor`, and wall-clock date maths in `dates.ts`. |
 | `components/offers/OfferIcon.tsx` | Icons for offers. |
-| `components/toggle/*` | The floating button, the cursor switch and `useCursorMode`. |
-| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`, `ToggleView`. |
+| `components/toggle/*` | The floating button, its radial menu (`RadialMenu`, `useRadialMenu` for hover intent and the safe zone, `radialLayout` for ring or fan placement), the cursor and Alt+Shift+C switches, `useCursorMode`, `useQuickSettings`. |
+| `components/status/*` | The status badge and `useGeneration` (which phrase to show). |
+| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`, `ToggleView`, `StatusView`. |
 | `styles/` | Base tokens and panel styles. Component styles sit next to their components. |
 
 ## Windows ("surfaces")
@@ -63,7 +65,8 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `snap-N` | One Snap Mode overlay per monitor | Each renders at its own DPI. Shown only while selecting. |
 | `overlay` | Guide highlights, calendar badges, notices | Click-through. |
 | `settings` | Settings | Normal decorated window. |
-| `toggle` | Floating cursor-mode button | No-activate, excluded from capture, always shown (unless turned off), hidden during Snap Mode. Not part of the handshake. |
+| `toggle` | Floating cursor-mode button and its radial menu | No-activate, excluded from capture, always shown (unless turned off), hidden during Snap Mode. Grows to 240 DIP while the menu is open. Not part of the handshake. |
+| `status` | "Thinking…" / "Generating…" badge beside the pointer | Click-through, no-activate, excluded from capture. Shown while any model run holds a `Working` guard; the driver moves it with the pointer. Not part of the handshake. |
 
 All surfaces are created at startup and reused. Showing one follows a handshake:
 
@@ -134,3 +137,9 @@ The polygon is defined once in `src/assets/paper-plane.svg`. Three things draw i
 - `platform/win/cursor_shapes.rs` draws the system cursor while cursor mode is on. A unit test keeps its points identical to the SVG. It is rasterized at the system cursor size and re-rasterized when the pointer size changes.
 - `scripts/cursor-assets.mjs` renders the PNGs used as the CSS cursor in Snap Mode. Run `node scripts/cursor-assets.mjs` after editing the SVG.
 - `components/cursor/PaperPlane.tsx` draws it inside the UI.
+
+## Radial menu and status badge
+
+**Radial menu.** Resting the pointer on the floating button for 250 ms (`useRadialMenu`) calls `toggle_menu(true)`. Rust grows the window to 240 DIP around the same button center, pulled onto the work area, and returns where the button sits and whether the full ring fits. `radialLayout` places six items on a 66 DIP ring, or on the widest arc that fits when the button is at an edge or corner. The menu stays open while the pointer is within the safe circle around the button (ring radius plus half an item plus 14 DIP), so crossing the gap to an item never closes it. Leaving the circle for 120 ms or leaving the window closes it: the items fall back in, then `toggle_menu(false)` shrinks the window. As a fallback, Rust polls the pointer while the menu is open and closes it if the pointer stays off the window. Expanded positions are never saved as the button's position. Items: snip (Snap Mode), hover suggestions, highlight suggestions, double-click to snip (`set_quick_setting`), Alt+Shift+C (`set_open_hotkey`) and one placeholder. Quick settings stay in sync with the Settings form through `quick-settings`.
+
+**Status badge.** `flows::run_action` and the classify step in `process` hold a `status::Working` guard. The first one shows the badge as `thinking` and the first streamed text switches it to `generating`. When the last guard drops (success or error), Rust sends `idle`, the badge fades and the window hides. Cancelling a session (Esc, dismiss, replace) resets it to `idle` at once, because model calls keep running after a cancel; their guards then end without effect. The badge cycles "Thinking…", the action's verb and "Processing…" while thinking.

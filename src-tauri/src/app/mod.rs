@@ -6,6 +6,7 @@ pub mod entry;
 pub mod flows;
 pub mod hotkeys;
 pub mod state;
+pub mod status;
 pub mod surfaces;
 pub mod toggle;
 pub mod tray;
@@ -78,6 +79,11 @@ pub fn run() {
             ollama_models,
             toggle::set_cursor_mode,
             toggle::model_status,
+            toggle::toggle_menu,
+            toggle::toggle_snip,
+            quick_settings,
+            set_quick_setting,
+            status::generation,
             hotkeys::open_hotkey,
             hotkeys::set_open_hotkey,
             updater::update_status,
