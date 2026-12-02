@@ -175,6 +175,8 @@ fn show(app: &AppHandle, session: u64, surface: Surface) {
 /// Stops work for `session` and forgets it, unless an approved action is
 /// still winding down (it cleans up when it finishes).
 fn cancel(app: &AppHandle, session: u64) {
+    // Model calls run on after a cancel; the badge must not wait for them.
+    status::reset(app);
     let state = app.state::<AppState>();
     let mut active = state.session.lock().unwrap();
     if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {

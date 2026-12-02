@@ -14,6 +14,7 @@ use super::{
     surfaces::{self, PANEL, SETTINGS},
 };
 use crate::{
+    interaction::Phase,
     platform::{Displays, Monitor, Native, Point, Rect},
     services::settings,
 };
@@ -259,6 +260,13 @@ pub fn toggle_snip(app: AppHandle, window: WebviewWindow) -> Result<(), String> 
     super::allow(&window, &[TOGGLE])?;
     collapse(&window);
     flows::trigger(&app, Mode::Snip);
+    // Snap Mode only starts when nothing is running or waiting on a decision
+    // it can't replace; say so rather than closing the menu silently.
+    if flows::snapshot(&app).phase != Phase::SnapSelecting {
+        app.state::<AppState>()
+            .surfaces
+            .notice(&app, "Finish or dismiss the current result, then snip.");
+    }
     Ok(())
 }
 

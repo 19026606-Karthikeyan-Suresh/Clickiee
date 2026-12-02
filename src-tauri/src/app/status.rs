@@ -53,15 +53,22 @@ pub struct Generation {
     pub action: Option<ActionId>,
     #[serde(skip)]
     jobs: u32,
+    /// Bumped when a session is cancelled. Model calls are not aborted on
+    /// cancel, so their guards outlive it; guards from an older epoch end
+    /// without touching the count.
+    #[serde(skip)]
+    epoch: u64,
 }
 
 impl Generation {
-    fn begin(&mut self, action: Option<ActionId>) {
+    /// Returns the epoch the new run belongs to.
+    fn begin(&mut self, action: Option<ActionId>) -> u64 {
         self.jobs += 1;
         self.stage = Stage::Thinking;
         if action.is_some() {
             self.action = action;
         }
+        self.epoch
     }
 
     fn streaming(&mut self) {
@@ -70,11 +77,27 @@ impl Generation {
         }
     }
 
-    fn end(&mut self) {
+    fn end(&mut self, epoch: u64) {
+        if epoch != self.epoch {
+            return;
+        }
         self.jobs = self.jobs.saturating_sub(1);
         if self.jobs == 0 {
-            *self = Self::default();
+            self.idle();
         }
+    }
+
+    /// The user cancelled: hide the badge now, whatever is still running.
+    fn reset(&mut self) {
+        self.epoch += 1;
+        self.idle();
+    }
+
+    fn idle(&mut self) {
+        *self = Self {
+            epoch: self.epoch,
+            ..Self::default()
+        };
     }
 
     /// The part the webview sees; job counts alone never repaint it.
@@ -87,19 +110,31 @@ impl Generation {
 #[must_use = "the badge clears as soon as the guard is dropped"]
 pub struct Working {
     app: AppHandle,
+    epoch: u64,
 }
 
 impl Drop for Working {
     fn drop(&mut self) {
-        update(&self.app, Generation::end);
+        let epoch = self.epoch;
+        update(&self.app, |generation| generation.end(epoch));
     }
 }
 
 /// Starts a model run. `action` is `None` while the request is still being
 /// classified.
 pub fn begin(app: &AppHandle, action: Option<ActionId>) -> Working {
-    update(app, |generation| generation.begin(action));
-    Working { app: app.clone() }
+    let mut epoch = 0;
+    update(app, |generation| epoch = generation.begin(action));
+    Working {
+        app: app.clone(),
+        epoch,
+    }
+}
+
+/// A session was cancelled (Esc, dismiss, replaced): hide the badge at once,
+/// even though its model call may keep running in the background.
+pub fn reset(app: &AppHandle) {
+    update(app, Generation::reset);
 }
 
 /// The first streamed text arrived.
@@ -178,14 +213,14 @@ mod tests {
     fn nested_runs_keep_the_badge_until_the_last_one_ends() {
         let mut generation = Generation::default();
         // `process` classifies first, then `run_action` names the action.
-        generation.begin(None);
-        generation.begin(Some(ActionId::Translate));
+        let outer = generation.begin(None);
+        let inner = generation.begin(Some(ActionId::Translate));
         assert_eq!(generation.shown(), (Stage::Thinking, Some(ActionId::Translate)));
         generation.streaming();
         assert_eq!(generation.stage, Stage::Generating);
-        generation.end();
+        generation.end(inner);
         assert_eq!(generation.stage, Stage::Generating);
-        generation.end();
+        generation.end(outer);
         assert_eq!(generation, Generation::default());
     }
 
@@ -194,8 +229,23 @@ mod tests {
         let mut generation = Generation::default();
         generation.streaming();
         assert_eq!(generation.stage, Stage::Idle);
-        generation.end();
+        generation.end(0);
         assert_eq!(generation, Generation::default());
+    }
+
+    #[test]
+    fn a_cancel_hides_the_badge_and_late_ends_cannot_hide_the_next_run() {
+        let mut generation = Generation::default();
+        let cancelled = generation.begin(Some(ActionId::Explain));
+        generation.streaming();
+        generation.reset();
+        assert_eq!(generation.shown(), (Stage::Idle, None));
+        // The next request starts while the cancelled call is still running.
+        let next = generation.begin(Some(ActionId::Rewrite));
+        generation.end(cancelled);
+        assert_eq!(generation.shown(), (Stage::Thinking, Some(ActionId::Rewrite)));
+        generation.end(next);
+        assert_eq!(generation.shown(), (Stage::Idle, None));
     }
 
     #[test]
