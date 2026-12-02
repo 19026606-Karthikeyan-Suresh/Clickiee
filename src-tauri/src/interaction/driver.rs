@@ -9,7 +9,7 @@
 
 use super::{
     gestures::{DoubleClick, Dwell},
-    placement::reachable,
+    placement::{badge_rect, reachable},
     state::{Event, Phase, Snapshot},
     tracker::Tracker,
 };
@@ -60,12 +60,21 @@ pub struct Follow {
     pub size: (f64, f64),
 }
 
+/// The status badge window, moved beside the pointer while the model works.
+pub struct Badge {
+    pub window: isize,
+    /// Badge size in DIP.
+    pub size: (f64, f64),
+}
+
 pub enum Command {
     ToggleCursor,
     /// Turn cursor mode off and restore the system cursors (on exit).
     Shutdown(mpsc::SyncSender<()>),
     Follow(Option<Follow>),
     ResizeCard((f64, f64)),
+    /// Start (`Some`) or stop (`None`) moving the status badge with the pointer.
+    Badge(Option<Badge>),
     Settings(Box<Settings>),
 }
 
@@ -128,6 +137,7 @@ pub fn start(host: impl Host, settings: Settings) -> Result<Handle, String> {
         peek: None,
         prior_bounds: None,
         follow: None,
+        badge: None,
         snap_move: None,
         snap_sent: Instant::now(),
         refreshed: Instant::now(),
@@ -153,6 +163,16 @@ struct Following {
     idle: bool,
 }
 
+struct Riding {
+    window: isize,
+    size: (f64, f64),
+    /// Where the badge was last placed for; `None` forces a move.
+    pointer: Option<Point>,
+    /// The pointer moved since the last frame, so frames are paced to the
+    /// compositor until it rests.
+    moving: bool,
+}
+
 struct Driver<H: Host> {
     host: H,
     messages: mpsc::Receiver<Message>,
@@ -168,6 +188,7 @@ struct Driver<H: Host> {
     peek: Option<Peek>,
     prior_bounds: Option<Rect>,
     follow: Option<Following>,
+    badge: Option<Riding>,
     snap_move: Option<Point>,
     snap_sent: Instant,
     refreshed: Instant,
@@ -176,7 +197,8 @@ struct Driver<H: Host> {
 impl<H: Host> Driver<H> {
     fn run(mut self) {
         loop {
-            let animating = self.follow.as_ref().is_some_and(|follow| !follow.idle);
+            let animating = self.follow.as_ref().is_some_and(|follow| !follow.idle)
+                || self.badge.as_ref().is_some_and(|badge| badge.moving);
             if animating {
                 // Pace the card to the compositor and drain input in between.
                 Native::wait_for_frame();
@@ -188,7 +210,9 @@ impl<H: Host> Driver<H> {
                     }
                 }
             } else {
-                let busy = self.theme.is_some() || self.snapshot().phase == Phase::SnapSelecting;
+                let busy = self.theme.is_some()
+                    || self.badge.is_some()
+                    || self.snapshot().phase == Phase::SnapSelecting;
                 match self
                     .messages
                     .recv_timeout(if busy { TICK } else { IDLE_TICK })
@@ -256,6 +280,18 @@ impl<H: Host> Driver<H> {
                 });
             }
             Command::Follow(None) => self.follow = None,
+            Command::Badge(Some(badge)) => {
+                // Already riding the same window: keep its last placement.
+                if self.badge.as_ref().is_none_or(|riding| riding.window != badge.window) {
+                    self.badge = Some(Riding {
+                        window: badge.window,
+                        size: badge.size,
+                        pointer: None,
+                        moving: true,
+                    });
+                }
+            }
+            Command::Badge(None) => self.badge = None,
             Command::ResizeCard(size) => {
                 if let Some(follow) = &mut self.follow {
                     follow.tracker.resize(size);
@@ -295,6 +331,11 @@ impl<H: Host> Driver<H> {
             && event.kind == InputKind::Move
         {
             follow.idle = false;
+        }
+        if let Some(badge) = &mut self.badge
+            && event.kind == InputKind::Move
+        {
+            badge.moving = true;
         }
         if event.kind == InputKind::Escape {
             self.dwell.invalidate();
@@ -480,6 +521,28 @@ impl<H: Host> Driver<H> {
             }
         }
         self.follow_frame(now);
+        self.badge_frame();
+    }
+
+    /// Keeps the status badge beside the pointer. It moves straight to its
+    /// spot (no spring) so it reads as attached to the cursor.
+    fn badge_frame(&mut self) {
+        let Some(badge) = &mut self.badge else {
+            return;
+        };
+        let Some(pointer) = Native::cursor_position() else {
+            return;
+        };
+        if badge.pointer == Some(pointer) {
+            badge.moving = false;
+            return;
+        }
+        let Some(monitor) = Native::monitor_at(pointer) else {
+            return;
+        };
+        badge.pointer = Some(pointer);
+        let rect = badge_rect(monitor.work, pointer, badge.size, monitor.scale);
+        <Native as crate::platform::Overlays>::move_to(badge.window, rect);
     }
 
     fn follow_frame(&mut self, now: Instant) {

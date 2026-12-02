@@ -4,6 +4,7 @@
 use super::{
     entry::Mode,
     state::{AppState, CardStatus, ModelStatus, OverlayKind, Peek, Session},
+    status,
     surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
     toggle::TOGGLE,
 };
@@ -524,6 +525,8 @@ impl JobHost for ActionHost {
             return;
         }
         *sent = text.len();
+        drop(sent);
+        status::streaming(&self.app);
         let _ = self.app.emit_to(
             self.target,
             "answer-stream",
@@ -585,6 +588,8 @@ pub async fn run_action(
     target: &'static str,
     request_id: Option<u64>,
 ) -> Result<Outcome, String> {
+    // Shows the status badge until this run ends, however it ends.
+    let _working = status::begin(app, Some(action));
     let state = app.state::<AppState>();
     let (settings, context, image, replaceable, preview) = state
         .with_session(session, |active| {

@@ -1,0 +1,210 @@
+//! The status badge that rides beside the pointer while the local model
+//! works: "Thinking…" until the first words stream in, then "Generating…".
+//!
+//! Every model run holds a [`Working`] guard for as long as it lasts. The
+//! guard's `Drop` ends the job, so errors, cancellations and dropped futures
+//! all clear the badge; it can never stay on screen after the work is gone.
+//! The `status` window is click-through, no-activate and excluded from
+//! capture. The interaction driver moves it with the pointer.
+
+use super::state::AppState;
+use crate::{
+    analysis::ActionId,
+    interaction::{
+        driver::{Badge, Command},
+        placement::badge_rect,
+    },
+    platform::{Displays, Native, Overlays},
+};
+use serde::Serialize;
+use std::{
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+
+pub const STATUS: &str = "status";
+/// The badge window's size in DIP. The pill inside is sized to its text and
+/// sits at the window's top left, so the rest stays transparent.
+pub const SIZE: (f64, f64) = (176., 40.);
+/// How long the badge's exit fade plays before the window is hidden.
+const EXIT_TIME: Duration = Duration::from_millis(220);
+
+/// Changes to what the badge shows; a hide only happens if none came since.
+static SEQ: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Stage {
+    #[default]
+    Idle,
+    /// Waiting for the model: classifying, reading context, first token.
+    Thinking,
+    /// Text is streaming in.
+    Generating,
+}
+
+/// What the badge shows, plus how many model runs are holding it open.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Generation {
+    pub stage: Stage,
+    /// The action being run, once it is known, so the badge can say
+    /// "Translating…" rather than only "Thinking…".
+    pub action: Option<ActionId>,
+    #[serde(skip)]
+    jobs: u32,
+}
+
+impl Generation {
+    fn begin(&mut self, action: Option<ActionId>) {
+        self.jobs += 1;
+        self.stage = Stage::Thinking;
+        if action.is_some() {
+            self.action = action;
+        }
+    }
+
+    fn streaming(&mut self) {
+        if self.jobs > 0 {
+            self.stage = Stage::Generating;
+        }
+    }
+
+    fn end(&mut self) {
+        self.jobs = self.jobs.saturating_sub(1);
+        if self.jobs == 0 {
+            *self = Self::default();
+        }
+    }
+
+    /// The part the webview sees; job counts alone never repaint it.
+    fn shown(self) -> (Stage, Option<ActionId>) {
+        (self.stage, self.action)
+    }
+}
+
+/// Holds the badge open while a model run lasts.
+#[must_use = "the badge clears as soon as the guard is dropped"]
+pub struct Working {
+    app: AppHandle,
+}
+
+impl Drop for Working {
+    fn drop(&mut self) {
+        update(&self.app, Generation::end);
+    }
+}
+
+/// Starts a model run. `action` is `None` while the request is still being
+/// classified.
+pub fn begin(app: &AppHandle, action: Option<ActionId>) -> Working {
+    update(app, |generation| generation.begin(action));
+    Working { app: app.clone() }
+}
+
+/// The first streamed text arrived.
+pub fn streaming(app: &AppHandle) {
+    update(app, Generation::streaming);
+}
+
+/// The current state, so a reloaded badge does not wait for the next change.
+#[tauri::command]
+pub fn generation(app: AppHandle, window: WebviewWindow) -> Result<Generation, String> {
+    super::allow(&window, &[STATUS])?;
+    Ok(*app.state::<AppState>().generation.lock().unwrap())
+}
+
+fn update(app: &AppHandle, change: impl FnOnce(&mut Generation)) {
+    let state = app.state::<AppState>();
+    let (before, after) = {
+        let mut generation = state.generation.lock().unwrap();
+        let before = *generation;
+        change(&mut generation);
+        (before, *generation)
+    };
+    if before.shown() != after.shown() {
+        publish(app, after, before.stage == Stage::Idle);
+    }
+}
+
+fn publish(app: &AppHandle, generation: Generation, appearing: bool) {
+    let seq = SEQ.fetch_add(1, Ordering::AcqRel) + 1;
+    let _ = app.emit_to(STATUS, "status", generation);
+    let Some(window) = app.get_webview_window(STATUS) else {
+        return;
+    };
+    let Ok(hwnd) = window.hwnd() else {
+        return;
+    };
+    let hwnd = hwnd.0 as isize;
+    let driver = app.state::<AppState>().driver.get().cloned();
+    if generation.stage != Stage::Idle {
+        if appearing {
+            // Start beside the pointer, not wherever the badge was last.
+            if let Some(pointer) = Native::cursor_position()
+                && let Some(monitor) = Native::monitor_at(pointer)
+            {
+                Native::move_to(hwnd, badge_rect(monitor.work, pointer, SIZE, monitor.scale));
+            }
+            let _ = window.set_ignore_cursor_events(true);
+            let _ = window.show();
+        }
+        if let Some(driver) = driver {
+            driver.send(Command::Badge(Some(Badge {
+                window: hwnd,
+                size: SIZE,
+            })));
+        }
+        return;
+    }
+    // Let the badge play its exit, then hide it unless new work started.
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(EXIT_TIME).await;
+        if SEQ.load(Ordering::Acquire) != seq {
+            return;
+        }
+        let _ = window.hide();
+        if let Some(driver) = driver {
+            driver.send(Command::Badge(None));
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nested_runs_keep_the_badge_until_the_last_one_ends() {
+        let mut generation = Generation::default();
+        // `process` classifies first, then `run_action` names the action.
+        generation.begin(None);
+        generation.begin(Some(ActionId::Translate));
+        assert_eq!(generation.shown(), (Stage::Thinking, Some(ActionId::Translate)));
+        generation.streaming();
+        assert_eq!(generation.stage, Stage::Generating);
+        generation.end();
+        assert_eq!(generation.stage, Stage::Generating);
+        generation.end();
+        assert_eq!(generation, Generation::default());
+    }
+
+    #[test]
+    fn streaming_without_a_run_does_nothing_and_extra_ends_are_harmless() {
+        let mut generation = Generation::default();
+        generation.streaming();
+        assert_eq!(generation.stage, Stage::Idle);
+        generation.end();
+        assert_eq!(generation, Generation::default());
+    }
+
+    #[test]
+    fn the_webview_sees_lowercase_stages_and_kebab_case_actions() {
+        let mut generation = Generation::default();
+        generation.begin(Some(ActionId::Explain));
+        assert_eq!(
+            serde_json::to_string(&generation).unwrap(),
+            r#"{"stage":"thinking","action":"explain"}"#
+        );
+    }
+}

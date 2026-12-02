@@ -4,7 +4,7 @@ use crate::{
     app::{
         allow, hotkeys,
         state::AppState,
-        toggle,
+        toggle::{self, TOGGLE},
         surfaces::{self, CARD, PANEL, SETTINGS},
     },
     interaction::driver::Command,
@@ -13,7 +13,75 @@ use crate::{
         settings::{self, Settings},
     },
 };
-use tauri::{AppHandle, Manager, WebviewWindow};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+
+/// The settings the floating button's radial menu can flip.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum QuickSetting {
+    PeekEnabled,
+    HighlightPeek,
+    SnapOnDoubleClick,
+}
+
+/// Their current values, sent to the menu and the Settings form.
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+pub struct QuickSettings {
+    pub peek_enabled: bool,
+    pub highlight_peek: bool,
+    pub snap_on_double_click: bool,
+}
+
+impl From<&Settings> for QuickSettings {
+    fn from(config: &Settings) -> Self {
+        Self {
+            peek_enabled: config.peek_enabled,
+            highlight_peek: config.highlight_peek,
+            snap_on_double_click: config.snap_on_double_click,
+        }
+    }
+}
+
+fn quick_field(config: &mut Settings, key: QuickSetting) -> &mut bool {
+    match key {
+        QuickSetting::PeekEnabled => &mut config.peek_enabled,
+        QuickSetting::HighlightPeek => &mut config.highlight_peek,
+        QuickSetting::SnapOnDoubleClick => &mut config.snap_on_double_click,
+    }
+}
+
+#[tauri::command]
+pub fn quick_settings(app: AppHandle, window: WebviewWindow) -> Result<QuickSettings, String> {
+    allow(&window, &[TOGGLE, SETTINGS])?;
+    Ok(QuickSettings::from(&settings::load(&app)?))
+}
+
+/// Flips one quick setting, saves it, hands the driver the new settings and
+/// tells the menu and the Settings form, so they stay in sync.
+#[tauri::command]
+pub fn set_quick_setting(
+    app: AppHandle,
+    window: WebviewWindow,
+    key: QuickSetting,
+    on: bool,
+) -> Result<(), String> {
+    allow(&window, &[TOGGLE, SETTINGS])?;
+    let mut config = settings::load(&app)?;
+    let field = quick_field(&mut config, key);
+    if *field != on {
+        *field = on;
+        settings::save(&app, &config)?;
+        if let Some(driver) = app.state::<AppState>().driver.get() {
+            driver.send(Command::Settings(Box::new(config.clone())));
+        }
+    }
+    let current = QuickSettings::from(&config);
+    for label in [TOGGLE, SETTINGS] {
+        let _ = app.emit_to(label, "quick-settings", current);
+    }
+    Ok(())
+}
 
 #[tauri::command]
 pub async fn open_settings(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
@@ -100,10 +168,12 @@ pub async fn save_settings(
     if !prior.scheduley_url.is_empty() && prior.scheduley_url != config.scheduley_url {
         settings::forget_credential(&prior.scheduley_url)?;
     }
+    let quick = QuickSettings::from(&config);
     if let Some(driver) = app.state::<AppState>().driver.get() {
         driver.send(Command::Settings(Box::new(config)));
     }
     toggle::update(&app);
+    let _ = app.emit_to(TOGGLE, "quick-settings", quick);
     Ok(())
 }
 
@@ -111,4 +181,30 @@ pub async fn save_settings(
 pub async fn ollama_models(window: WebviewWindow) -> Result<Vec<String>, String> {
     allow(&window, &[SETTINGS])?;
     ai::models().await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quick_settings_use_the_settings_field_names() {
+        let keys: Vec<QuickSetting> =
+            serde_json::from_str(r#"["peek_enabled","highlight_peek","snap_on_double_click"]"#)
+                .unwrap();
+        let mut config = Settings::default();
+        for key in keys {
+            let field = quick_field(&mut config, key);
+            *field = !*field;
+        }
+        let flipped = QuickSettings::from(&config);
+        let defaults = QuickSettings::from(&Settings::default());
+        assert_eq!(flipped.peek_enabled, !defaults.peek_enabled);
+        assert_eq!(flipped.highlight_peek, !defaults.highlight_peek);
+        assert_eq!(flipped.snap_on_double_click, !defaults.snap_on_double_click);
+        assert_eq!(
+            serde_json::to_value(defaults).unwrap().as_object().unwrap().len(),
+            3
+        );
+    }
 }

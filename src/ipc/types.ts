@@ -73,6 +73,15 @@ export type Snapshot = { phase: Phase; surface: "card" | "panel"; running: boole
 /** The local model's load state. `ready` is sent once, when a load finishes. */
 export type ModelStatus = "idle" | "loading" | "ready";
 
+/** What the status badge beside the pointer shows (src-tauri/src/app/status.rs). */
+export type GenStage = "idle" | "thinking" | "generating";
+export type Generation = { stage: GenStage; action: ActionId | null };
+
+/** How the floating button's radial menu is laid out (src-tauri/src/app/toggle.rs). */
+export type MenuLayout = { center: [number, number]; size: number; full: boolean; facing: number };
+export type QuickSetting = "peek_enabled" | "highlight_peek" | "snap_on_double_click";
+export type QuickSettings = Record<QuickSetting, boolean>;
+
 export type OverlayKind = "none" | "guide" | "badges" | "notice";
 export type Overlay = {
   session: number; kind: OverlayKind; bounds: Rect | null; step: Step | null;

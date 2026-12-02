@@ -7,6 +7,7 @@ use crate::{
         allow,
         entry::Mode,
         flows::{self, dispatch, run_action, update_guide},
+        status,
         state::{AppState, Badge, Overlay, OverlayKind, View},
         surfaces::{CARD, OVERLAY, PANEL},
     },
@@ -74,6 +75,8 @@ pub async fn process(
         })
         .ok_or("The capture has expired.")??;
     clear_overlay(&app, session);
+    // "Thinking…" while the request is classified; `run_action` takes over.
+    let _working = status::begin(&app, None);
     let action = pipeline::resolve(action, &settings, &context, &request).await?;
     let outcome = run_action(&app, session, job, action, request, PANEL, request_id).await?;
     state.with_session(session, |active| {

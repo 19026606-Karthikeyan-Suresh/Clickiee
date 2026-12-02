@@ -1,7 +1,7 @@
 //! App-wide state: the interaction machine, the active session's data, and
 //! what each surface currently shows.
 
-use super::{entry::Mode, surfaces::Surfaces};
+use super::{entry::Mode, status::Generation, surfaces::Surfaces};
 use crate::{
     analysis::{ActionId, Offer, Outcome, Registry},
     interaction::{Machine, driver},
@@ -220,6 +220,8 @@ pub struct AppState {
     pub overlay: Mutex<Overlay>,
     /// The local model's load state, mirrored to the cursor button.
     pub model: Mutex<ModelStatus>,
+    /// Model runs in progress, shown as the status badge beside the pointer.
+    pub generation: Mutex<Generation>,
     pub surfaces: Surfaces,
     pub registry: Registry,
     pub bookings: booking::Bookings,

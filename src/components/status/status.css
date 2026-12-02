@@ -1,0 +1,39 @@
+/* The status badge beside the pointer. The window is 176×40 DIP
+   (status::SIZE) and click-through; the pill sits at its left edge, centered
+   vertically, so its shadow stays inside the window. Transform and opacity
+   only. */
+body[data-view="status"] { user-select: none; pointer-events: none; overflow: hidden; }
+body[data-view="status"] #root { display: flex; align-items: center; padding: 0 4px; }
+
+.status-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 26px; padding: 0 11px 0 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--edge-strong);
+  box-shadow: 0 2px 6px rgb(0 0 0 / .4);
+  color: var(--accent); font-size: 12px; font-weight: 550; white-space: nowrap;
+  transform-origin: left center;
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+.status-badge[data-state="off"] {
+  opacity: 0; transform: scale(.94) translateY(2px);
+  transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in);
+}
+
+/* Thinking: an arc spins, like the button's model-loading ring. */
+.status-spinner {
+  position: relative; width: 12px; height: 12px; flex: 0 0 auto; border-radius: 50%;
+  border: 2px solid rgb(167 239 196 / .22); border-top-color: var(--accent);
+  animation: status-spin 800ms linear infinite;
+}
+/* Generating: the arc keeps turning and a soft halo pulses with it. */
+.status-spinner::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(167 239 196 / .5); opacity: 0;
+}
+.status-badge[data-stage="generating"] .status-spinner::after { animation: status-pulse 1100ms var(--ease-out) infinite; }
+@keyframes status-spin { to { transform: rotate(360deg); } }
+@keyframes status-pulse { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(1.25); } }
+
+/* Each new phrase rises in (see `.reveal` in tokens.css). */
+.status-text { animation: reveal var(--dur-base) var(--ease-out) both; }

@@ -3,6 +3,7 @@ import { CalendarDays, Cpu, Download, Keyboard, Link2, MousePointer2, Settings2,
 import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
+import { useEvent } from "../ipc/events";
 import { errorText } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
@@ -52,6 +53,10 @@ export function SettingsView() {
     void checkModels();
     void invoke<UpdateStatus>("update_status").then(setUpdate).catch(() => {});
   }, []);
+
+  // The floating button's radial menu flips these settings directly; keep
+  // the form in step so saving it later doesn't put the old values back.
+  useEvent("quick-settings", quick => setConfig(current => current && { ...current, ...quick }));
 
   function set<K extends keyof Config>(key: K, value: Config[K]) {
     setConfig(current => current && { ...current, [key]: value });
