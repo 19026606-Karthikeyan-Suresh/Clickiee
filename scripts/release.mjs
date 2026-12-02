@@ -1,4 +1,4 @@
-// Builds a signed Clickiee release into releases/ for the local updater.
+// Builds and signs Clickiee releases for the local updater or GitHub Releases.
 //
 //   npm run release                 bump the patch version, build, sign, publish
 //   npm run release -- --version 0.2.0
@@ -16,17 +16,21 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const releases = join(root, "releases");
+const githubAssets = join(releases, "github");
 const keyDir = join(homedir(), ".clickiee");
 const key = join(keyDir, "updater.key");
-const releaseTarget = join(root, "src-tauri", "target", "release");
+const releaseTarget = join(resolve(root, "src-tauri", process.env.CARGO_TARGET_DIR || "target"), "release");
 
-function run(command, args, env = {}) {
-  const result = spawnSync(command, args, { cwd: root, stdio: "inherit", shell: true, env: { ...process.env, ...env } });
-  if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed`);
+function tauri(args, env = {}) {
+  const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "tauri", "--", ...args], {
+    cwd: root, stdio: "inherit", env: { ...process.env, ...env },
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Tauri ${args[0]} failed`);
 }
 
 function output(command, args) {
-  const result = spawnSync(command, args, { cwd: root, encoding: "utf8", shell: true });
+  const result = spawnSync(command, args, { cwd: root, encoding: "utf8" });
   return result.status === 0 ? result.stdout.trim() : "";
 }
 
@@ -44,10 +48,30 @@ function nextVersion(current) {
 function setVersion(version) {
   const pkg = join(root, "package.json");
   writeFileSync(pkg, readFileSync(pkg, "utf8").replace(/"version": "[^"]+"/, `"version": "${version}"`));
+  const npmLock = join(root, "package-lock.json");
+  const lock = JSON.parse(readFileSync(npmLock, "utf8"));
+  lock.version = lock.packages[""].version = version;
+  writeFileSync(npmLock, `${JSON.stringify(lock, null, 2)}\n`);
   const conf = join(root, "src-tauri", "tauri.conf.json");
   writeFileSync(conf, readFileSync(conf, "utf8").replace(/"version": "[^"]+"/, `"version": "${version}"`));
   const cargo = join(root, "src-tauri", "Cargo.toml");
   writeFileSync(cargo, readFileSync(cargo, "utf8").replace(/^version = "[^"]+"/m, `version = "${version}"`));
+  const cargoLock = join(root, "src-tauri", "Cargo.lock");
+  writeFileSync(cargoLock, readFileSync(cargoLock, "utf8").replace(
+    /(\[\[package\]\]\r?\nname = "clickiee"\r?\n)version = "[^"]+"/,
+    (_, packageHeader) => `${packageHeader}version = "${version}"`,
+  ));
+}
+
+function githubVersion(tag) {
+  if (!/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(tag ?? "")) {
+    throw new Error("GitHub releases require a stable version tag like v0.1.7.");
+  }
+  return tag.slice(1);
+}
+
+function installerPath(version) {
+  return join(releaseTarget, "bundle", "nsis", `Clickiee_${version}_x64-setup.exe`);
 }
 
 function notesSince(previous) {
@@ -74,11 +98,11 @@ function pruneInstallers(folder, version, removePublishedVersion) {
   }
 }
 
-function publishRelease() {
+function publishLocalRelease() {
   if (!existsSync(key)) {
     mkdirSync(keyDir, { recursive: true });
     console.log(`Creating the update signing key in ${keyDir}`);
-    run("npx", ["tauri", "signer", "generate", "--ci", "-p", '""', "-w", `"${key}"`]);
+    tauri(["signer", "generate", "--ci", "-p", "", "-w", key]);
   }
   const pubkey = readFileSync(`${key}.pub`, "utf8").trim();
 
@@ -89,24 +113,10 @@ function publishRelease() {
   console.log(`Releasing Clickiee ${version} (was ${current})`);
   setVersion(version);
 
-  run("npm", ["run", "tauri", "build"], { CLICKIEE_UPDATE_PUBKEY: pubkey, CLICKIEE_UPDATE_DIR: releases });
+  tauri(["build"], { CLICKIEE_UPDATE_PUBKEY: pubkey, CLICKIEE_UPDATE_DIR: releases, CLICKIEE_UPDATE_REPO: undefined });
+  const installerName = signRelease(releases, version, ["-f", key, "-p", ""], notesSince(previous?.commit));
 
   const bundle = join(releaseTarget, "bundle", "nsis");
-  const installerName = `Clickiee_${version}_x64-setup.exe`;
-  const built = join(bundle, installerName);
-  if (!existsSync(built)) throw new Error(`The build did not produce ${installerName}`);
-  run("npx", ["tauri", "signer", "sign", "-f", `"${key}"`, "-p", '""', `"${built}"`]);
-
-  copyFileSync(built, join(releases, installerName));
-  copyFileSync(`${built}.sig`, join(releases, `${installerName}.sig`));
-  const sha256 = createHash("sha256").update(readFileSync(join(releases, installerName))).digest("hex");
-  const commit = output("git", ["rev-parse", "HEAD"]);
-  const manifest = { version, installer: installerName, sha256, notes: notesSince(previous?.commit), commit };
-  // Write the manifest last and atomically, so a running Clickiee never sees it
-  // before the installer and signature are in place.
-  writeFileSync(`${manifestPath}.tmp`, JSON.stringify(manifest, null, 2));
-  renameSync(`${manifestPath}.tmp`, manifestPath);
-
   // The manifest and its signed installer are in place. Remove superseded
   // releases and the redundant copies produced by this build.
   pruneInstallers(releases, version, false);
@@ -119,7 +129,45 @@ function publishRelease() {
   console.log("Commit the version bump when you're happy with the release.");
 }
 
-// Release builds share version files, build output, and one manifest.
+function signRelease(folder, version, keyArgs, notes) {
+  const installer = `Clickiee_${version}_x64-setup.exe`;
+  const built = installerPath(version);
+  if (!existsSync(built)) throw new Error(`The build did not produce ${installer}`);
+  tauri(["signer", "sign", ...keyArgs, "--app-version", version, built]);
+
+  mkdirSync(folder, { recursive: true });
+  copyFileSync(built, join(folder, installer));
+  copyFileSync(`${built}.sig`, join(folder, `${installer}.sig`));
+  const sha256 = createHash("sha256").update(readFileSync(built)).digest("hex");
+  const commit = output("git", ["rev-parse", "HEAD"]);
+  const manifest = { version, installer, sha256, notes, commit };
+  const manifestPath = join(folder, "latest.json");
+  // Publish the manifest only after the installer and signature are in place.
+  writeFileSync(`${manifestPath}.tmp`, JSON.stringify(manifest, null, 2));
+  renameSync(`${manifestPath}.tmp`, manifestPath);
+  return installer;
+}
+
+function githubRelease(mode, tag) {
+  const version = githubVersion(tag);
+  if (mode === "--github-build") {
+    const { CLICKIEE_UPDATE_PUBKEY: pubkey, CLICKIEE_UPDATE_REPO: repository } = process.env;
+    if (!pubkey?.trim() || !/^[\w.-]+\/[\w.-]+$/.test(repository ?? "")) {
+      throw new Error("Set CLICKIEE_UPDATE_PUBKEY and CLICKIEE_UPDATE_REPO for a GitHub build.");
+    }
+    setVersion(version);
+    tauri(["build", "--", "--locked"]);
+  } else {
+    const privateKey = process.env.TAURI_SIGNING_PRIVATE_KEY?.trim();
+    if (!privateKey) {
+      throw new Error("Set the TAURI_SIGNING_PRIVATE_KEY secret before signing a GitHub release.");
+    }
+    process.env.TAURI_SIGNING_PRIVATE_KEY = privateKey;
+    signRelease(githubAssets, version, [], notesSince());
+  }
+}
+
+// Release builds share version files and installer output.
 mkdirSync(releases, { recursive: true });
 const lockPath = join(releases, ".publish.lock");
 let lock;
@@ -130,7 +178,12 @@ try {
   throw new Error(`A Clickiee release is already running. If it was interrupted, remove ${lockPath} once it has exited.`);
 }
 try {
-  publishRelease();
+  const [, , mode, tag] = process.argv;
+  if (mode === "--github-build" || mode === "--github-sign") {
+    githubRelease(mode, tag);
+  } else {
+    publishLocalRelease();
+  }
 } finally {
   closeSync(lock);
   rmSync(lockPath);

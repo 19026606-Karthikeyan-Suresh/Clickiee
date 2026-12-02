@@ -13,7 +13,7 @@ npm run tauri dev
 
 Install Ollama and at least one local model, for example `ollama pull qwen3:8b` (add `qwen2.5vl:7b` for on-screen guides). If Ollama isn't running, Clickiee starts `ollama serve` itself with cloud features turned off (`OLLAMA_NO_CLOUD=1`).
 
-Use `npm run tauri build` to build the Windows installer, or `npm run release` to build a signed release that installed copies update to automatically (see [Updates](#updates)).
+Use `npm run tauri build` to build the Windows installer. See [Updates](#updates) for signed local builds and GitHub releases.
 
 ### Fast answers
 
@@ -102,13 +102,36 @@ In Settings, under **Connected tools (MCP)**, define tool servers as a JSON arra
 
 ## Updates
 
-Clickiee updates itself from a folder on this PC, with no internet involved.
+### GitHub releases
+
+The [Windows release workflow](.github/workflows/release.yml) starts when you push a stable version tag such as `v0.1.7`. It uses the tag as the app and installer version, signs the installer, verifies the assets with Clickiee's updater code, and publishes them together. GitHub builds check the repository's public Releases feed every minute. With automatic updates enabled, Clickiee installs a newer verified version when idle and restarts.
+
+Set up these GitHub Actions values in the public repository before pushing the first tag. Use the existing updater key pair from the release PC if you want its current local installs to trust the first GitHub installer.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `CLICKIEE_UPDATE_PUBKEY` | Contents of `%USERPROFILE%\.clickiee\updater.key.pub` |
+| Secret | `TAURI_SIGNING_PRIVATE_KEY` | Contents of `%USERPROFILE%\.clickiee\updater.key` |
+| Secret, if needed | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Password for the signing key, if it has one |
+
+`npm run release` creates the key pair on a new release PC. Keep the private key out of Git and restrict who can create or move release tags. Once the workflow is committed and pushed to GitHub, tag the release commit.
+
+```powershell
+git tag v0.1.7
+git push origin v0.1.7
+```
+
+Install the `.exe` from the first GitHub release on each PC. An existing local-only install can also get that release by placing its `.exe`, `.sig`, and `latest.json` together in the folder it watches, provided the release uses its existing signing key and a higher version. In **Settings → Updates**, leave **Update folder** empty to use GitHub. A folder entered there overrides the GitHub feed.
+
+### Local releases
+
+Local builds continue to use the `releases/` folder by default.
 
 ```powershell
 npm run release
 ```
 
-This bumps the patch version, builds the installer, signs it with the key in `%USERPROFILE%\.clickiee\updater.key` (created on first run, never committed) and publishes it with a `latest.json` manifest in `releases\`. A running Clickiee checks that folder every minute and installs a newer version once you're not using it, then restarts. It installs only installers whose checksum matches and whose signature verifies against the public key built into it, so a file dropped into the folder by anything else is ignored.
+This bumps the patch version, builds the installer, signs it, and writes it with a `latest.json` manifest in `releases/`. Clickiee verifies the installer checksum and signature against its built-in public key before installing either kind of update. GitHub downloads also require the signature to match the announced version.
 
 - Install the first signed release yourself; it updates itself after that.
 - **Settings → Updates** shows the version, changes the folder, and turns automatic installs off. With them off, choose **Update to … now** in the tray or Settings.

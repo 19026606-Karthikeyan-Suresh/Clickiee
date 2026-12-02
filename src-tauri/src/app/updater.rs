@@ -1,4 +1,4 @@
-//! Runs the local updater: checks the release folder at startup and every
+//! Checks for updates at startup and every
 //! minute, and installs a verified update once Clickiee is idle (or right away
 //! when the user asks from the tray or Settings).
 
@@ -7,7 +7,7 @@ use crate::{
     interaction::Phase,
     services::{
         settings,
-        updates::{self, CURRENT, PUBKEY, Status, Verified},
+        updates::{self, CURRENT, PUBKEY, Source, Status, Verified},
     },
 };
 use std::{
@@ -32,6 +32,14 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
+        if !cfg!(debug_assertions)
+            && let Ok(data) = app.path().app_local_data_dir()
+        {
+            let _ = tauri::async_runtime::spawn_blocking(move || {
+                updates::prune_installed(&data.join("updates"), CURRENT);
+            })
+            .await;
+        }
         loop {
             check(&app, false).await;
             tokio::time::sleep(INTERVAL).await;
@@ -39,68 +47,70 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-fn base_status(app: &AppHandle) -> Status {
-    let config = settings::load(app).unwrap_or_default();
-    Status {
+fn base_status(source: &Source) -> Status {
+    let mut status = Status {
         current: CURRENT.to_owned(),
         enabled: PUBKEY.is_some(),
-        folder: updates::folder(&config.update_dir)
-            .map(|folder| folder.display().to_string())
-            .unwrap_or_default(),
         ..Default::default()
-    }
+    };
+    match source {
+        Source::Folder(folder) => status.folder = folder.display().to_string(),
+        Source::GitHub(repository) => status.repository = Some((*repository).to_owned()),
+    };
+    status
 }
 
 fn status(app: &AppHandle) -> Status {
-    STATUS
-        .lock()
-        .unwrap()
-        .clone()
-        .unwrap_or_else(|| base_status(app))
+    STATUS.lock().unwrap().clone().unwrap_or_else(|| {
+        let config = settings::load(app).unwrap_or_default();
+        base_status(&updates::source(&config.update_dir))
+    })
 }
 
 /// Looks for a newer verified release. `by_user` installs it right away
 /// (once idle) even when automatic installs are off.
 pub async fn check(app: &AppHandle, by_user: bool) -> Status {
     let _serial = CHECKING.lock().await;
+    if INSTALLING.load(Ordering::Acquire) {
+        return status(app);
+    }
     let config = settings::load(app).unwrap_or_default();
-    let mut status = base_status(app);
-    match (PUBKEY, updates::folder(&config.update_dir)) {
-        (None, _) => {
-            status.message =
-                "This build has no update key. Build releases with npm run release.".into();
+    let source = updates::source(&config.update_dir);
+    let mut status = base_status(&source);
+    let should_install = config.auto_update || by_user;
+    let found = match (PUBKEY, source) {
+        (None, _) => Err("This build has no update key. Install a signed Clickiee release.".into()),
+        (Some(key), Source::Folder(folder)) => {
+            tauri::async_runtime::spawn_blocking(move || updates::check(&folder, CURRENT, key))
+                .await
+                .unwrap_or_else(|_| Err("The update check did not finish.".into()))
         }
-        (Some(_), None) => status.message = "Choose an update folder.".into(),
-        (Some(key), Some(folder)) => {
-            let staging = app
-                .path()
-                .app_local_data_dir()
-                .ok()
-                .map(|data| data.join("updates"));
-            let found = tauri::async_runtime::spawn_blocking(move || {
-                if !cfg!(debug_assertions)
-                    && let Some(staging) = staging
-                {
-                    updates::prune_installed(&staging, CURRENT);
+        (Some(key), Source::GitHub(repository)) => {
+            match updates::github_release(repository, CURRENT).await {
+                Ok(Some(release)) if should_install => {
+                    release.download(repository, key).await.map(Some)
                 }
-                updates::check(&folder, CURRENT, key)
-            })
-            .await
-            .unwrap_or_else(|_| Err("The update check did not finish.".into()));
-            match found {
-                Ok(Some(update)) => {
-                    status.available = Some(update.version.to_string());
-                    status.notes.clone_from(&update.notes);
-                    if config.auto_update || by_user {
-                        install(app, update);
-                    }
+                Ok(Some(release)) => {
+                    status.available = Some(release.version.to_string());
+                    status.notes = release.notes();
+                    Ok(None)
                 }
-                Ok(None) => {}
-                Err(error) => {
-                    eprintln!("[clickiee] update check: {error}");
-                    status.message = error;
-                }
+                other => other.map(|_| None),
             }
+        }
+    };
+    match found {
+        Ok(Some(update)) => {
+            status.available = Some(update.version.to_string());
+            status.notes.clone_from(&update.notes);
+            if should_install {
+                install(app, update);
+            }
+        }
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!("[clickiee] update check: {error}");
+            status.message = error;
         }
     }
     *STATUS.lock().unwrap() = Some(status.clone());

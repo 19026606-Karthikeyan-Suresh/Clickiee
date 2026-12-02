@@ -1,9 +1,6 @@
-//! Local auto-update. `npm run release` drops a signed installer and a
-//! `latest.json` manifest into a folder on this PC; Clickiee accepts an update
-//! only when the version is newer, the SHA-256 matches and the minisign
-//! signature verifies against the public key baked in at build time. The
-//! verified bytes are copied to Clickiee's own data folder before they run,
-//! so the file in the release folder cannot be swapped after the check.
+//! Signed updates from GitHub Releases or a local folder. Clickiee verifies
+//! the installer checksum and signature against its built-in public key.
+//! GitHub releases also require the signature to authenticate the version.
 
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -12,13 +9,15 @@ use std::{
     fs,
     io::Read,
     path::{Path, PathBuf},
+    sync::OnceLock,
+    time::Duration,
 };
 
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 /// The updater public key (base64 of the minisign key file), set by build.rs.
 pub const PUBKEY: Option<&str> = option_env!("CLICKIEE_UPDATE_PUBKEY");
-/// The release folder this build looks in when Settings leave it empty.
-pub const DEFAULT_DIR: Option<&str> = option_env!("CLICKIEE_UPDATE_DIR");
+const DEFAULT_DIR: &str = env!("CLICKIEE_UPDATE_DIR");
+const DEFAULT_REPO: Option<&str> = option_env!("CLICKIEE_UPDATE_REPO");
 
 const MANIFEST: &str = "latest.json";
 const MANIFEST_LIMIT: u64 = 64 * 1024;
@@ -28,7 +27,7 @@ const INSTALLER_LIMIT: u64 = 400 * 1024 * 1024;
 #[derive(Deserialize)]
 pub struct Manifest {
     pub version: String,
-    /// Installer file name inside the release folder.
+    /// Installer file name in the release.
     pub installer: String,
     /// Lowercase hex SHA-256 of the installer.
     pub sha256: String,
@@ -47,23 +46,31 @@ pub struct Verified {
 #[derive(Clone, Default, Serialize)]
 pub struct Status {
     pub current: String,
-    /// A verified newer version waiting to be installed.
+    /// A newer version available from the update source.
     pub available: Option<String>,
     pub notes: String,
     pub folder: String,
+    pub repository: Option<String>,
     /// The last problem, in plain words ("" when fine).
     pub message: String,
     /// False when this build has no update key (plain `tauri build`).
     pub enabled: bool,
 }
 
-/// The release folder to watch.
-pub fn folder(configured: &str) -> Option<PathBuf> {
+pub enum Source {
+    Folder(PathBuf),
+    GitHub(&'static str),
+}
+
+/// An explicitly configured folder takes precedence over the build default.
+pub fn source(configured: &str) -> Source {
     let configured = configured.trim();
-    if configured.is_empty() {
-        DEFAULT_DIR.map(PathBuf::from)
+    if !configured.is_empty() {
+        Source::Folder(configured.into())
+    } else if let Some(repository) = DEFAULT_REPO {
+        Source::GitHub(repository)
     } else {
-        Some(PathBuf::from(configured))
+        Source::Folder(DEFAULT_DIR.into())
     }
 }
 
@@ -101,11 +108,12 @@ pub fn newer(manifest: &str, current: &str) -> Result<Option<Version>, String> {
 }
 
 /// Checks an installer against its manifest entry and signature.
-pub fn verify(
+fn verify(
     manifest: &Manifest,
     installer: &[u8],
     signature: &str,
     pubkey: &str,
+    signed_version: Option<&Version>,
 ) -> Result<(), String> {
     let digest = Sha256::digest(installer);
     let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
@@ -117,7 +125,17 @@ pub fn verify(
     let signature = minisign_verify::Signature::decode(&base64_text(signature, "signature")?)
         .map_err(|_| "The update signature is malformed.")?;
     key.verify(installer, &signature, false)
-        .map_err(|_| "The update signature is not valid.".into())
+        .map_err(|_| "The update signature is not valid.")?;
+    if let Some(version) = signed_version {
+        let signed = signature
+            .trusted_comment()
+            .split('\t')
+            .find_map(|field| field.strip_prefix("version:"));
+        if signed != Some(version.to_string().as_str()) {
+            return Err("The update signature does not match the announced version.".into());
+        }
+    }
+    Ok(())
 }
 
 /// Reads the release folder. `Ok(None)` means no newer version is there.
@@ -126,8 +144,7 @@ pub fn check(folder: &Path, current: &str, pubkey: &str) -> Result<Option<Verifi
     if !manifest_path.is_file() {
         return Ok(None);
     }
-    let manifest: Manifest = serde_json::from_slice(&read_limited(&manifest_path, MANIFEST_LIMIT)?)
-        .map_err(|_| "latest.json is not a valid update manifest.")?;
+    let manifest = parse_manifest(&read_limited(&manifest_path, MANIFEST_LIMIT)?)?;
     let Some(version) = newer(&manifest.version, current)? else {
         return Ok(None);
     };
@@ -141,17 +158,154 @@ pub fn check(folder: &Path, current: &str, pubkey: &str) -> Result<Option<Verifi
         return Err("The update manifest names an invalid installer.".into());
     }
     let installer = read_limited(&folder.join(file), INSTALLER_LIMIT)?;
-    let signature = String::from_utf8(read_limited(
+    let signature = read_limited(
         &folder.join(format!("{}.sig", manifest.installer)),
         SIGNATURE_LIMIT,
-    )?)
-    .map_err(|_| "The update signature is malformed.")?;
-    verify(&manifest, &installer, &signature, pubkey)?;
-    Ok(Some(Verified {
+    )?;
+    verified(manifest, version, installer, signature, pubkey, false).map(Some)
+}
+
+fn parse_manifest(bytes: &[u8]) -> Result<Manifest, String> {
+    serde_json::from_slice(bytes).map_err(|_| "latest.json is not a valid update manifest.".into())
+}
+
+fn verified(
+    manifest: Manifest,
+    version: Version,
+    installer: Vec<u8>,
+    signature: Vec<u8>,
+    pubkey: &str,
+    require_signed_version: bool,
+) -> Result<Verified, String> {
+    let signature =
+        std::str::from_utf8(&signature).map_err(|_| "The update signature is malformed.")?;
+    verify(
+        &manifest,
+        &installer,
+        signature,
+        pubkey,
+        require_signed_version.then_some(&version),
+    )?;
+    Ok(Verified {
         version,
-        notes: manifest.notes.chars().take(2000).collect(),
+        notes: release_notes(&manifest),
         installer,
-    }))
+    })
+}
+
+fn release_notes(manifest: &Manifest) -> String {
+    manifest.notes.chars().take(2000).collect()
+}
+
+pub struct GitHubRelease {
+    manifest: Manifest,
+    pub version: Version,
+}
+
+impl GitHubRelease {
+    pub fn notes(&self) -> String {
+        release_notes(&self.manifest)
+    }
+
+    pub async fn download(
+        self,
+        repository: &str,
+        pubkey: &'static str,
+    ) -> Result<Verified, String> {
+        // Keep all downloads on the tag named by the manifest even if GitHub's
+        // latest release changes between requests.
+        let base = format!(
+            "https://github.com/{repository}/releases/download/v{}",
+            self.version
+        );
+        let installer_url = format!("{base}/{}", self.manifest.installer);
+        let signature = fetch(
+            &format!("{installer_url}.sig"),
+            SIGNATURE_LIMIT,
+            "signature",
+        )
+        .await?;
+        let installer = fetch(&installer_url, INSTALLER_LIMIT, "installer").await?;
+        tauri::async_runtime::spawn_blocking(move || {
+            let GitHubRelease { manifest, version } = self;
+            verified(manifest, version, installer, signature, pubkey, true)
+        })
+        .await
+        .unwrap_or_else(|_| Err("The update verification did not finish.".into()))
+    }
+}
+
+fn github_offer(manifest: Manifest, current: &str) -> Result<Option<GitHubRelease>, String> {
+    let Some(version) = newer(&manifest.version, current)? else {
+        return Ok(None);
+    };
+    if !version.pre.is_empty()
+        || !version.build.is_empty()
+        || manifest.version != version.to_string()
+    {
+        return Err("The GitHub update version is invalid.".into());
+    }
+    if manifest.installer != format!("Clickiee_{version}_x64-setup.exe") {
+        return Err("The GitHub update manifest names an invalid installer.".into());
+    }
+    Ok(Some(GitHubRelease { manifest, version }))
+}
+
+pub async fn github_release(
+    repository: &str,
+    current: &str,
+) -> Result<Option<GitHubRelease>, String> {
+    let valid_part = |part: &str| {
+        !matches!(part, "" | "." | "..")
+            && part
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+    };
+    if !repository
+        .split_once('/')
+        .is_some_and(|(owner, repo)| valid_part(owner) && valid_part(repo))
+    {
+        return Err("This build has an invalid GitHub update repository.".into());
+    }
+    let url = format!("https://github.com/{repository}/releases/latest/download/{MANIFEST}");
+    let bytes = fetch(&url, MANIFEST_LIMIT, "manifest").await?;
+    github_offer(parse_manifest(&bytes)?, current)
+}
+
+async fn fetch(url: &str, limit: u64, asset: &str) -> Result<Vec<u8>, String> {
+    static CLIENT: OnceLock<Result<reqwest::Client, reqwest::Error>> = OnceLock::new();
+    let client = CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .https_only(true)
+                .connect_timeout(Duration::from_secs(10))
+                .timeout(Duration::from_secs(120))
+                .build()
+        })
+        .as_ref()
+        .map_err(|_| "Could not start the GitHub update connection.")?;
+    let download_error = || format!("Could not download the update {asset} from GitHub.");
+    let too_large = || format!("The update {asset} is too large.");
+    let mut response = client
+        .get(url)
+        .send()
+        .await
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|_| download_error())?;
+    if response
+        .content_length()
+        .is_some_and(|length| length > limit)
+    {
+        return Err(too_large());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| download_error())? {
+        if (bytes.len() + chunk.len()) as u64 > limit {
+            return Err(too_large());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
 }
 
 /// Remove staged installers whose version is now installed or superseded.
@@ -257,23 +411,90 @@ mod tests {
     #[test]
     fn signed_installers_with_matching_checksums_verify() {
         assert_eq!(
-            verify(&manifest(sha(PAYLOAD)), PAYLOAD, SIGNATURE, KEY),
+            verify(&manifest(sha(PAYLOAD)), PAYLOAD, SIGNATURE, KEY, None),
             Ok(())
         );
     }
 
     #[test]
     fn a_wrong_checksum_is_rejected() {
-        let error = verify(&manifest("00".repeat(32)), PAYLOAD, SIGNATURE, KEY).unwrap_err();
+        let error = verify(&manifest("00".repeat(32)), PAYLOAD, SIGNATURE, KEY, None).unwrap_err();
         assert!(error.contains("checksum"));
     }
 
     #[test]
     fn a_tampered_installer_or_signature_is_rejected() {
         let tampered = b"clickiee test installeR";
-        let error = verify(&manifest(sha(tampered)), tampered, SIGNATURE, KEY).unwrap_err();
+        let error = verify(&manifest(sha(tampered)), tampered, SIGNATURE, KEY, None).unwrap_err();
         assert!(error.contains("signature"));
-        assert!(verify(&manifest(sha(PAYLOAD)), PAYLOAD, "bm9wZQ==", KEY).is_err());
+        assert!(verify(&manifest(sha(PAYLOAD)), PAYLOAD, "bm9wZQ==", KEY, None).is_err());
+    }
+
+    #[test]
+    fn github_requires_a_stable_version_and_matching_installer_name() {
+        let offer = github_offer(manifest(sha(PAYLOAD)), "0.1.0")
+            .unwrap()
+            .unwrap();
+        assert_eq!(offer.version, Version::new(0, 1, 1));
+        assert!(
+            github_offer(manifest(sha(PAYLOAD)), "0.1.1")
+                .unwrap()
+                .is_none()
+        );
+
+        let mut invalid = manifest(sha(PAYLOAD));
+        invalid.installer = "../Clickiee_0.1.1_x64-setup.exe".into();
+        assert!(github_offer(invalid, "0.1.0").is_err());
+
+        let mut prerelease = manifest(sha(PAYLOAD));
+        prerelease.version = "0.1.1-beta".into();
+        assert!(github_offer(prerelease, "0.1.0").is_err());
+    }
+
+    #[test]
+    fn github_rejects_a_valid_legacy_signature_without_a_signed_version() {
+        let error = verify(
+            &manifest(sha(PAYLOAD)),
+            PAYLOAD,
+            SIGNATURE,
+            KEY,
+            Some(&Version::new(0, 1, 1)),
+        )
+        .unwrap_err();
+        assert!(error.contains("announced version"));
+    }
+
+    #[test]
+    #[ignore = "requires the signed Windows assets from --github-sign"]
+    fn github_release_assets_verify() {
+        let folder = PathBuf::from(std::env::var_os("CLICKIEE_TEST_RELEASE_DIR").unwrap());
+        let pubkey = PUBKEY.expect("the release build must embed its update public key");
+        assert!(
+            DEFAULT_REPO.is_some(),
+            "the release build must embed its GitHub repository"
+        );
+        let manifest =
+            parse_manifest(&read_limited(&folder.join(MANIFEST), MANIFEST_LIMIT).unwrap()).unwrap();
+        assert_eq!(manifest.version, CURRENT);
+        let offer = github_offer(manifest, "0.0.0-0").unwrap().unwrap();
+        let installer =
+            read_limited(&folder.join(&offer.manifest.installer), INSTALLER_LIMIT).unwrap();
+        let signature = read_limited(
+            &folder.join(format!("{}.sig", offer.manifest.installer)),
+            SIGNATURE_LIMIT,
+        )
+        .unwrap();
+        assert!(
+            verified(
+                offer.manifest,
+                offer.version,
+                installer,
+                signature,
+                pubkey,
+                true
+            )
+            .is_ok()
+        );
     }
 
     #[test]

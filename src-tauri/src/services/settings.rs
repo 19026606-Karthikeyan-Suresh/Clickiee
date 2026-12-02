@@ -57,9 +57,9 @@ pub struct Settings {
     pub open_hotkey: bool,
     /// Where the floating button was last dragged to (physical pixels).
     pub toggle_position: Option<[i32; 2]>,
-    /// Install signed updates from `update_dir` when Clickiee is idle.
+    /// Install signed updates when Clickiee is idle.
     pub auto_update: bool,
-    /// Folder holding `latest.json` and installers; empty uses the build default.
+    /// Folder holding signed updates. Empty uses the build's GitHub or folder default.
     pub update_dir: String,
 }
 

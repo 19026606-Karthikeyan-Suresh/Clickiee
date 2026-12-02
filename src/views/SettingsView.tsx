@@ -14,7 +14,7 @@ type Config = {
   keep_model_minutes: number; show_toggle: boolean; open_hotkey: boolean; toggle_position: [number, number] | null;
   auto_update: boolean; update_dir: string;
 };
-type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; message: string; enabled: boolean };
+type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; repository: string | null; message: string; enabled: boolean };
 
 /** A model picker listing installed models, keeping a configured one that is missing. */
 function ModelSelect({ label, value, models, onChange }: { label: string; value: string; models: string[] | null; onChange: (value: string) => void }) {
@@ -162,10 +162,10 @@ export function SettingsView() {
       <section className="card settings-card">
         <h2><Download size={18} /> Updates</h2>
         <p className="muted">{update ? <>Version {update.current}.{" "}
-          {update.available ? <strong>Version {update.available} is ready.</strong> : update.enabled ? "Up to date." : ""}</> : "Checking…"}</p>
+          {update.available ? <strong>Version {update.available} is available.</strong> : update.enabled && !update.message ? "Up to date." : ""}</> : "Checking…"}</p>
         <label className="check"><input type="checkbox" checked={config.auto_update} onChange={e => set("auto_update", e.target.checked)} /> Install updates automatically when Clickiee is idle</label>
-        <label className="field">Update folder<input value={config.update_dir} placeholder={update?.folder || "Release folder"} onChange={e => set("update_dir", e.target.value)} /></label>
-        <p className="muted">Clickiee installs only installers signed with your release key. Run <code>npm run release</code> to publish one to this folder.</p>
+        <label className="field">Update folder<input value={config.update_dir} placeholder={update?.repository ? `GitHub Releases · ${update.repository}` : update?.folder || "Release folder"} onChange={e => set("update_dir", e.target.value)} /></label>
+        <p className="muted">Leave the folder empty to use this build’s default update source. Clickiee verifies the release signature before installing.</p>
         <button type="button" className="text-button" disabled={checking} onClick={() => void checkUpdates()}>{checking ? "Checking…" : update?.available ? `Install ${update.available} now` : "Check for updates"}</button>
         {update?.message && <p className="muted" role="status">{update.message}</p>}
       </section>

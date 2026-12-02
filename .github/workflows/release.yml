@@ -1,0 +1,72 @@
+name: Release Clickiee
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    if: ${{ !github.event.deleted }}
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+      CLICKIEE_UPDATE_REPO: ${{ github.repository }}
+      CLICKIEE_UPDATE_PUBKEY: ${{ vars.CLICKIEE_UPDATE_PUBKEY }}
+    steps:
+      - name: Check release repository visibility
+        env:
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+        run: |
+          if ($env:PRIVATE_REPOSITORY -ne 'false') {
+            throw 'Clickiee needs a public GitHub Releases feed to update without credentials.'
+          }
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the x64 Windows installer
+        run: npm run release -- --github-build $env:RELEASE_TAG
+      - name: Sign the installer for Clickiee's updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run release -- --github-sign $env:RELEASE_TAG
+      - name: Verify the release assets with Clickiee's updater
+        run: |
+          $env:CLICKIEE_TEST_RELEASE_DIR = (Resolve-Path 'releases/github').Path
+          cargo test --locked --release --features custom-protocol --manifest-path src-tauri/Cargo.toml -- --ignored github_release_assets_verify
+      - name: Publish the verified GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = $env:CLICKIEE_UPDATE_REPO
+          $tag = $env:RELEASE_TAG
+          $tagCommit = gh api "repos/$repo/commits/$tag" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $tagCommit -ne (git rev-parse HEAD)) {
+            throw "The remote tag $tag no longer points to the built commit."
+          }
+
+          $existing = gh release view $tag --repo $repo --json isDraft 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $repo --verify-tag --draft --generate-notes --title "Clickiee $tag"
+            if ($LASTEXITCODE -ne 0) { throw "Could not create the release draft for $tag." }
+          } elseif (-not ($existing | ConvertFrom-Json).isDraft) {
+            Write-Host "Release $tag is already published."
+            exit 0
+          }
+
+          $version = $tag.Substring(1)
+          $installer = "releases/github/Clickiee_${version}_x64-setup.exe"
+          gh release upload $tag --repo $repo --clobber $installer "$installer.sig" 'releases/github/latest.json'
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload the release assets for $tag." }
+          gh release edit $tag --repo $repo --draft=false
