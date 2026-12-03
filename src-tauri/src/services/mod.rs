@@ -10,3 +10,5 @@ pub mod privacy;
 pub mod settings;
 pub mod signals;
 pub mod updates;
+
+pub mod tasks;

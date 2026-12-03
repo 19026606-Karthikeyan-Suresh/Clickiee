@@ -11,23 +11,25 @@ use super::{
 use crate::{
     analysis::{
         ActionId, Job, JobHost, Offer, Outcome, Payload,
+        actions::calendar as calendar_action,
         pipeline::{self, Recapture},
     },
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
     platform::{
-        Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, TextAccess,
+        Context, Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, Source, TextAccess,
         TextRecognition, WindowInspector,
         accessibility::{Observation, Suggestion},
         win::window::describe,
     },
-    services::{ai, settings},
+    services::{ai, calendar::Draft, settings},
 };
 use serde::Serialize;
 use std::{
-    sync::{Arc, Mutex},
-    time::Instant,
+    sync::{Arc, Mutex, atomic::Ordering},
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::watch;
 
 /// Feeds `event` into the machine, then runs the resulting effects with no
 /// locks held (so effects may freely show windows or dispatch again).
@@ -56,11 +58,17 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
                 .lock()
                 .unwrap()
                 .as_ref()
-                .map(|(peek, observation)| (peek.clone(), observation.source.cursor));
-            if let Some((peek, anchor)) = peek {
-                let _ = app.emit_to(PEEK, "peek", peek);
-                state.surfaces.present(app, PEEK, Some(anchor), false);
-                warm(app);
+                .map(|(peek, observation)| (peek.clone(), observation.clone()));
+            if let Some((peek, observation)) = peek {
+                let _ = app.emit_to(PEEK, "peek", &peek);
+                state.surfaces.present(app, PEEK, Some(observation.source.cursor), false);
+                if observation.kind == Suggestion::Highlight
+                    && let Some(digest) = observation.selection_digest
+                {
+                    observe_calendar(app, peek.id, observation, digest);
+                } else {
+                    warm(app);
+                }
             }
         }
         Effect::HidePeek => state.surfaces.dismiss(app, PEEK),
@@ -85,6 +93,7 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             begin(app, session, mode, surface);
         }
         Effect::AnalyzeHover { session } => analyze_hover(app, session),
+        Effect::AnalyzeCalendar { session } => analyze_calendar(app, session),
         Effect::Show { session, surface } => show(app, session, surface),
         Effect::Track(on) => state.surfaces.follow(app, on),
         Effect::Cancel { session } => cancel(app, session),
@@ -135,6 +144,15 @@ fn set_model_status(app: &AppHandle, status: ModelStatus) {
 /// Starts a capture from a hotkey, the tray or a deep link.
 pub fn trigger(app: &AppHandle, mode: Mode) {
     let state = app.state::<AppState>();
+    if mode == Mode::Selection
+        && app.get_webview_window(PANEL).is_some_and(|window| window.is_focused().unwrap_or(false))
+        && state.session.lock().unwrap().as_ref().is_some_and(|active| {
+            active.view.calendar_pending || active.view.automatic_calendar
+        })
+    {
+        return;
+    }
+    state.pending_highlight.lock().unwrap().take();
     if mode == Mode::Snip {
         dispatch(app, Event::SnapRequested);
         return;
@@ -178,6 +196,7 @@ fn cancel(app: &AppHandle, session: u64) {
     // Model calls run on after a cancel; the badge must not wait for them.
     status::reset(app);
     let state = app.state::<AppState>();
+    *state.task_drag.lock().unwrap() = None;
     let mut active = state.session.lock().unwrap();
     if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {
         current.cancel();
@@ -299,7 +318,16 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                 return;
             }
         };
+        let probe = if mode == Mode::Selection
+            && let (Some(digest), Some(source)) = (hash, source.as_ref())
+            && context.text.chars().any(char::is_alphanumeric)
+        {
+            Some(calendar_probe(&app, source, digest, &config, Arc::new(context.clone()), None))
+        } else {
+            None
+        };
         let ready = state.with_session(session, |active| {
+            active.view.calendar_pending = probe.is_some();
             active.view.selection = hash.is_some();
             active.view.redactions = context.redactions;
             active.view.ready = true;
@@ -320,6 +348,9 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                     surface: Surface::Panel,
                 },
             );
+            if let Some(probe) = probe {
+                tauri::async_runtime::spawn(async move { follow_calendar(&app, session, probe).await; });
+            }
         }
     });
 }
@@ -397,6 +428,140 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
     });
 }
 
+/// One extraction can feed the highlight peek and the selection shortcut.
+pub struct CalendarProbe {
+    source: isize,
+    digest: [u8; 32],
+    model: String,
+    zone: String,
+    peek: Option<u64>,
+    started: Instant,
+    drafts: watch::Receiver<Vec<Draft>>,
+}
+
+fn calendar_probe(
+    app: &AppHandle,
+    source: &Source,
+    digest: [u8; 32],
+    config: &settings::Settings,
+    context: Arc<Context>,
+    peek: Option<u64>,
+) -> watch::Receiver<Vec<Draft>> {
+    let state = app.state::<AppState>();
+    let mut cached = state.calendar_probe.lock().unwrap();
+    let source = source.hwnd() as isize;
+    if let Some(probe) = cached.as_ref()
+        && probe.source == source && probe.digest == digest
+        && probe.model == config.text_model && probe.zone == config.time_zone
+        && probe.started.elapsed() < Duration::from_secs(120)
+        && probe.peek.is_some()
+        && (peek.is_none() || probe.peek == peek)
+    {
+        return probe.drafts.clone();
+    }
+    let (send, drafts) = watch::channel(Vec::new());
+    *cached = Some(CalendarProbe {
+        source, digest, model: config.text_model.clone(), zone: config.time_zone.clone(),
+        peek, started: Instant::now(), drafts: drafts.clone(),
+    });
+    let app = app.clone();
+    let config = config.clone();
+    tauri::async_runtime::spawn(async move {
+        let _working = status::begin(&app, Some(ActionId::Calendar));
+        tokio::select! {
+            _ = send.closed() => {}
+            _ = calendar_action::read_selection(&config, &context, |drafts| {
+                send.send_replace(drafts);
+            }) => {}
+        }
+    });
+    drafts
+}
+
+fn observe_calendar(app: &AppHandle, id: u64, observation: Observation, digest: [u8; 32]) {
+    let config = settings::load(app).unwrap_or_default();
+    if !observation.context.text.chars().any(char::is_alphanumeric) {
+        return;
+    }
+    let state = app.state::<AppState>();
+    *state.pending_highlight.lock().unwrap() = Some(observation.clone());
+    let mut probe = calendar_probe(app, &observation.source, digest, &config,
+        Arc::new(observation.context), Some(id));
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        while probe.borrow_and_update().is_empty() {
+            if probe.changed().await.is_err() { return; }
+        }
+        let state = app.state::<AppState>();
+        if !observation.source.context_unchanged()
+            || !state.pending_highlight.lock().unwrap().as_ref().is_some_and(|pending| pending.generation == id)
+        {
+            return;
+        }
+        dispatch(&app, Event::CalendarSuggested);
+    });
+}
+
+async fn follow_calendar(app: &AppHandle, session: u64, mut probe: watch::Receiver<Vec<Draft>>) {
+    loop {
+        let drafts = probe.borrow_and_update().clone();
+        let closed = probe.has_changed().is_err();
+        let state = app.state::<AppState>();
+        if state.check(session).is_err() { break; }
+        let view = state.with_session(session, |active| {
+            if active.model_job != 0 || active.cancellation.load(Ordering::Acquire) {
+                return None;
+            }
+            let changed = active.view.calendar_pending != (drafts.is_empty() && !closed)
+                || match &active.view.outcome {
+                    Some(Outcome::Calendar { drafts: previous, .. }) => previous.len() < drafts.len(),
+                    _ => !drafts.is_empty(),
+                };
+            if !changed { return None; }
+            active.view.calendar_pending = drafts.is_empty() && !closed;
+            if !drafts.is_empty() || (closed && active.view.chosen == Some(ActionId::Calendar)) {
+                active.view.chosen = Some(ActionId::Calendar);
+                active.view.automatic_calendar = true;
+                active.view.outcome = Some(calendar_action::selection_outcome(&active.config, &active.context, drafts));
+            }
+            Some(active.view.clone())
+        });
+        match view {
+            Some(Some(view)) => { let _ = app.emit_to(PANEL, "capture", view); }
+            Some(None) => {}
+            None => break,
+        }
+        if closed { break; }
+        let _ = probe.changed().await;
+    }
+}
+
+fn analyze_calendar(app: &AppHandle, session: u64) {
+    let state = app.state::<AppState>();
+    let observation = state.pending_highlight.lock().unwrap().take();
+    let probe = observation.as_ref().and_then(|observation| {
+        state.calendar_probe.lock().unwrap().as_ref()
+            .filter(|probe| probe.peek == Some(observation.generation))
+            .map(|probe| probe.drafts.clone())
+    });
+    if let (Some(observation), Some(probe)) = (observation, probe) {
+        let drafts = probe.borrow().clone();
+        if !drafts.is_empty() && observation.source.context_unchanged() {
+            let config = settings::load(app).unwrap_or_default();
+            let mut active = Session::from_observation(session, observation, config);
+            active.view.chosen = Some(ActionId::Calendar);
+            active.view.automatic_calendar = true;
+            active.view.outcome = Some(calendar_action::selection_outcome(&active.config, &active.context, drafts));
+            store(app, active);
+            dispatch(app, Event::Ready { session, surface: Surface::Panel });
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { follow_calendar(&app, session, probe).await; });
+            return;
+        }
+    }
+    dispatch(app, Event::Failed { session });
+}
+
 /// The user picked a suggestion in the peek (or asked for the panel).
 fn analyze_hover(app: &AppHandle, session: u64) {
     let state = app.state::<AppState>();
@@ -406,6 +571,21 @@ fn analyze_hover(app: &AppHandle, session: u64) {
         return;
     };
     let config = settings::load(app).unwrap_or_default();
+    state.pending_highlight.lock().unwrap().take();
+    if chosen == Some(ActionId::Calendar) && observation.kind == Suggestion::Highlight
+        && let Some(digest) = observation.selection_digest
+    {
+        let probe = calendar_probe(app, &observation.source, digest, &config,
+            Arc::new(observation.context.clone()), Some(observation.generation));
+        let mut active = Session::from_observation(session, observation, config);
+        active.view.calendar_pending = true;
+        active.view.chosen = chosen;
+        store(app, active);
+        dispatch(app, Event::Ready { session, surface: Surface::Panel });
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move { follow_calendar(&app, session, probe).await; });
+        return;
+    }
     store(app, Session::from_observation(session, observation, config));
     match chosen {
         Some(action) => {
@@ -707,7 +887,7 @@ impl Host for AppHost {
             tools: false,
             highlight: observation.kind == Suggestion::Highlight,
         });
-        if offers.is_empty() && !observation.copy {
+        if offers.is_empty() && !observation.copy && observation.kind != Suggestion::Highlight {
             return false;
         }
         let phrase = if observation.copy {
@@ -728,6 +908,16 @@ impl Host for AppHost {
         true
     }
 
+    fn consume_escape(&self) -> bool {
+        let app = &self.0;
+        let state = app.state::<AppState>();
+        if let Some(session) = state.task_drag.lock().unwrap().take() {
+            let _ = app.emit_to(PANEL, "task-drag-cancelled", session);
+            return true;
+        }
+        app.get_webview_window(TOGGLE).is_some_and(|window| window.is_focused().unwrap_or(false))
+    }
+
     fn peek_rect(&self) -> Option<Rect> {
         self.0.state::<AppState>().surfaces.rect(PEEK)
     }
@@ -735,6 +925,23 @@ impl Host for AppHost {
     fn pointer(&self, event: InputEvent) {
         let app = &self.0;
         let state = app.state::<AppState>();
+        if matches!(event.kind, InputKind::Down(_) | InputKind::Escape) {
+            state.pending_highlight.lock().unwrap().take();
+            if event.kind == InputKind::Escape || !state.surfaces.rect(PEEK)
+                .is_some_and(|rect| rect.contains(event.point.0, event.point.1))
+            {
+                state.calendar_probe.lock().unwrap().take();
+            }
+        }
+        if event.kind == InputKind::Down(crate::platform::Button::Left)
+            && !state.surfaces.rect(PANEL).is_some_and(|rect| rect.contains(event.point.0, event.point.1))
+            && let Some(session) = state.session.lock().unwrap().as_ref()
+                .filter(|active| active.view.calendar_pending).map(|active| active.view.session)
+        {
+            // The user started interacting outside the pending selection review.
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { dispatch(&app, Event::Dismissed { session }); });
+        }
         let mut advance = None;
         {
             let mut active = state.session.lock().unwrap();

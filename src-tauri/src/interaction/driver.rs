@@ -43,6 +43,7 @@ pub trait Host: Send + Sync + 'static {
     fn snapshot(&self) -> Snapshot;
     /// A fresh hover observation. Returns whether it has suggestions to peek.
     fn observed(&self, observation: Observation) -> bool;
+    fn consume_escape(&self) -> bool { false }
     /// Where the peek is on screen, once it has been placed.
     fn peek_rect(&self) -> Option<Rect>;
     /// Raw input for in-session behaviors (guide click-through, stopping a
@@ -340,7 +341,9 @@ impl<H: Host> Driver<H> {
         if event.kind == InputKind::Escape {
             self.dwell.invalidate();
             self.peek = None;
-            self.host.dispatch(Event::Escape);
+            if !self.host.consume_escape() {
+                self.host.dispatch(Event::Escape);
+            }
             self.host.pointer(event);
             return;
         }

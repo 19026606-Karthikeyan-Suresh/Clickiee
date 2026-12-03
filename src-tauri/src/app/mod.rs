@@ -90,9 +90,13 @@ pub fn run() {
             updater::check_updates,
             booking::calendars,
             booking::calendar_review,
+            crate::services::tasks::task_review,
+            crate::services::tasks::move_task,
+            crate::services::tasks::task_drag,
             booking::add_selected,
             booking::finish_batch,
             booking::open_event,
+            booking::open_existing,
             booking::pending_batch
         ])
         .setup(|app| {

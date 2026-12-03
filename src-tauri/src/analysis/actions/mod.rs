@@ -32,7 +32,11 @@ pub(super) async fn answer(
         job.host.stream(partial)
     })
     .await?;
-    Ok(Outcome::Answer { text, replace })
+    Ok(Outcome::Answer {
+        text,
+        replace,
+        original: None,
+    })
 }
 
 /// A token budget that grows with the input, for rewrites and translations.

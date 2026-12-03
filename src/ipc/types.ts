@@ -12,6 +12,7 @@ export type Activation = { id: string; action: "Invoke" | "Toggle"; control: str
 export type Draft = {
   title: string; start: string; end: string; all_day: boolean;
   time_zone: string; location: string; notes: string;
+  assumptions?: { assumed_end: boolean; ambiguous_date: string; alternative_venues: string[] };
 };
 export type Step = { instruction: string; rect: Rect };
 export type Line = { text: string; rect: Rect };
@@ -19,21 +20,37 @@ export type Availability = "Free" | "Busy" | "Unknown";
 export type Badge = { rect: Rect; label: Availability };
 
 // Calendar review (src-tauri/src/services/calendar.rs, booking.rs).
-export type Calendar = { id: string; name: string; writable: boolean; primary: boolean };
+export type Calendar = { id: string; name: string; writable: boolean; primary: boolean; grants?: string[] | null };
 export type CalendarList = { calendars: Calendar[]; connection: number[] };
 /** A problem with one proposed event. Times are local wall times. */
+export type EditorField = "title" | "start" | "end" | "location";
 export type Issue =
-  | { kind: "conflict"; with: string; busy_only: boolean; start: string; end: string }
-  | { kind: "overlap"; with: number; start: string; end: string }
-  | { kind: "duplicate"; with: string }
+  | { kind: "conflict"; with: string; calendar: string; block: string; start: string; end: string; minutes: number }
+  | { kind: "overlap"; with: number; start: string; end: string; minutes: number }
+  | { kind: "duplicate"; with: string; calendar: string; block: string; day: string; link: string | null }
+  | { kind: "transition"; with: string; calendar: string; block: string; day: string; minutes: number; before: boolean; from: string; to: string }
+  | { kind: "workload"; start: string; end: string; count: number; weekly: boolean }
   | { kind: "past" }
-  | { kind: "invalid"; message: string };
-/** Something already on the calendars; times are local wall times ("YYYY-MM-DDTHH:MM", or dates when all-day). */
-export type Existing = { calendar_id: string; title: string; start: string; end: string; all_day: boolean; busy: boolean; event: boolean };
-export type Checked = { start: string; end: string; availability: Availability; issues: Issue[] };
-export type Review = { weeks: string[]; existing: Existing[]; drafts: Checked[]; complete: boolean; notice: string | null; now: string };
+  | { kind: "invalid" | "assumption"; field: EditorField; message: string };
+export type Existing = {
+  key: string; calendar_id: string; calendar_name: string; title: string; location: string; start: string; end: string;
+  all_day: boolean; busy: boolean; event: boolean;
+};
+export type Checked = { start: string; end: string; availability: Availability; availability_key: string; issues: Issue[] };
+export type Review = { weeks: string[]; existing: Existing[]; drafts: Checked[]; complete: boolean; unavailable: string[]; notice: string | null; now: string };
 export type Candidate = { event: Draft; selected: boolean };
-export type Chosen = { key: string; event: Draft; calendar_id: string; availability: Availability };
+export type Chosen = { key: string; event: Draft; calendar_id: string; availability: Availability; availability_key: string };
+export type Task = {
+  id: string; list_id: string; list_name: string; title: string; planned_date: string | null; version: string;
+  completed: boolean; assigned: boolean; writable: boolean;
+};
+export type TaskReview = {
+  connection: number[] | null; tasks: Task[]; unavailable: string[]; today: string;
+  workload: { draft: number; start: string; end: string; count: number; weekly: boolean }[];
+  days: Record<string, number>; weeks: Record<string, number>;
+};
+export type TaskChange = { operation_id: string; version: string; planned_date: string };
+export type TaskMove = { status: "applied" | "conflict" | "failed"; task: Task | null; message: string; retryable: boolean };
 export type SaveStatus = "pending" | "added" | "retry" | "failed" | "undone" | "undo_failed";
 export type SaveRow = { key: string; title: string; status: SaveStatus; message: string; link?: string };
 export type Results = { kind: "results"; id: string; rows: SaveRow[]; undo_ms: number };
@@ -42,7 +59,7 @@ export type Call = { server: string; tool: string; arguments: Record<string, unk
 
 export type Outcome =
   | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[] }
-  | { kind: "answer"; text: string; replace: boolean }
+  | { kind: "answer"; text: string; replace: boolean; original: string | null }
   | { kind: "guide"; steps: Step[] }
   | { kind: "agent"; id: string; plan: { steps: Call[] } }
   | { kind: "press"; preview: Activation };
@@ -50,7 +67,7 @@ export type Outcome =
 /** What the panel shows about the active session. */
 export type Capture = {
   session: number; mode: Mode; redactions: number; selection: boolean; ready: boolean;
-  message: string; time_zone: string;
+  message: string; time_zone: string; calendar_pending: boolean; automatic_calendar: boolean;
   suggestion: Suggestion | null;
   activation: Activation | null;
   offers: Offer[];
@@ -77,8 +94,8 @@ export type ModelStatus = "idle" | "loading" | "ready";
 export type GenStage = "idle" | "thinking" | "generating";
 export type Generation = { stage: GenStage; action: ActionId | null };
 
-/** How the floating button's radial menu is laid out (src-tauri/src/app/toggle.rs). */
-export type MenuLayout = { center: [number, number]; size: number; full: boolean; facing: number };
+/** How the floating launcher menu is laid out (src-tauri/src/app/toggle.rs). */
+export type MenuLayout = { above: boolean; launcher_top: number };
 export type QuickSetting = "peek_enabled" | "highlight_peek" | "snap_on_double_click";
 export type QuickSettings = Record<QuickSetting, boolean>;
 

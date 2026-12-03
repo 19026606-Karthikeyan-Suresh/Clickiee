@@ -27,6 +27,8 @@ pub struct View {
     pub redactions: usize,
     pub selection: bool,
     pub ready: bool,
+    pub calendar_pending: bool,
+    pub automatic_calendar: bool,
     pub message: String,
     pub time_zone: String,
     pub suggestion: Option<Suggestion>,
@@ -146,6 +148,8 @@ impl Session {
                 redactions: 0,
                 selection: false,
                 ready: false,
+                calendar_pending: false,
+                automatic_calendar: false,
                 message: String::new(),
                 time_zone: config.time_zone.clone(),
                 suggestion: None,
@@ -211,6 +215,9 @@ pub struct AppState {
     pub hover: Mutex<Option<(Peek, Observation)>>,
     /// The action picked in the peek (`None` opens the panel instead).
     pub chosen: Mutex<Option<ActionId>>,
+    pub calendar_probe: Mutex<Option<super::flows::CalendarProbe>>,
+    pub pending_highlight: Mutex<Option<Observation>>,
+    pub task_drag: Mutex<Option<u64>>,
     /// The capture mode a hotkey asked for, consumed by `Effect::Begin`.
     pub requested: Mutex<Option<Mode>>,
     /// The tray item that toggles cursor mode.
@@ -235,7 +242,8 @@ pub struct AppState {
 impl AppState {
     /// Fails unless `session` is still the active session.
     pub fn check(&self, session: u64) -> Result<(), String> {
-        self.with_session(session, |_| ())
+        self.with_session(session, |active| !active.cancellation.load(Ordering::Acquire))
+            .filter(|current| *current).map(|_| ())
             .ok_or_else(|| "This capture has expired.".into())
     }
 

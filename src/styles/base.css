@@ -79,3 +79,10 @@ kbd { font: inherit; font-size: .92em; padding: 0 5px; border: 1px solid #4d6055
 .badge[data-stale] { opacity: .5; }
 .caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: var(--accent); animation: blink 1s steps(2, start) infinite; }
 @keyframes blink { to { opacity: 0; } }
+
+.rewrite-text { display: grid; gap: 12px; }
+.rewrite-text section { min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.rewrite-text h2 { margin: 0 0 5px; font-size: 12px; }
+.rewrite-text p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rewrite-text .text-button { margin-top: 5px; padding-inline: 0; }
+.rewrite-text section:first-child p { max-height: 130px; overflow: auto; }

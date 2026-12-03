@@ -53,6 +53,7 @@ export function PanelView() {
   const [toolState, setToolState] = useState<"pending" | "running" | "finished">("pending");
   const activeSession = useRef(0);
   const automatic = useRef(0);
+  const manuallyChosen = useRef(0);
   const ticket = useRef(0);
 
   function receive(next: Capture) {
@@ -81,6 +82,10 @@ export function PanelView() {
       setToolState("pending");
       setPressed(false);
       setPressing(false);
+    } else if (next.automatic_calendar && next.outcome?.kind === "calendar" && manuallyChosen.current !== next.session) {
+      automatic.current = next.session;
+      setMode("calendar");
+      setResponse(next.outcome);
     }
     setCapture(next);
     setMessage(next.message);
@@ -100,6 +105,7 @@ export function PanelView() {
   });
 
   async function process(session: number, text: string, action: ActionId | null) {
+    manuallyChosen.current = session;
     const run = ++ticket.current;
     setLoading(true);
     setResponse(null);
@@ -122,17 +128,18 @@ export function PanelView() {
 
   // Selections, snipped areas and meeting text get a first answer right away.
   useEffect(() => {
-    if (!capture?.ready || capture.message || automatic.current === capture.session) return;
+    if (!capture?.ready || capture.message || capture.calendar_pending || !surface.shown
+        || automatic.current === capture.session || manuallyChosen.current === capture.session) return;
     const calendar = capture.suggestion === "review_event";
     if (calendar || capture.mode === "selection" || capture.mode === "snip") {
       automatic.current = capture.session;
-      void process(capture.session, "", calendar ? "calendar" : capture.offers[0]?.action ?? null);
+      void process(capture.session, "", calendar ? "calendar" : capture.offers.find(offer => capture.mode !== "selection" || offer.action !== "calendar")?.action ?? "explain");
     }
-  }, [capture]);
+  }, [capture, surface.shown]);
 
   useEffect(() => {
-    if (capture?.ready && !loading) input.current?.focus();
-  }, [capture?.session, capture?.ready, loading]);
+    if (surface.shown && capture?.ready && !capture.automatic_calendar) input.current?.focus();
+  }, [capture?.session, surface.shown]);
 
   function submit() {
     if (!capture?.ready || loading) return;
@@ -209,6 +216,8 @@ export function PanelView() {
   }
 
   function chooseMode(next: PanelMode) {
+    if (next === "calendar" && (response?.kind === "calendar" || capture?.calendar_pending && !request.trim())) return;
+    if (capture) manuallyChosen.current = capture.session;
     setMode(next);
     setMessage("");
     if (next === "calendar" && capture) {
@@ -228,6 +237,7 @@ export function PanelView() {
   const working = loading || pressing || toolState === "running";
   const pressPreview = response?.kind === "press" ? response.preview
     : !mode && !response && !loading && !pressed ? capture?.activation : null;
+  const probing = capture?.calendar_pending && manuallyChosen.current !== capture.session;
   const draggable = capture?.mode !== "cursor" || undefined;
   return <div ref={root} className="frame">
     <main className="surface panel" data-state={surface.state} style={surface.style}
@@ -246,6 +256,7 @@ export function PanelView() {
         onRequest={setRequest} onSubmit={submit} onMode={chooseMode} />
       <div className="content">
         {unsaved && !showUnsaved && <UnsavedNotice onOpen={() => setShowUnsaved(true)} />}
+        {probing && !loading && <p className="loading" role="status"><i /> Checking the selection on this computer…</p>}
         {loading && !partial && <p className="loading" role="status"><i /> Thinking on this computer&hellip;</p>}
         {loading && partial && <p className="answer panel-content streaming">{partial}<i className="caret" aria-hidden="true" /></p>}
         {message && <p className="message panel-content reveal" role="status">{message}</p>}
@@ -268,11 +279,12 @@ export function PanelView() {
             if (capture) void process(capture.session, preset.request, preset.action);
           }}>{preset.label}</button>)}
         </div>}
-        {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace}
+        {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace} original={response.original}
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
           onReplace={() => act(session => commands.useAnswer(session, true))} />}
         {response?.kind === "calendar" && capture && <CalendarReview key={revision} drafts={response.drafts} preferred={response.preferred_calendar}
-          lines={response.lines} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"} />}
+          lines={response.lines} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"}
+          autoFocus={surface.shown && capture.automatic_calendar && manuallyChosen.current !== capture.session} />}
         {response?.kind === "guide" && <GuideView steps={response.steps} step={step}
           onStep={delta => act(session => commands.guideStep(session, delta))} onExit={() => act(commands.dismiss)} />}
         {response?.kind === "agent" && <ToolPlanReview steps={response.plan.steps} progress={progress} state={toolState}

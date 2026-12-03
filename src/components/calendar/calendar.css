@@ -1,7 +1,7 @@
 /* The calendar review in the wide panel. State changes animate transform and
    opacity only; colors come from the tokens in styles/base.css. */
 
-.panel[data-wide] { width: 880px; max-height: 780px; }
+.panel[data-wide] { width: 960px; max-height: 780px; }
 
 .calendar-review { display: flex; flex-direction: column; min-height: 0; font-size: 13px; }
 .review-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px; }
@@ -13,7 +13,7 @@
 .review-notice { padding: 0 12px 6px; }
 .spinning { animation: spin .9s linear infinite; }
 
-.review-body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 10px; padding: 0 12px; min-height: 0; }
+.review-body { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 10px; padding: 0 12px; min-height: 0; }
 .review-main { min-width: 0; display: flex; flex-direction: column; }
 .review-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-height: 420px; overflow: auto; scrollbar-color: #42574a transparent; padding-bottom: 4px; }
 
@@ -35,6 +35,7 @@
 .week-head, .all-day-row { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--edge); }
 .day-head { padding: 6px 4px; font-size: 12px; font-weight: 650; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .day-head small { color: var(--muted); font-weight: 500; font-size: 11px; }
+.day-head[data-drop] { background: #284936; outline: 2px solid var(--accent); outline-offset: -2px; }
 .day-head[data-today] { color: var(--accent); }
 .all-day-row { background: #121c17; }
 .gutter-label { font-size: 10px; color: var(--muted); padding: 5px 4px; }
@@ -70,13 +71,13 @@
 }
 .block.proposal:hover { transform: translateY(-1px); }
 .block.proposal[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
-.block.proposal[data-problem] { border-color: var(--warn); background: var(--problem-bg); }
+.block.proposal[data-problem] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 65%, transparent); }
 .block.proposal[data-off] { opacity: .45; }
 .block.proposal[data-status="added"] { border-style: solid; background: #1f4a33; }
 .block.proposal[data-status="failed"], .block.proposal[data-status="retry"] { border-style: solid; border-color: var(--danger); }
 .block.proposal[data-status="undone"] { opacity: .45; }
 .block-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 9.5px !important; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent) !important; }
-.block.proposal[data-problem] .block-tag { color: var(--warn) !important; }
+
 .block.proposal { container-type: inline-size; }
 .block-tag em { font-style: normal; }
 /* Side-by-side blocks keep just the icon. */
@@ -105,7 +106,41 @@
 .month-day i { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }
 .month-day i[data-mark="problem"] { background: var(--warn); }
 
-.all-clear { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 12.5px; padding: 6px 2px; }
+.review-coverage {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); padding: 0 12px 8px; font-size: 12px;
+}
+.review-coverage:empty { display: none; }
+.review-coverage .text-button { display: inline; padding: 0; font-size: inherit; }
+.review-issues { margin-bottom: 10px; }
+.review-issues h3 { font-size: 13px; margin-bottom: 5px; }
+.review-issues .issue-list { max-height: 132px; overflow-y: auto; scrollbar-color: #42574a transparent; }
+.review-issues .issue-list [data-info] button { background: #1c2922; border-color: var(--edge-strong); }
+.issue-list .issue-actions { display: flex; gap: 6px; padding: 2px 0; flex-wrap: wrap; }
+.issue-list .issue-actions button { width: auto; border: 0; background: transparent; padding: 2px 4px; color: var(--text); }
+.day-tasks { display: block; margin-inline: auto; color: var(--muted); font-size: 10px; }
+.day-tasks[data-busy], .week-tasks[data-busy] { color: var(--warn); font-weight: 650; }
+.week-tasks { font-size: 11px; }
+.proposal-pick select, .task-filter select { max-width: 100%; background: #101814; color: var(--text); border: 1px solid var(--edge); border-radius: 6px; }
+.block.existing:focus, .chip-event.existing:focus { outline: 2px solid var(--accent); z-index: 4; }
+.task-pane { padding: 8px 10px; }
+.task-pane header { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 6px; }
+.task-pane h3, .task-pane h4 { font-size: 12px; }
+.task-month ul { list-style: none; margin: 0; padding: 0; }
+.task-month + .task-month { margin-top: 10px; }
+.task-month li { margin-top: 5px; padding: 5px 6px; border: 1px solid var(--edge); border-radius: 6px; }
+.task-month li[data-past] { background: #131d17; }
+.task-row { display: flex; gap: 5px; align-items: start; }
+.task-row strong, .task-row span:not(.task-grip) { display: block; overflow-wrap: anywhere; }
+.task-row .muted { font-size: 11px; }
+.task-grip { cursor: grab; padding-top: 2px; color: var(--accent); }
+.task-pane .text-button { font-size: 11px; margin: 2px 0; padding: 2px 0; }
+.task-date .field { margin: 4px 0; }
+.task-date button { margin-right: 5px; }
+.task-date input { color-scheme: dark; }
+.task-range, .task-status, .task-move-target { font-size: 11px; }
+.task-status:not(:empty), .task-move-target { margin-block: 5px; color: var(--accent); }
+.task-move-target { position: sticky; top: 0; background: var(--surface); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .issue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .issue-list button {
   display: flex; gap: 7px; width: 100%; padding: 7px 8px; text-align: left; font-size: 12px; line-height: 1.35;

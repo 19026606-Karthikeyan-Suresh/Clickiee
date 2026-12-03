@@ -82,11 +82,20 @@ def main():
                 token = app["credential"]
                 revoke = client.post(f"/v1/owner/apps/{app['id']}/rotate", headers=owner)
                 revoke.raise_for_status()
+                # A second app shares task lists: one it may reschedule, one read-only.
+                # The private list stays unshared.
+                tasks = client.post("/v1/owner/apps", headers=owner, json={
+                    "name": "Clickiee task contract test",
+                    "calendars": {"personal": ["free_busy", "read"]},
+                    "task_lists": {"work-tasks": ["read", "reschedule"], "personal-tasks": ["read"]},
+                })
+                tasks.raise_for_status()
                 env = {
                     **os.environ,
                     "CLICKIEE_TEST_SCHEDULEY_URL": url,
                     "CLICKIEE_TEST_SCHEDULEY_TOKEN": revoke.json()["credential"],
                     "CLICKIEE_TEST_REVOKED_TOKEN": token,
+                    "CLICKIEE_TEST_TASKS_TOKEN": tasks.json()["credential"],
                 }
                 return subprocess.call([
                     "cargo", "test", "--locked", "--manifest-path", "src-tauri/Cargo.toml",

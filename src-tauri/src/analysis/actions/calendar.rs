@@ -7,10 +7,24 @@ use crate::{
         pipeline::Job,
         registry::{Running, quote},
     },
-    services::{ai, signals},
+    platform::Context,
+    services::{ai, calendar::Draft, settings::Settings, signals},
 };
 
 pub struct Calendar;
+
+pub async fn read_selection(
+    settings: &Settings,
+    context: &Context,
+    progress: impl Fn(Vec<Draft>),
+) -> Result<(), String> {
+    ai::selected_drafts(settings, &context.text, progress).await
+}
+
+pub fn selection_outcome(settings: &Settings, context: &Context, drafts: Vec<Draft>) -> Outcome {
+    let (_, preferred_calendar) = ai::skill_context(settings, context, "");
+    Outcome::Calendar { drafts, preferred_calendar, lines: Vec::new() }
+}
 
 impl Action for Calendar {
     fn id(&self) -> ActionId {

@@ -100,7 +100,7 @@ fn default_size(label: &str) -> (f64, f64) {
     match label {
         PEEK => (300., 150.),
         CARD => (360., 220.),
-        TOGGLE => (toggle::SIZE, toggle::SIZE),
+        TOGGLE => (toggle::WIDTH, toggle::HEIGHT),
         STATUS => status::SIZE,
         _ => (420., 520.),
     }
@@ -154,7 +154,7 @@ pub fn window(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
         let visible_to_capture =
             cfg!(debug_assertions) && std::env::var_os("CLICKIEE_SHOW_IN_CAPTURE").is_some();
         let style = OverlayStyle {
-            no_activate: true,
+            no_activate: label != TOGGLE,
             exclude_from_capture: !visible_to_capture,
         };
         if let Err(error) = Native::style(hwnd, style) {

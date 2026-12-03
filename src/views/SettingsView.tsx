@@ -115,7 +115,7 @@ export function SettingsView() {
       </section>
       <section className="card settings-card">
         <h2><CalendarDays size={18} /> Scheduley</h2>
-        <p className="muted">Create a Clickiee app credential in Scheduley’s Connected Apps. Grant availability, event details, and write access per calendar.</p>
+        <p className="muted">Create a Clickiee app credential in Scheduley’s Connected Apps. Grant availability, event details, and write access per calendar. Share task lists with Read or Reschedule access to use Google Tasks in a review.</p>
         <label className="field">API URL<input type="url" value={config.scheduley_url} placeholder="https://your-scheduley-api.example" onChange={e => set("scheduley_url", e.target.value)} /></label>
         <label className="field">App credential<input type="password" autoComplete="off" value={token} placeholder={paired ? "Saved in Windows Credential Manager" : "sch_…"} onChange={e => setToken(e.target.value)} /></label>
         {paired && <button type="button" className="text-button" disabled={pending} onClick={() => void save(null, true)}><Link2 size={14} /> Disconnect</button>}

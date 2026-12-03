@@ -1,5 +1,6 @@
 //! "Make this clearer": rewrite a selection Clickiee can paste back.
 
+use crate::analysis::Outcome;
 use super::{answer, readable, scaled};
 use crate::analysis::{Action, ActionId, Offer, Payload, pipeline::Job, registry::Running};
 
@@ -21,13 +22,17 @@ impl Action for Rewrite {
 
     fn run<'a>(&'a self, job: Job<'a>) -> Running<'a> {
         Box::pin(async move {
-            answer(
+            let mut outcome = answer(
                 &job,
                 "Rewrite the selected text so it reads clearly and naturally. Keep its meaning, tone and language. Return only the rewritten text.",
                 job.replaceable,
                 scaled(&job.context.text),
             )
-            .await
+            .await?;
+            if let Outcome::Answer { original, .. } = &mut outcome {
+                *original = Some(job.context.text.clone());
+            }
+            Ok(outcome)
         })
     }
 }

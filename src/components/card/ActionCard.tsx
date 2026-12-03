@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { ActionId, Card, Offer, Outcome } from "../../ipc/types";
 import { OfferIcon } from "../offers/OfferIcon";
+import { RewriteText } from "../RewriteText";
 import { PaperPlane } from "../cursor/PaperPlane";
 import "./card.css";
 
@@ -38,7 +39,7 @@ export function decision(outcome: Outcome): { label: string; kind: "copy" | "rep
 
 function Summary({ outcome }: { outcome: Outcome }) {
   switch (outcome.kind) {
-    case "answer": return <p className="card-answer">{outcome.text}</p>;
+    case "answer": return outcome.original ? <RewriteText original={outcome.original} suggestion={outcome.text} /> : <p className="card-answer">{outcome.text}</p>;
     case "press": return <p className="card-summary">
       Clickiee will press <strong>{outcome.preview.control}</strong> in {outcome.preview.app}, after checking it's still the same control.
     </p>;
@@ -84,7 +85,7 @@ export function ActionCard({ card, stream, busy, message, onApprove, onCopy, onD
       {card.status === "ready" && primary && <button className="primary" autoFocus disabled={busy} onClick={onApprove}>
         <Check size={15} /> {busy ? "Working…" : primary.label}
       </button>}
-      {card.status === "ready" && primary?.kind === "replace" && <button className="secondary" disabled={busy} onClick={onCopy}>
+      {card.status === "ready" && outcome?.kind === "answer" && outcome.replace && <button className="secondary" disabled={busy} onClick={onCopy}>
         <Copy size={14} /> Copy
       </button>}
       {card.status === "failed" && offer && <button className="secondary" onClick={() => onChoose(offer.action)}>

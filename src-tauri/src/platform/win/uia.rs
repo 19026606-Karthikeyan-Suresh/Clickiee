@@ -62,6 +62,7 @@ pub struct Preview {
     pub state: Option<&'static str>,
 }
 
+#[derive(Clone)]
 pub struct Observation {
     pub source: Source,
     pub bounds: Rect,
@@ -73,6 +74,7 @@ pub struct Observation {
     pub phrase: String,
     /// Set only for an editable selection, which Clickiee may replace.
     pub fingerprint: Option<[u8; 32]>,
+    pub selection_digest: Option<[u8; 32]>,
     pub preview: Option<Preview>,
     pub same_target: bool,
     pub generation: u64,
@@ -799,7 +801,7 @@ fn inspect(
     let kind = if copy {
         Suggestion::Highlight
     } else if highlight.is_some() {
-        suggestion(&text, true, false, false, true)?
+        Suggestion::Highlight
     } else {
         suggestion(
             &format!("{label}\n{text}\n{line}"),
@@ -878,6 +880,7 @@ fn inspect(
         context,
         phrase,
         fingerprint: fingerprint.filter(|_| editable),
+        selection_digest: fingerprint,
         preview,
         same_target,
         generation,

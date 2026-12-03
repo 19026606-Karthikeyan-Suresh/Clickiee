@@ -85,7 +85,7 @@ pub fn set_quick_setting(
 
 #[tauri::command]
 pub async fn open_settings(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    allow(&window, &[PANEL, CARD])?;
+    allow(&window, &[PANEL, CARD, TOGGLE])?;
     settings_window(&app)
 }
 

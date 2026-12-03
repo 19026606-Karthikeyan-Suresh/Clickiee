@@ -157,6 +157,7 @@ mod tests {
         Outcome::Answer {
             text: text.into(),
             replace: false,
+            original: None,
         }
     }
 

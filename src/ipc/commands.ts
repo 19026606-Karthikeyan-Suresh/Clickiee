@@ -3,7 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
+  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, TaskChange, TaskMove, TaskReview, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
   Placement, QuickSetting, QuickSettings, Results, Review, Snapshot,
 } from "./types";
 
@@ -39,7 +39,14 @@ export const commands = {
 
   // Calendar review (panel)
   calendars: () => invoke<CalendarList>("calendars"),
-  calendarReview: (drafts: Candidate[]) => invoke<Review>("calendar_review", { drafts }),
+  calendarReview: (session: number, drafts: Candidate[], viewWeek: string | null, refresh: boolean) =>
+    invoke<Review>("calendar_review", { session, drafts, viewWeek, refresh }),
+  taskReview: (session: number, drafts: Candidate[], extraYears: number[], refresh: boolean) =>
+    invoke<TaskReview>("task_review", { session, drafts, extraYears, refresh }),
+  moveTask: (session: number, list: string, task: string, change: TaskChange, approvedConnection: number[]) =>
+    invoke<TaskMove>("move_task", { session, list, task, change, approvedConnection }),
+  taskDrag: (session: number, active: boolean) => invoke<void>("task_drag", { session, active }),
+  openExisting: (session: number, link: string) => invoke<void>("open_existing", { session, link }),
   addSelected: (session: number, chosen: Chosen[], approvedConnection: number[]) =>
     invoke<Booking>("add_selected", { session, chosen, approvedConnection }),
   finishBatch: (id: string, undo: boolean) => invoke<Booking>("finish_batch", { id, undo }),

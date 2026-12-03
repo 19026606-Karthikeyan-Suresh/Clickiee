@@ -23,6 +23,8 @@ pub struct Chosen {
     calendar_id: String,
     event: Draft,
     availability: String,
+    #[serde(default)]
+    availability_key: String,
 }
 
 #[derive(Serialize)]
@@ -90,7 +92,7 @@ pub enum Outcome {
     },
 }
 
-fn connection(app: &AppHandle) -> Result<(Client, [u8; 32]), String> {
+pub(super) fn connection(app: &AppHandle) -> Result<(Client, [u8; 32]), String> {
     let config = settings::load(app)?;
     let url = calendar::endpoint(&config.scheduley_url)?;
     let token = settings::credential(url.as_str())?;
@@ -153,7 +155,9 @@ async fn schedule(
     if cache.len() >= 8 {
         cache.remove(0);
     }
-    cache.push((key, Instant::now(), fetched.clone()));
+    if fetched.complete {
+        cache.push((key, Instant::now(), fetched.clone()));
+    }
     Ok(fetched)
 }
 
@@ -164,7 +168,10 @@ async fn schedule(
 pub async fn calendar_review(
     app: AppHandle,
     window: WebviewWindow,
+    session: u64,
     drafts: Vec<Candidate>,
+    view_week: Option<NaiveDate>,
+    refresh: bool,
 ) -> Result<calendar::Review, String> {
     app::allow(&window, &["panel"])?;
     if drafts.len() > MAX_EVENTS {
@@ -174,9 +181,17 @@ pub async fn calendar_review(
         .time_zone
         .parse()
         .map_err(|_| "The configured time zone is invalid.")?;
+    app.state::<AppState>().check(session)?;
+    if refresh { forget_schedules(); }
     let now = Utc::now();
     let spans = calendar::spans_of(&drafts);
-    let weeks = calendar::weeks(&spans, zone, now);
+    let weeks = calendar::weeks(&drafts, &spans, zone, now);
+    let mut visible = weeks.clone();
+    if let Some(week) = view_week {
+        visible.push(calendar::monday(week));
+        visible.sort_unstable();
+        visible.dedup();
+    }
     let mut notice = None;
     let mut found = Schedule {
         complete: true,
@@ -184,13 +199,12 @@ pub async fn calendar_review(
     };
     match connection(&app) {
         Ok((client, identity)) => {
-            for (first, last) in calendar::ranges(&weeks) {
+            for (first, last) in calendar::ranges(&visible) {
                 match schedule(&client, identity, zone, first, last).await {
                     Ok(part) => found.extend(part),
                     Err(error) => {
                         notice = Some(error);
                         found.complete = false;
-                        break;
                     }
                 }
             }
@@ -202,6 +216,7 @@ pub async fn calendar_review(
     }
     let mut review = calendar::review(&drafts, &spans, &weeks, &found, zone, now);
     review.notice = notice;
+    app.state::<AppState>().check(session)?;
     Ok(review)
 }
 
@@ -242,7 +257,7 @@ pub async fn add_selected(
         let event = selected.event.normalized()?;
         let title = event.title.clone();
         let current = client.preview(&event).await?;
-        if current.needs_review(&selected.availability) {
+        if current.needs_review(&selected.availability, &selected.availability_key) {
             changed.push(selected.key.clone());
         }
         entries.push(Entry {
@@ -295,7 +310,7 @@ pub fn pending_batch(app: AppHandle, window: WebviewWindow) -> Result<Option<Out
         .map(|batch| result(&batch.rows, batch.id, batch.undo_until)))
 }
 
-fn safe_link(link: &str) -> bool {
+pub(super) fn safe_link(link: &str) -> bool {
     reqwest::Url::parse(link).is_ok_and(|url| {
         url.scheme() == "https"
             && url.username().is_empty()
@@ -398,6 +413,15 @@ pub async fn finish_batch(
     let output = result(&batch.rows, batch.id, batch.undo_until);
     state.bookings.remember(batch);
     Ok(output)
+}
+
+#[tauri::command]
+pub fn open_existing(app: AppHandle, window: WebviewWindow, session: u64, link: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app::allow(&window, &["panel"])?;
+    app.state::<AppState>().check(session)?;
+    if !safe_link(&link) { return Err("This calendar link is unavailable.".into()); }
+    app.opener().open_url(link, None::<&str>).map_err(|_| "Could not open the event.".into())
 }
 
 #[tauri::command]

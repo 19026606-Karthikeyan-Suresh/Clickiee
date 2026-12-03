@@ -30,7 +30,7 @@ pub enum Outcome {
         lines: Vec<OcrLine>,
     },
     /// Text to copy, or to paste over the original selection when `replace`.
-    Answer { text: String, replace: bool },
+    Answer { text: String, replace: bool, original: Option<String> },
     /// Click-by-click steps highlighted on screen.
     Guide { steps: Vec<ai::Step> },
     /// Tool calls that run only after approval.

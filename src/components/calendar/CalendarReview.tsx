@@ -3,16 +3,17 @@
 // Rust checks every proposal (calendar_review) and re-checks again right
 // before writing (add_selected).
 
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { commands } from "../../ipc/commands";
 import {
-  errorText, type Availability, type Badge, type Booking, type Calendar, type Draft, type Line, type Results, type Review,
+  errorText, type Availability, type Badge, type Booking, type Calendar, type Draft, type EditorField, type Line, type Results, type Review,
 } from "../../ipc/types";
-import { dayOf, mondayOf, rangeLabel, weekDays } from "./dates";
+import { addDays, dayOf, mondayOf, rangeLabel, weekDays } from "./dates";
 import { EventEditor } from "./EventEditor";
 import { IssueList, type Problem } from "./IssueList";
 import { MonthStrip } from "./MonthStrip";
+import { TaskPane, useTasks, type TaskRange } from "./TaskPane";
 import { WeekGrid, type Proposal } from "./WeekGrid";
 import "./calendar.css";
 
@@ -22,9 +23,16 @@ const MAX_EVENTS = 24;
 type Row = { key: string; event: Draft; selected: boolean; original: string };
 type Checked = { signature: string; keys: string[]; review: Review };
 
-const fields = (event: Draft) => JSON.stringify([event.title, event.start, event.end, event.all_day, event.location, event.notes]);
-const signature = (rows: Row[]) => JSON.stringify(rows.map(row => [row.key, row.selected, row.event.title, row.event.start,
-  row.event.end, row.event.all_day, row.event.time_zone]));
+const fields = (event: Draft) => JSON.stringify(event);
+const signature = (rows: Row[]) => JSON.stringify(rows.map(row => [row.key, row.selected, fields(row.event)]));
+const makeRow = (event: Draft): Row => ({ key: crypto.randomUUID(), event, selected: true, original: fields(event) });
+const dated = (value: string) => /^\d{4}-\d{2}-\d{2}/.test(value) && !Number.isNaN(Date.parse(dayOf(value)));
+
+function todayIn(zone: string) {
+  const parts = new Intl.DateTimeFormat("en", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(new Date());
+  return ["year", "month", "day"].map(type => parts.find(part => part.type === type)?.value).join("-");
+}
 
 function badgeFor(draft: Draft, label: Availability, lines: Line[]): Badge | null {
   const time = draft.start.match(/T(\d{2}):(\d{2})/);
@@ -42,10 +50,10 @@ function badgeFor(draft: Draft, label: Availability, lines: Line[]): Badge | nul
   return matching.length === 1 ? { rect: matching[0].rect, label } : null;
 }
 
-export function CalendarReview({ drafts, zone, preferred, lines, session, snip }: {
-  drafts: Draft[]; zone: string; preferred: string; lines: Line[]; session: number; snip: boolean;
+export function CalendarReview({ drafts, zone, preferred, lines, session, snip, autoFocus }: {
+  drafts: Draft[]; zone: string; preferred: string; lines: Line[]; session: number; snip: boolean; autoFocus: boolean;
 }) {
-  const [rows, setRows] = useState<Row[]>(() => drafts.map(event => ({ key: crypto.randomUUID(), event, selected: true, original: fields(event) })));
+  const [rows, setRows] = useState<Row[]>(() => drafts.map(makeRow));
   const [checked, setChecked] = useState<Checked | null>(null);
   const [checking, setChecking] = useState(true);
   const [reviewError, setReviewError] = useState("");
@@ -53,77 +61,87 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
   const [calendarId, setCalendarId] = useState("");
   const [connection, setConnection] = useState<number[] | null>(null);
   const [calendarError, setCalendarError] = useState("");
-  const [week, setWeek] = useState("");
+  const [weekOverride, setWeek] = useState("");
   const [focus, setFocus] = useState("");
+  const [fieldFocus, setFieldFocus] = useState<{ field: EditorField; sequence: number }>();
+  const [blockFocus, setBlockFocus] = useState<{ key: string; sequence: number } | null>(null);
+  const [taskRange, setTaskRange] = useState<TaskRange | null>(null);
+  const sequence = useRef(0);
+  const taskSection = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const initialFocus = useRef(false);
+  const streamed = useRef(drafts.length);
+  const forced = useRef(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<Results | null>(null);
   const [undo, setUndo] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [reviewRequired, setReviewRequired] = useState(false);
-  const normalized = useRef(false);
 
   const current = signature(rows);
   const review = checked?.review ?? null;
-  const fresh = checked?.signature === current;
+  const initialDay = rows.map(row => row.event.start).find(dated);
+  const week = weekOverride || mondayOf(initialDay ? dayOf(initialDay) : dayOf(review?.now ?? todayIn(zone)));
+  const days = weekDays(week);
+  const calendarKey = JSON.stringify([current, week, refresh]);
+  const fresh = checked?.signature === calendarKey;
+  const candidates = rows.map(row => ({ event: row.event, selected: row.selected }));
+  const taskSignature = JSON.stringify(rows.map(row => [row.key, row.selected, row.event.start, row.event.end,
+    row.event.all_day, row.event.time_zone]));
+  const tasks = useTasks(session, candidates, taskSignature, days);
   const indexOf = (key: string) => checked?.keys.indexOf(key) ?? -1;
   const checkOf = (key: string) => { const index = indexOf(key); return index >= 0 ? review?.drafts[index] : undefined; };
   const selected = rows.filter(row => row.selected);
   const locked = busy || !!results;
   const titleOf = (index: number) => rows.find(row => row.key === checked?.keys[index])?.event.title || "New event";
 
+  useEffect(() => {
+    if (autoFocus && !initialFocus.current) {
+      initialFocus.current = true;
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [autoFocus]);
+
+  useEffect(() => {
+    const added = drafts.slice(streamed.current);
+    if (!added.length) return;
+    streamed.current = drafts.length;
+    setRows(previous => [...previous, ...added.map(makeRow)].slice(0, MAX_EVENTS));
+  }, [drafts]);
+
   // Calendars to add to (writable ones, preferring the skill's, then primary).
   useEffect(() => {
     let live = true;
     commands.calendars().then(({ calendars: list, connection: identity }) => {
       if (!live) return;
-      const writable = list.filter(calendar => calendar.writable);
+      const writable = list.filter(calendar => calendar.writable && calendar.grants?.includes("write"));
       setCalendars(writable);
       setConnection(identity);
       setCalendarId(previous => writable.some(c => c.id === previous) ? previous :
         writable.find(c => c.id === preferred)?.id ?? writable.find(c => c.primary)?.id ?? writable[0]?.id ?? "");
-      setCalendarError(writable.length ? "" : "None of your shared calendars allow new events.");
+      setCalendarError(writable.length ? "" : list.some(calendar => calendar.grants == null)
+        ? "Update Scheduley to verify which calendars can accept new events."
+        : "None of your shared calendars allow new events.");
     }).catch(error => { if (live) { setConnection(null); setCalendarError(errorText(error)); } });
     return () => { live = false; };
   }, [preferred, refresh]);
 
-  // Check the proposals shortly after edits stop. The previous result stays
-  // on screen meanwhile; Rust reuses the fetched calendar range for a minute.
   useEffect(() => {
     let live = true;
     setChecking(true);
-    const snapshot = rows;
+    setReviewError("");
+    const requery = forced.current !== refresh;
+    forced.current = refresh;
     const timer = window.setTimeout(() => {
-      commands.calendarReview(snapshot.map(row => ({ event: row.event, selected: row.selected })))
+      commands.calendarReview(session, candidates, week, requery)
         .then(review => {
-          if (!live) return;
-          setReviewError("");
-          setChecked({ signature: signature(snapshot), keys: snapshot.map(row => row.key), review });
-          // Show the model's times in the calendar's own zone, once.
-          if (!normalized.current) {
-            normalized.current = true;
-            setRows(current => current.map((row, i) => {
-              const check = review.drafts[i];
-              if (!check?.start || row.key !== snapshot[i]?.key) return row;
-              const event = { ...row.event, start: check.start, end: check.end };
-              return { ...row, event, original: fields(event) };
-            }));
-          }
+          if (live) setChecked({ signature: calendarKey, keys: rows.map(row => row.key), review });
         })
         .catch(error => { if (live) setReviewError(errorText(error)); })
         .finally(() => { if (live) setChecking(false); });
-    }, checked ? 300 : 0);
+    }, requery || !checked ? 0 : 250);
     return () => { live = false; window.clearTimeout(timer); };
-  }, [current, refresh]);
-
-  // Start on the first week with a proposal; keep the week valid as it changes.
-  useEffect(() => {
-    if (!review) return;
-    if (!review.weeks.includes(week)) {
-      const first = review.drafts.find(check => check.start)?.start;
-      setWeek(first && review.weeks.includes(mondayOf(dayOf(first))) ? mondayOf(dayOf(first)) : review.weeks[0]);
-    }
-  }, [review]);
+  }, [session, calendarKey]);
 
   // Badges beside times in the snipped area.
   useEffect(() => {
@@ -145,15 +163,52 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
   }, [results]);
 
   function edit(key: string, changes: Partial<Draft>) {
-    setRows(current => current.map(row => row.key === key ? { ...row, event: { ...row.event, ...changes } } : row));
+    setRows(current => current.map(row => {
+      if (row.key !== key) return row;
+      const event = { ...row.event, ...changes };
+      if (event.assumptions) {
+        event.assumptions = { ...event.assumptions };
+        if (changes.start !== undefined) event.assumptions.ambiguous_date = "";
+        if (changes.end !== undefined) event.assumptions.assumed_end = false;
+        if (changes.location !== undefined) event.assumptions.alternative_venues = [];
+      }
+      return { ...row, event };
+    }));
   }
 
-  function open(key: string) {
+  function select(key: string, selected: boolean) {
+    setRows(current => current.map(row => row.key === key ? { ...row, selected } : row));
+  }
+
+  function open(key: string, field: EditorField = "title") {
+    setBlockFocus(null);
     setFocus(key);
+    setFieldFocus(field ? { field, sequence: ++sequence.current } : undefined);
     const start = checkOf(key)?.start || rows.find(row => row.key === key)?.event.start;
-    if (start && /^\d{4}-\d{2}-\d{2}/.test(start)) {
-      const monday = mondayOf(dayOf(start));
-      if (review?.weeks.includes(monday)) setWeek(monday);
+    if (start && dated(start)) setWeek(mondayOf(dayOf(start)));
+  }
+
+  function openTasks(start: string, end = start) {
+    setTaskRange({ start, end, sequence: ++sequence.current });
+  }
+
+  function openIssue({ key, issue }: Problem) {
+    switch (issue.kind) {
+      case "workload":
+        setWeek(mondayOf(issue.start));
+        openTasks(issue.start, issue.end);
+        break;
+      case "overlap": {
+        const other = checked?.keys[issue.with];
+        if (other) open(other);
+        break;
+      }
+      case "conflict": case "duplicate": case "transition":
+        setWeek(mondayOf(issue.kind === "conflict" ? dayOf(issue.start) : issue.day));
+        setBlockFocus({ key: issue.block, sequence: ++sequence.current });
+        break;
+      case "assumption": case "invalid": open(key, issue.field); break;
+      case "past": open(key, "start"); break;
     }
   }
 
@@ -163,6 +218,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
     const key = crypto.randomUUID();
     setRows(current => [...current, { key, event, selected: true, original: "" }]);
     setFocus(key);
+    setFieldFocus({ field: "title", sequence: ++sequence.current });
   }
 
   async function save(run: () => Promise<Booking>) {
@@ -171,13 +227,11 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
     try {
       const outcome = await run();
       if (outcome.kind === "review") {
-        setReviewRequired(true);
         setRefresh(value => value + 1);
         if (outcome.changed[0]) open(outcome.changed[0]);
         setNotice("Your calendar changed since you looked. Check the updated week before adding.");
       } else {
         setResults(outcome);
-        setReviewRequired(false);
       }
     } catch (error) { setNotice(errorText(error)); }
     finally { setBusy(false); }
@@ -186,6 +240,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
   function add() {
     void save(() => commands.addSelected(session, selected.map(row => ({
       key: row.key, event: row.event, calendar_id: calendarId, availability: checkOf(row.key)?.availability ?? "Unknown",
+      availability_key: checkOf(row.key)?.availability_key ?? "",
     })), connection ?? []));
   }
 
@@ -196,17 +251,27 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
   };
   const proposals: Proposal[] = rows.map((row, index) => {
     const check = checkOf(row.key);
-    const issues = check?.issues ?? [];
+    const issues = fresh ? check?.issues ?? [] : [];
+    const event = row.event;
+    const hasRange = dated(event.start) && dated(event.end) && event.start < event.end;
+    const start = fresh ? check?.start ?? "" : hasRange ? event.start : "";
+    const end = fresh ? check?.end ?? "" : hasRange ? event.end : "";
     return {
       key: row.key, index, title: row.event.title, allDay: row.event.all_day,
-      start: check?.start ?? "", end: check?.end ?? "", selected: row.selected,
+      start, end, selected: row.selected,
       edited: !!row.original && fields(row.event) !== row.original,
       problems: issues.length, status: statusOf(row.key),
       clashes: issues.flatMap(issue => issue.kind === "conflict" || issue.kind === "overlap" ? [{ start: issue.start, end: issue.end }] : []),
     };
   });
-  const problems: Problem[] = rows.filter(row => row.selected).flatMap(row =>
-    (checkOf(row.key)?.issues ?? []).map(issue => ({ key: row.key, title: row.event.title, issue })));
+  const problems: Problem[] = fresh ? rows.filter(row => row.selected).flatMap(row =>
+    (checkOf(row.key)?.issues ?? []).map(issue => ({ key: row.key, title: row.event.title, issue }))) : [];
+  if (tasks.fresh) {
+    for (const { draft, ...workload } of tasks.data?.workload ?? []) {
+      const row = rows[draft];
+      if (row?.selected) problems.push({ key: row.key, title: row.event.title, issue: { kind: "workload", ...workload } });
+    }
+  }
   const marks = useMemo(() => {
     const map = new Map<string, "ok" | "problem">();
     for (const item of proposals) {
@@ -217,63 +282,89 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
     }
     return map;
   }, [checked, rows]);
-  const days = week ? weekDays(week) : [];
-  const weekIndex = review?.weeks.indexOf(week) ?? -1;
-  const starts = proposals.filter(item => item.start).map(item => dayOf(item.start)).sort();
-  const focused = rows.find(row => row.key === focus);
+  const starts = rows.map(row => row.event.start).filter(dated).map(dayOf).sort();
+  const focused = rows.find(row => row.key === focus) ?? rows[0];
   const invalidSelected = selected.some(row => checkOf(row.key)?.issues.some(issue => issue.kind === "invalid"));
   const canAdd = !locked && fresh && !!connection && !!calendarId && selected.length > 0 && !invalidSelected;
-  const addLabel = selected.length === 1 ? "Add 1 event" : `Add ${selected.length} events`;
+  const addLabel = selected.length === 1 ? "Add 1 event" : "Add " + selected.length + " events";
+  const taskUnavailable = !!tasks.error || !!tasks.data?.unavailable.length;
+  const calendarUnavailable = !!reviewError || (fresh && !review?.complete);
+  const allClear = fresh && tasks.fresh && review?.complete && !taskUnavailable && selected.length > 0
+    && !problems.some(problem => problem.issue.kind !== "workload" || problem.issue.weekly || problem.issue.count >= 3);
+  const availabilityNotice = review?.notice || reviewError ||
+    (review?.unavailable.length ? "Calendar checks unavailable for " + review.unavailable.join(", ") + "." : "Calendar checks unavailable.");
+  const weekCount = tasks.data?.weeks[week] ?? 0;
 
   return <section className="calendar-review reveal" aria-label="Review calendar events">
     <header className="review-head">
       <CalendarDays size={17} />
       <div className="review-title">
-        <h2>{rows.length === 1 ? "1 new event" : `${rows.length} new events`}</h2>
+        <h2 ref={heading} tabIndex={-1}>{rows.length === 1 ? "Review 1 new event" : "Review " + rows.length + " new events"}</h2>
         <p className="muted">
           {starts.length ? rangeLabel(starts[0], starts[starts.length - 1]) : "No dates yet"}
-          {" · "}
-          {checking && !review ? "Checking your calendar…" : problems.length === 0 ? "No problems found" : problems.length === 1 ? "1 thing to check" : `${problems.length} things to check`}
+          {allClear ? " · No conflicts found" : ""}
         </p>
       </div>
       <label className="calendar-pick">Add to
         <select value={calendarId} disabled={locked || !calendars.length} onChange={change => setCalendarId(change.target.value)}>
-          {!calendars.length && <option value="">No calendar</option>}
+          {!calendars.length && <option value="">No writable calendar</option>}
           {calendars.map(calendar => <option value={calendar.id} key={calendar.id}>{calendar.name}</option>)}
         </select>
       </label>
-      <button type="button" className="icon-button" title="Check your calendar again" aria-label="Check your calendar again"
-        onClick={() => setRefresh(value => value + 1)} disabled={busy}><RefreshCw size={15} className={checking ? "spinning" : undefined} /></button>
     </header>
-    {(calendarError || review?.notice || reviewError) && <p className="message review-notice" role="status">{review?.notice || calendarError || reviewError}</p>}
-    {review && !review.complete && !review.notice && <p className="muted review-notice">Some calendars only share part of your schedule, so a clash there may not show.</p>}
+    <div className="review-coverage" role="status" aria-live="polite" aria-atomic="true">
+      {checking && <span>Checking calendars…</span>}
+      {tasks.loading && <span>Checking Google Tasks…</span>}
+      {!checking && calendarUnavailable && <span>
+        {availabilityNotice} <button className="text-button" onClick={() => setRefresh(value => value + 1)}>Retry calendar check</button>
+      </span>}
+      {!tasks.loading && taskUnavailable && <span>
+        {fresh && review?.complete ? "Calendar checked. " : ""}Tasks unavailable.
+        {" "}{tasks.error || tasks.data?.unavailable.join(" ")}
+        {" "}<button className="text-button" onClick={tasks.retryRead}>Retry tasks</button>
+      </span>}
+      {!checking && !calendarUnavailable && calendarError && <span>{calendarError}</span>}
+      {!checking && !tasks.loading && problems.length > 0 &&
+        <span className="sr-only">{problems.length} findings for the selected proposals.</span>}
+    </div>
     <div className="review-body">
       <div className="review-main">
+        <IssueList problems={problems} titleOf={titleOf} onOpen={openIssue} locked={locked}
+          onLeaveOut={key => select(key, false)} onExisting={link => void commands.openExisting(session, link).catch(error => setNotice(errorText(error)))} />
         <div className="week-nav">
-          <button className="icon-button" aria-label="Previous week" disabled={weekIndex <= 0} onClick={() => setWeek(review!.weeks[weekIndex - 1])}><ChevronLeft size={16} /></button>
-          <strong>{week ? rangeLabel(days[0], days[6]) : ""}</strong>
-          <button className="icon-button" aria-label="Next week" disabled={!review || weekIndex >= review.weeks.length - 1} onClick={() => setWeek(review!.weeks[weekIndex + 1])}><ChevronRight size={16} /></button>
-          {review && review.weeks.length > 1 && <span className="muted">Week {weekIndex + 1} of {review.weeks.length}</span>}
+          <button className="icon-button" aria-label="Previous week" onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={16} /></button>
+          <strong>{rangeLabel(days[0], days[6])}</strong>
+          <button className="icon-button" aria-label="Next week" onClick={() => setWeek(addDays(week, 7))}><ChevronRight size={16} /></button>
+          {weekCount > 0 && <button className="week-tasks text-button" data-busy={weekCount >= 10 || undefined}
+            onClick={() => openTasks(days[0], days[6])}>{weekCount} open {weekCount === 1 ? "task" : "tasks"} this week</button>}
           <span className="legend" aria-hidden="true">
             <span><i className="swatch new" />New</span>
-            <span><i className="swatch existing" />Your calendar</span>
+            <span><i className="swatch existing" />Calendar</span>
             <span><i className="swatch problem" />Clash</span>
           </span>
         </div>
-        {week && <div className="week-frame" key={week} data-stale={(!fresh && !!checked) || undefined}>
-          <WeekGrid days={days} existing={review?.existing ?? []} proposals={proposals} now={review?.now ?? ""} focus={focus} onFocus={open} />
-        </div>}
+        <div className="week-frame" data-stale={!fresh && !!review || undefined}>
+          <WeekGrid days={days} existing={review?.existing ?? []} proposals={proposals} now={review?.now ?? todayIn(zone)}
+            focus={focused?.key ?? ""} onFocus={open} blockFocus={blockFocus}
+            counts={tasks.data?.days ?? {}} dragging={!!tasks.dragging} target={tasks.target}
+            onTarget={tasks.setTarget} onDrop={tasks.drop} onTasks={openTasks} />
+        </div>
       </div>
       <aside className="review-side">
-        {review && week && <MonthStrip weeks={review.weeks} week={week} marks={marks} today={dayOf(review.now)} onWeek={setWeek} />}
-        <IssueList problems={problems} checking={checking} titleOf={titleOf} onOpen={open} />
-        {focused ? <EventEditor key={focused.key} event={focused.event} selected={focused.selected} locked={locked}
-          issues={checkOf(focused.key)?.issues ?? []} titleOf={titleOf}
+        <MonthStrip week={week} marks={marks} today={dayOf(review?.now ?? todayIn(zone))} onWeek={setWeek} />
+        {initialDay && <TaskPane tasks={tasks} focus={taskRange} section={taskSection} />}
+        {rows.length > 1 && <label className="field proposal-pick">Proposal
+          <select value={focused?.key ?? ""} onChange={event => open(event.target.value)}>
+            {rows.map(row => <option value={row.key} key={row.key}>{row.event.title || "Untitled event"}</option>)}
+          </select>
+        </label>}
+        {focused && <EventEditor key={focused.key} event={focused.event} selected={focused.selected} locked={locked}
+          issues={fresh ? checkOf(focused.key)?.issues.filter(issue => issue.kind === "invalid" || issue.kind === "assumption" || issue.kind === "past") ?? [] : []}
+          titleOf={titleOf} focus={fieldFocus}
           result={results?.rows.find(row => row.key === focused.key)}
           onOpen={results ? () => void commands.openEvent(results.id, focused.key).catch(error => setNotice(errorText(error))) : undefined}
-          onEdit={changes => edit(focused.key, changes)}
-          onSelect={on => setRows(current => current.map(row => row.key === focused.key ? { ...row, selected: on } : row))} />
-          : <p className="muted editor-hint">Click an event on the calendar to check or change it.</p>}
+          onEdit={changes => edit(focused.key, changes)} onSelect={on => select(focused.key, on)} />}
+        {!initialDay && <TaskPane tasks={tasks} focus={taskRange} section={taskSection} />}
       </aside>
     </div>
     {notice && <p className="message review-notice reveal" role="status">{notice}</p>}
@@ -286,7 +377,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip }
       {!results && rows.length < MAX_EVENTS && <button className="text-button" disabled={busy} onClick={addAnother}><Plus size={14} /> Add another</button>}
       <span className="muted zone">Times in {zone}</span>
       {!results && <button className="primary" disabled={!canAdd} onClick={add}>
-        {busy ? "Checking and saving…" : reviewRequired ? "Looks right, add them" : addLabel}</button>}
+        {busy ? "Checking and saving…" : addLabel}</button>}
       {undo && results && <button className="secondary" disabled={busy} onClick={() => void save(() => commands.finishBatch(results.id, true))}>Undo</button>}
       {results?.rows.some(row => row.status === "retry") && <button className="secondary" disabled={busy}
         onClick={() => void save(() => commands.finishBatch(results.id, false))}>{busy ? "Trying again…" : "Try saving again"}</button>}

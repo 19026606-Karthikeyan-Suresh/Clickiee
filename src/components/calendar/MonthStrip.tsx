@@ -4,16 +4,16 @@
 
 import { addDays, daysBetween, mondayOf, monthLabel, toDate } from "./dates";
 
-export function MonthStrip({ weeks, week, marks, today, onWeek }: {
-  weeks: string[]; week: string; today: string;
+export function MonthStrip({ week, marks, today, onWeek }: {
+  week: string; today: string;
   /** Day → "ok" | "problem" for days with proposed events. */
   marks: Map<string, "ok" | "problem">;
   onWeek: (monday: string) => void;
 }) {
-  const shown = marks.size ? [...marks.keys()] : [week];
-  const months = [...new Set(shown.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).map(day => day.slice(0, 7) + "-01"))].sort();
+  const shown = [week, ...marks.keys()];
+  const months = [...new Set(shown.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).map(day => day.slice(0, 7) + "-01"))];
   return <div className="month-strip">
-    {months.slice(0, 3).map(first => {
+    {months.map(first => {
       const start = mondayOf(first);
       const lastDay = addDays(first, 32).slice(0, 8) + "01";
       const count = Math.ceil(daysBetween(start, lastDay) / 7);
@@ -26,8 +26,7 @@ export function MonthStrip({ weeks, week, marks, today, onWeek }: {
             const monday = mondayOf(day);
             const inMonth = day.slice(0, 7) === first.slice(0, 7);
             const mark = marks.get(day);
-            const reachable = weeks.includes(monday);
-            return <button key={day} className="month-day" disabled={!reachable} onClick={() => onWeek(monday)}
+            return <button key={day} className="month-day" onClick={() => onWeek(monday)}
               data-out={!inMonth || undefined} data-week={monday === week || undefined} data-today={day === today || undefined}
               aria-label={toDate(day).toDateString() + (mark ? mark === "problem" ? ", new event needs a look" : ", new event" : "")}>
               {Number(day.slice(8))}

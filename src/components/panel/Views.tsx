@@ -2,14 +2,15 @@
 // will happen and offers one clear decision.
 
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink, Square } from "lucide-react";
+import { RewriteText } from "../RewriteText";
 import { commands } from "../../ipc/commands";
 import { errorText, type Activation, type Call, type Progress, type Results, type Step } from "../../ipc/types";
 
-export function AnswerView({ text, replace, onCopy, onReplace }: {
-  text: string; replace: boolean; onCopy: () => void; onReplace: () => void;
+export function AnswerView({ text, replace, original, onCopy, onReplace }: {
+  text: string; replace: boolean; original: string | null; onCopy: () => void; onReplace: () => void;
 }) {
   return <section className="panel-content reveal">
-    <p className="answer">{text}</p>
+    {original ? <RewriteText original={original} suggestion={text} /> : <p className="answer">{text}</p>}
     <div className="actions">
       {replace && <button className="primary" onClick={onReplace}><Check size={15} /> Replace my text</button>}
       <button className={replace ? "secondary" : "primary"} onClick={onCopy}><Copy size={15} /> Copy</button>

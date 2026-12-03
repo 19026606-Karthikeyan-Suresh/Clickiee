@@ -1,108 +1,35 @@
-/* Cursor-mode controls. State changes animate transform and opacity only. */
-
-/* The window is 64 DIP (toggle::SIZE) around a 44 DIP button, so everything
-   drawn outside the button (ring, glow, shadow, hover growth) must stay
-   within 10 DIP of it, or the window edge clips it into a square. While the
-   radial menu is open the window is 240 DIP (toggle::MENU_SIZE) and the
-   button sits at --cx/--cy, which Rust reports when it had to pull the
-   window onto the work area. */
 body[data-view="toggle"] { user-select: none; overflow: hidden; }
 .toggle-root { position: relative; width: 100%; height: 100%; }
-/* Back at button size the button is always centered, even for the frame
-   before React drops a stale --cx/--cy. */
-@media (max-width: 120px) {
-  .toggle-root { --cx: 50% !important; --cy: 50% !important; }
+.launcher, .launcher-actions {
+  position: absolute;
+  inset-inline: 5px;
+  background: var(--surface);
+  border: 1px solid var(--edge-strong);
+  box-shadow: 0 2px 5px rgb(0 0 0 / .3);
 }
-
-.toggle-button {
-  position: absolute; left: calc(var(--cx, 50%) - 22px); top: calc(var(--cy, 50%) - 22px);
-  width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center;
-  background: var(--surface); border: 1px solid var(--edge-strong);
-  box-shadow: 0 2px 5px rgb(0 0 0 / .4);
-  transition: transform var(--dur-fast) var(--ease-out);
+.launcher { display: flex; height: 44px; margin-top: 5px; border-radius: 14px; padding: 3px; }
+.launcher button, .launcher-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 9px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
-.toggle-button:focus-visible { outline: none; }
-.toggle-button:focus-visible .glow { opacity: .6; transform: none; }
-.toggle-button:hover { transform: scale(1.04); }
-.toggle-button:active { transform: scale(.96); }
-.toggle-button .plane {
-  display: grid; place-items: center; opacity: .5; transform: scale(.9) rotate(-8deg);
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring);
-}
-.toggle-button[data-on="true"] .plane { opacity: 1; transform: none; }
-.toggle-button .glow {
-  position: absolute; inset: -4px; border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 3px 1px rgb(167 239 196 / .5);
-  opacity: 0; transform: scale(.85);
-  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring);
-}
-.toggle-button[data-on="true"] .glow { opacity: 1; transform: none; }
-.toggle-button[data-pending="true"] .glow { opacity: .5; animation: toggle-pulse 900ms var(--ease-out) infinite alternate; }
-@keyframes toggle-pulse { from { opacity: .2; transform: scale(.9); } to { opacity: .7; transform: scale(1); } }
-
-/* Model loading: an arc spins around the button (52 DIP, inside the window
-   margin). On "ready" it keeps spinning while its dash grows into a full
-   ring, then fades as the glow settles with a small pulse. The glow's outer
-   blur reaches 60 DIP at rest, so the pulse peaks at 1.06 to stay within 64. */
-.toggle-button .arc {
-  position: absolute; inset: -4px; width: 52px; height: 52px; overflow: visible; pointer-events: none;
-  opacity: 0; transform: rotate(-90deg);
-  transition: opacity var(--dur-base) var(--ease-out);
-}
-.toggle-button .arc circle {
-  fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round;
-  stroke-dasharray: .28 .72;
-  transition: stroke-dasharray var(--dur-slow) var(--ease-out);
-}
-.toggle-button[data-model="loading"] .arc,
-.toggle-button[data-model="ready"] .arc { animation: arc-spin 900ms linear infinite; }
-.toggle-button[data-model="loading"] .arc { opacity: 1; }
-.toggle-button[data-model="ready"] .arc { opacity: 0; transition: opacity var(--dur-base) var(--ease-out) 380ms; }
-.toggle-button[data-model="ready"] .arc circle { stroke-dasharray: 1 0; }
-.toggle-button[data-model="ready"] .glow { animation: ring-settle 520ms var(--ease-out) 260ms both; }
-@keyframes arc-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
-@keyframes ring-settle { 45% { opacity: 1; transform: scale(1.06); } }
-
-/* The radial menu. Items wait at the button's center, shrunk and clear, and
-   spring out to (--x, --y) one after another when it opens; on close they
-   fall back in, last one first. Each item's color is an RGB triple (--rgb). */
-.radial { position: absolute; inset: 0; pointer-events: none; }
-.radial-item {
-  position: absolute; left: calc(var(--cx, 50%) - 18px); top: calc(var(--cy, 50%) - 18px);
-  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  color: rgb(var(--rgb));
-  background: color-mix(in srgb, rgb(var(--rgb)) 16%, var(--surface));
-  border: 1.5px solid rgb(var(--rgb) / .55);
-  box-shadow: 0 2px 6px rgb(0 0 0 / .45);
-  opacity: 0; transform: translate(0, 0) scale(.3); pointer-events: none;
-  transition:
-    transform var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in),
-    background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
-  transition-delay: calc((5 - var(--i)) * 14ms), calc((5 - var(--i)) * 14ms), 0s, 0s, 0s;
-}
-.radial[data-state="open"] .radial-item {
-  opacity: 1; transform: translate(var(--x), var(--y)) scale(1); pointer-events: auto;
-  transition:
-    transform var(--dur-slow) var(--ease-spring), opacity var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
-  transition-delay: calc(var(--i) * 28ms), calc(var(--i) * 28ms), 0s, 0s, 0s;
-}
-.radial[data-state="open"] .radial-item:hover { transform: translate(var(--x), var(--y)) scale(1.1); transition-delay: 0s; }
-.radial[data-state="open"] .radial-item:active { transform: translate(var(--x), var(--y)) scale(.94); transition-delay: 0s; }
-.radial-item:focus-visible { outline-offset: 3px; }
-
-/* Actions (the scissors) and switches that are on: solid color with a halo.
-   Switches that are off: tinted, outlined, icon in color. */
-.radial-item[data-kind="action"], .radial-item[data-on="true"] {
-  color: #13201a; background: rgb(var(--rgb)); border-color: rgb(var(--rgb));
-}
-.radial-item[data-on="true"] {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px rgb(var(--rgb) / .85), 0 0 10px 1px rgb(var(--rgb) / .5);
-}
-.radial-item[data-pending="true"] svg { opacity: .5; }
+.launcher button:hover, .launcher-actions button:hover { background: var(--chip); }
+.launcher button:focus-visible, .launcher-actions button:focus-visible { outline-offset: -2px; }
+.launcher-cursor { flex: 1; }
+.launcher-menu { padding-inline: 7px; border-left: 1px solid var(--edge); }
+.launcher-cursor[aria-checked="true"] .launcher-plane { color: var(--accent); }
+.launcher-plane { display: inline-grid; place-items: center; }
+.launcher-plane[data-loading="true"] { animation: launcher-pulse 1s var(--ease-out) infinite alternate; }
+@keyframes launcher-pulse { to { opacity: .45; } }
+.launcher-actions { border-radius: 12px; display: grid; padding: 4px; }
+.launcher-actions button { justify-content: start; padding-inline: 9px; min-height: 33px; }
+.launcher-error { position: absolute; inset: auto 5px 0; background: var(--surface); }
 
 .cursor-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); border-radius: 999px; }
 .cursor-switch .track {
@@ -121,3 +48,5 @@ body[data-view="toggle"] { user-select: none; overflow: hidden; }
 .cursor-switch[data-on="true"] .thumb { transform: translateX(14px); }
 .cursor-switch[data-pending="true"] .thumb { opacity: .6; }
 .cursor-switch.compact .switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) { .launcher-plane { animation: none !important; } }

@@ -60,6 +60,7 @@ pub enum Event {
     Escape,
     /// The user picked a suggestion in the peek.
     ActionChosen,
+    CalendarSuggested,
     /// A hotkey, tray item or deep link asked to capture into a surface.
     CaptureRequested(Surface),
     /// Analysis for `session` produced something to show.
@@ -94,6 +95,7 @@ pub enum Effect {
     Begin { session: u64, surface: Surface },
     /// Turn the hover observation into `session` and run the chosen action.
     AnalyzeHover { session: u64 },
+    AnalyzeCalendar { session: u64 },
     Show { session: u64, surface: Surface },
     /// Start or stop the card following the pointer.
     Track(bool),
@@ -210,6 +212,11 @@ impl Machine {
             };
         }
         match (self.phase, event) {
+            (Phase::Idle | Phase::HoverPeek, Event::CalendarSuggested) if self.cursor_mode => {
+                let session = self.begin(Phase::Analyzing);
+                self.surface = Surface::Panel;
+                vec![HidePeek, AnalyzeCalendar { session }, Publish]
+            }
             // ── Idle ──────────────────────────────────────────────────────
             (Phase::Idle, Event::Hovered) if self.cursor_mode => {
                 self.phase = Phase::HoverPeek;

@@ -2,9 +2,10 @@
 // proposed ones are mint with a dashed edge, and where a proposal collides
 // with something the overlapping time is hatched in red.
 
-import { AlertTriangle, Check, RotateCw, X } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { Check, RotateCw, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type DragEvent } from "react";
 import type { Existing } from "../../ipc/types";
+import { targetLabel } from "./TaskPane";
 import { clockLabel, coversDay, dayMonthLabel, dayOf, minutesOf, onDay, weekdayLabel } from "./dates";
 
 export type Proposal = {
@@ -15,7 +16,7 @@ export type Proposal = {
   clashes: { start: string; end: string }[];
 };
 
-const HOUR = 40;
+const HOUR = 64;
 
 type Placed = { id: string; top: number; bottom: number; lane: number; lanes: number };
 
@@ -40,10 +41,17 @@ function pack(blocks: { id: string; top: number; bottom: number }[]): Map<string
   return placed;
 }
 
-export function WeekGrid({ days, existing, proposals, now, focus, onFocus }: {
+export function WeekGrid({ days, existing, proposals, now, focus, onFocus, blockFocus, counts,
+  dragging, target, onTarget, onDrop, onTasks }: {
   days: string[]; existing: Existing[]; proposals: Proposal[]; now: string;
   focus: string; onFocus: (key: string) => void;
+  blockFocus: { key: string; sequence: number } | null;
+  counts: Record<string, number>; dragging: boolean; target: string;
+  onTarget: (day: string) => void; onDrop: (event: DragEvent, day: string) => void;
+  onTasks: (day: string) => void;
 }) {
+  const appliedFocus = useRef(0);
+  const grid = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const timedExisting = existing.filter(item => !item.all_day);
   const timedProposals = proposals.filter(item => !item.allDay && item.start && item.end);
@@ -66,6 +74,17 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus }: {
     if (scroller.current && Number.isFinite(first)) scroller.current.scrollTop = Math.max(0, (first / 60 - firstHour - 1) * HOUR);
   }, [days[0]]);
 
+  useEffect(() => {
+    if (!blockFocus || appliedFocus.current === blockFocus.sequence) return;
+    const block = [...(grid.current?.querySelectorAll<HTMLElement>("[data-existing-key]") ?? [])]
+      .find(element => element.dataset.existingKey === blockFocus.key);
+    if (block) {
+      appliedFocus.current = blockFocus.sequence;
+      block.focus({ preventScroll: true });
+      block.scrollIntoView({ block: "nearest" });
+    }
+  }, [blockFocus, days[0], existing]);
+
   const y = (minutes: number) => (minutes / 60 - firstHour) * HOUR;
   const hours = Array.from({ length: lastHour - firstHour }, (_, i) => firstHour + i);
   const today = dayOf(now);
@@ -76,17 +95,32 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus }: {
   }));
   const hasAllDay = allDay.some(cell => cell.existing.length || cell.proposals.length);
 
-  return <div className="week" role="grid" aria-label={"Week of " + dayMonthLabel(days[0])}>
+  return <div ref={grid} className="week" role="grid" aria-label={"Week of " + dayMonthLabel(days[0])}>
     <div className="week-head" role="row">
       <span />
-      {days.map(day => <span key={day} role="columnheader" className="day-head" data-today={day === today || undefined}>
+      {days.map(day => <div key={day} role="columnheader" className="day-head"
+        data-today={day === today || undefined} data-drop={target === day || undefined}
+        onDragOver={event => {
+          if (!dragging) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          onTarget(day);
+        }}
+        onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onTarget(""); }}
+        onDrop={event => onDrop(event, day)}
+        title={dragging ? "Move to " + targetLabel(day) : undefined}>
         <small>{weekdayLabel(day)}</small> {Number(day.slice(8))}
-      </span>)}
+        {counts[day] > 0 && <button className="day-tasks" data-busy={counts[day] >= 3 || undefined}
+          onClick={() => onTasks(day)} aria-label={counts[day] + " open tasks planned for " + targetLabel(day)}>
+          {counts[day]} {counts[day] === 1 ? "task" : "tasks"}
+        </button>}
+      </div>)}
     </div>
     {hasAllDay && <div className="all-day-row" role="row">
       <span className="gutter-label">All day</span>
       {allDay.map(cell => <div key={cell.day} className="all-day-cell">
-        {cell.existing.map((item, i) => <span key={"e" + i} className="chip-event existing" title={item.title}>{item.title}</span>)}
+        {cell.existing.map(item => <span key={item.key} className="chip-event existing" tabIndex={-1}
+          data-existing-key={item.key} title={item.title + " · " + item.calendar_name}>{item.title} · {item.calendar_name}</span>)}
         {cell.proposals.map(item => <button key={item.key} className="chip-event proposal" data-problem={item.problems > 0 || undefined}
           data-off={!item.selected || undefined} aria-pressed={focus === item.key} onClick={() => onFocus(item.key)}>{item.title || "New event"}</button>)}
       </div>)}
@@ -112,10 +146,13 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus }: {
             {timedExisting.map((item, i) => {
               if (!placed.has("e" + i)) return null;
               const span = onDay(item.start, item.end, day)!;
-              return <div key={"e" + i} className="block existing" data-busy-only={!item.event || undefined} style={style("e" + i)}
-                title={item.title + ", " + clockLabel(span[0]) + " – " + clockLabel(span[1])}>
-                <strong>{item.event ? item.title : "Busy"}</strong>
-                <span>{clockLabel(minutesOf(item.start))}</span>
+              return <div key={item.key} className="block existing" data-busy-only={!item.event || undefined}
+                tabIndex={-1} data-existing-key={item.key} style={style("e" + i)}
+                aria-label={item.title + " on " + item.calendar_name}
+                title={item.title + " · " + item.calendar_name + (item.location ? " · " + item.location : "") +
+                  ", " + clockLabel(span[0]) + " – " + clockLabel(span[1])}>
+                <strong>{item.title}</strong>
+                <span>{item.calendar_name}</span>
               </div>;
             })}
             {timedProposals.map(item => {
@@ -127,7 +164,7 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus }: {
                 <span className="block-tag">{item.status === "added" ? <><Check size={10} /><em>Added</em></>
                   : item.status === "retry" ? <><RotateCw size={10} /><em>Retry</em></>
                   : item.status === "failed" ? <><X size={10} /><em>Failed</em></>
-                  : item.problems ? <><AlertTriangle size={10} /><em>Check</em></> : <em>New</em>}</span>
+                  : <em>New</em>}</span>
                 <strong>{item.title || "New event"}{item.edited && <i className="edited-dot" title="Edited" />}</strong>
                 <span>{clockLabel(minutesOf(item.start))} – {clockLabel(minutesOf(item.end))}</span>
               </button>;

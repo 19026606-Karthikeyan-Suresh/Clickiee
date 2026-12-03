@@ -64,6 +64,8 @@ pub async fn process(
                 return Err("An approved action is running.".to_owned());
             }
             active.model_job += 1;
+            active.view.calendar_pending = false;
+            active.view.automatic_calendar = false;
             if action != Some(ActionId::Press) {
                 active.view.activation = None;
             }
