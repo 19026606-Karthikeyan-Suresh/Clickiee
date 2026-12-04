@@ -106,7 +106,7 @@ export type Overlay = {
 };
 
 export type Placement = { rect: Rect; origin: string; scale: number };
-export type SurfaceSignal = { seq: number; state: "enter" | "exit" };
+export type SurfaceSignal = { seq: number; state: "enter" | "exit"; work_size: [number, number] | null };
 export type SnapSignal = { state: "enter" | "exit"; bounds: Rect; scale: number };
 export type Delta = { session: number; request_id: number | null; offset: number; text: string };
 export type Progress = { session: number; index: number; state: "running" | "done" | "failed" | "cancelled"; message: string };

@@ -65,7 +65,13 @@ Drag a rectangle over anything: text, images or parts of several apps, across mo
 
 The area is then read with Windows OCR, and secrets are hidden before anything reaches the local model.
 
-To start Snap Mode without cursor mode, press **Alt+Shift+S** or choose **Select an area of the screen** from the tray.
+To start Snap Mode, choose **Menu → Snip an area** on the floating launcher, press **Alt+Shift+S**, or use the tray.
+
+### Review a highlighted invitation
+
+With highlight suggestions enabled in Cursor Mode, select an invitation to open its calendar review. **Alt+Shift+Space** also reviews selected text. The event appears as soon as the local model recognizes it. Calendar and Google Tasks checks load independently.
+
+Choose a finding to inspect a calendar block, fix a field, or see the tasks planned for that date. **Show all months** opens the yearly task list. Drag a writable open task onto another day header or choose **Change date…** to save its planned date. **Add 1 event** separately confirms the meeting on the selected calendar.
 
 ### The card
 
@@ -84,7 +90,7 @@ When you release the rectangle, or pick a suggestion in the peek, a card grows o
 | Show me how | `desktopai://guide` | `--mode=guide` | |
 | Ask Clickiee (command bar) | `desktopai://palette` | `--mode=palette` | |
 | Turn cursor mode on or off | | | Alt+Shift+X |
-| Open the panel from a peek, or focus the card | | | Alt+Shift+C |
+| Open the launcher menu when idle, open a peek in the panel, or focus the card | | | Alt+Shift+C |
 
 **Esc** works everywhere. It cancels Snap Mode, closes the peek, card or panel, and stops running tools.
 

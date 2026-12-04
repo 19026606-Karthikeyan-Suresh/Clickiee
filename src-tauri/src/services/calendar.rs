@@ -362,9 +362,10 @@ pub fn review(
             }
             if !event.all_day {
                 let commitments = || schedule.items.iter().filter(|item| item.busy && !item.all_day);
-                let before = commitments().filter(|item| item.end <= start).max_by_key(|item| item.end);
-                let after = commitments().filter(|item| item.start >= end).min_by_key(|item| item.start);
-                for (item, before) in before.map(|item| (item, true)).into_iter().chain(after.map(|item| (item, false))) {
+                let previous_end = commitments().map(|item| item.end).filter(|time| *time <= start).max();
+                let next_start = commitments().map(|item| item.start).filter(|time| *time >= end).min();
+                for item in commitments().filter(|item| Some(item.end) == previous_end || Some(item.start) == next_start) {
+                    let before = Some(item.end) == previous_end;
                     let gap = if before { start - item.end } else { item.start - end };
                     let venue = event.location.trim();
                     let other = item.location.trim();
@@ -598,7 +599,11 @@ impl Client {
             let mut items: Vec<Item> = details.into_iter().flatten().filter(|event| event.calendar_id == calendar.id)
                 .filter_map(|event| {
                     let event_zone = if event.draft.all_day { zone } else { event.draft.zone().unwrap_or(zone) };
-                    let (start, end) = event.draft.bounds_in(event_zone).ok()?;
+                    let Ok((start, end)) = event.draft.bounds_in(event_zone) else {
+                        schedule.complete = false;
+                        schedule.unavailable.push(calendar.name.clone());
+                        return None;
+                    };
                     let busy = event.busy.unwrap_or_else(|| !event.declined && intervals.as_ref().is_none_or(|busy|
                         busy.iter().any(|interval| overlaps(start, end, interval.start, interval.end))));
                     Some(Item { id: event.id, calendar_id: calendar.id.clone(), calendar_name: calendar.name.clone(),
@@ -922,6 +927,19 @@ mod tests {
             item("Countdown", "2026-12-31T23:00:00+08:00", "2026-12-31T23:55:00+08:00", true),
         ]), zone(), now);
         assert!(matches!(&result.drafts[0].issues[..], [Issue::Transition { minutes: 10, before: true, .. }]));
+    }
+
+    #[test]
+    fn simultaneous_commitments_do_not_hide_a_venue_change() {
+        let mut proposal = candidate("Review", "2027-01-04T14:20", "2027-01-04T15:00");
+        proposal.event.location = "Studio".into();
+        let mut remote = item("Client visit", "2027-01-04T13:30:00+08:00", "2027-01-04T14:00:00+08:00", true);
+        remote.location = "Client office".into();
+        let busy = item("Busy", "2027-01-04T13:45:00+08:00", "2027-01-04T14:00:00+08:00", false);
+        let drafts = [proposal];
+        let review = review(&drafts, &spans_of(&drafts), &[], &schedule(vec![remote, busy]), zone(), at("2027-01-01T00:00:00Z"));
+        assert!(matches!(&review.drafts[0].issues[..], [Issue::Transition { minutes: 20, from, to, .. }]
+            if from == "Client office" && to == "Studio"));
     }
 
     #[test]

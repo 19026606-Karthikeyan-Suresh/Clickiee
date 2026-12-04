@@ -126,6 +126,14 @@ fn open_cursor(app: &AppHandle) {
     let state = app.state::<AppState>();
     let snapshot = flows::snapshot(app);
     match (snapshot.phase, snapshot.surface) {
+        (Phase::Idle, _) => {
+            if let Some(launcher) = app.get_webview_window(TOGGLE)
+                && launcher.is_visible().unwrap_or(false)
+                && launcher.set_focus().is_ok()
+            {
+                let _ = app.emit_to(TOGGLE, "open-launcher-menu", ());
+            }
+        }
         (Phase::HoverPeek, _) => {
             *state.chosen.lock().unwrap() = None;
             dispatch(app, Event::ActionChosen);

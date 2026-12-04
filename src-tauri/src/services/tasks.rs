@@ -6,7 +6,7 @@ use chrono::{Datelike, Duration, NaiveDate, Utc};
 use chrono_tz::Tz;
 use reqwest::{Method, StatusCode};
 use serde::{Deserialize, Serialize};
-use std::{collections::{BTreeMap, BTreeSet}, sync::Mutex, time::Instant};
+use std::{collections::{BTreeMap, BTreeSet}, sync::{Mutex, atomic::{AtomicU64, Ordering}}, time::Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use uuid::Uuid;
 
@@ -96,9 +96,11 @@ impl Client {
 
 type TaskCacheKey = ([u8; 32], i32);
 static YEARS: Mutex<Vec<(TaskCacheKey, Instant, Year)>> = Mutex::new(Vec::new());
+static TASK_REVISION: AtomicU64 = AtomicU64::new(0);
 
 async fn read_year(client: &Client, identity: [u8; 32], year: i32, refresh: bool) -> Result<Year, Error> {
     let key = (identity, year);
+    let revision = TASK_REVISION.load(Ordering::Relaxed);
     if !refresh {
         let mut cache = YEARS.lock().unwrap();
         cache.retain(|(_, at, _)| at.elapsed().as_secs() < 60);
@@ -110,7 +112,8 @@ async fn read_year(client: &Client, identity: [u8; 32], year: i32, refresh: bool
     let result = client.task_year(year).await?;
     if result.unavailable.is_empty() {
         let mut cache = YEARS.lock().unwrap();
-        if !cache.iter().any(|(prior, at, _)| *prior == key && *at > started) {
+        if TASK_REVISION.load(Ordering::Relaxed) == revision
+            && !cache.iter().any(|(prior, at, _)| *prior == key && *at > started) {
             cache.retain(|(prior, _, _)| *prior != key);
             if cache.len() >= 32 { cache.remove(0); }
             cache.push((key, started, result.clone()));
@@ -240,7 +243,9 @@ pub async fn move_task(
     }
     let result = match client.reschedule(&list, &task, &change).await {
         Ok(result) => {
-            YEARS.lock().unwrap().retain(|((key, _), _, _)| *key != identity);
+            let mut years = YEARS.lock().unwrap();
+            TASK_REVISION.fetch_add(1, Ordering::Relaxed);
+            years.retain(|((key, _), _, _)| *key != identity);
             result
         }
         Err(error) => MoveResult { status: "failed".into(), task: None,

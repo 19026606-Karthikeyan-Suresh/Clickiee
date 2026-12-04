@@ -103,7 +103,7 @@ export function SettingsView() {
         <CursorSwitch label="Use the Clickiee cursor now" />
         <p className="muted">Also on the floating paper-plane button, in the tray, and with <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>. It starts off each time Clickiee opens.</p>
         <OpenHotkeySwitch label="Alt+Shift+C opens the current suggestion" onError={setMessage} />
-        <p className="muted">While a suggestion is showing, <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>C</kbd> opens it in the panel, or moves focus to the card so <kbd>Enter</kbd> approves it. Turn it off to free the key for other apps.</p>
+        <p className="muted"><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>C</kbd> opens the launcher menu when idle. With a suggestion or card showing, it opens the suggestion or focuses the card.</p>
         <label className="check"><input type="checkbox" checked={config.show_toggle} onChange={e => set("show_toggle", e.target.checked)} /> Show the floating cursor button (drag it anywhere)</label>
         <label className="check"><input type="checkbox" checked={config.peek_enabled} onChange={e => set("peek_enabled", e.target.checked)} /> Show suggestions when I rest the pointer on text</label>
         <label className="field">Wait before suggesting ({(config.peek_delay_ms / 1000).toFixed(1)} s)

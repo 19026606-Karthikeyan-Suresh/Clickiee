@@ -11,7 +11,7 @@ use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    sync::Mutex,
+    sync::{Mutex, atomic::{AtomicU64, Ordering}},
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -130,9 +130,12 @@ type RangeKey = ([u8; 32], String, NaiveDate, NaiveDate);
 /// Recently fetched calendar ranges (scrubbed titles and times only), so
 /// re-checking edits doesn't query Scheduley every time. Cleared on writes.
 static SCHEDULES: Mutex<Vec<(RangeKey, Instant, Schedule)>> = Mutex::new(Vec::new());
+static SCHEDULE_REVISION: AtomicU64 = AtomicU64::new(0);
 
 fn forget_schedules() {
-    SCHEDULES.lock().unwrap().clear();
+    let mut cache = SCHEDULES.lock().unwrap();
+    SCHEDULE_REVISION.fetch_add(1, Ordering::Relaxed);
+    cache.clear();
 }
 
 async fn schedule(
@@ -143,19 +146,19 @@ async fn schedule(
     last: NaiveDate,
 ) -> Result<Schedule, String> {
     let key = (identity, zone.to_string(), first, last);
-    {
+    let revision = {
         let mut cache = SCHEDULES.lock().unwrap();
         cache.retain(|(_, at, _)| at.elapsed() < SCHEDULE_TTL);
         if let Some((_, _, found)) = cache.iter().find(|(prior, _, _)| *prior == key) {
             return Ok(found.clone());
         }
-    }
+        SCHEDULE_REVISION.load(Ordering::Relaxed)
+    };
     let fetched = client.schedule(zone, first, last).await?;
     let mut cache = SCHEDULES.lock().unwrap();
-    if cache.len() >= 8 {
-        cache.remove(0);
-    }
-    if fetched.complete {
+    if fetched.complete && SCHEDULE_REVISION.load(Ordering::Relaxed) == revision {
+        cache.retain(|(prior, _, _)| *prior != key);
+        if cache.len() >= 8 { cache.remove(0); }
         cache.push((key, Instant::now(), fetched.clone()));
     }
     Ok(fetched)
@@ -283,8 +286,8 @@ pub async fn add_selected(
     }
     state.check(session)?;
     let id = Uuid::new_v4();
-    forget_schedules();
     apply(&client, &mut entries).await;
+    forget_schedules();
     let undo_until = Instant::now() + Duration::from_secs(4);
     let output = result(&entries, id, undo_until);
     state.bookings.remember(Batch {
@@ -384,7 +387,6 @@ pub async fn finish_batch(
         }
         lock.remove(index)
     };
-    forget_schedules();
     if undo {
         let calls: Vec<_> = batch
             .rows
@@ -410,6 +412,7 @@ pub async fn finish_batch(
             batch.undo_until = Instant::now() + Duration::from_secs(4);
         }
     }
+    forget_schedules();
     let output = result(&batch.rows, batch.id, batch.undo_until);
     state.bookings.remember(batch);
     Ok(output)

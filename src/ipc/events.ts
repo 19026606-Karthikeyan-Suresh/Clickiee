@@ -23,6 +23,7 @@ export type Events = {
   status: Generation;
   "quick-settings": QuickSettings;
   "toggle-menu-close": null;
+  "open-launcher-menu": null;
   "task-drag-cancelled": number;
 };
 

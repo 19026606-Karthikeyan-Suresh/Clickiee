@@ -29,6 +29,10 @@ export function useSurface(root: RefObject<HTMLElement | null>, options: { onEnt
   useEvent("surface", async signal => {
     seq.current = signal.seq;
     if (signal.state === "enter") {
+      if (signal.work_size && root.current) {
+        root.current.style.setProperty("--work-width", signal.work_size[0] + "px");
+        root.current.style.setProperty("--work-height", signal.work_size[1] + "px");
+      }
       shown.current = false;
       setState("hidden");
       onEnter.current?.();
@@ -55,10 +59,10 @@ export function useSurface(root: RefObject<HTMLElement | null>, options: { onEnt
     }
   });
 
-  // Keep the window sized to its content while shown.
+  // Observe on entry as well: content can grow while the native show is in flight.
   useLayoutEffect(() => {
     const element = root.current;
-    if (!element) return;
+    if (!element || state !== "shown") return;
     let pending = 0;
     let last = "";
     const observer = new ResizeObserver(() => {
@@ -74,7 +78,7 @@ export function useSurface(root: RefObject<HTMLElement | null>, options: { onEnt
     });
     observer.observe(element);
     return () => { observer.disconnect(); cancelAnimationFrame(pending); };
-  }, [root]);
+  }, [root, state]);
 
   useEffect(() => { document.documentElement.dataset.surface = state; }, [state]);
 

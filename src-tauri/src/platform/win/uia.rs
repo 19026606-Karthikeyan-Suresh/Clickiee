@@ -798,9 +798,7 @@ fn inspect(
             },
         ))
     });
-    let kind = if copy {
-        Suggestion::Highlight
-    } else if highlight.is_some() {
+    let kind = if highlight.is_some() {
         Suggestion::Highlight
     } else {
         suggestion(
@@ -880,7 +878,8 @@ fn inspect(
         context,
         phrase,
         fingerprint: fingerprint.filter(|_| editable),
-        selection_digest: fingerprint,
+        // Hovering an old selection can offer actions, but must never open a review.
+        selection_digest: fingerprint.filter(|_| highlight.is_some()),
         preview,
         same_target,
         generation,

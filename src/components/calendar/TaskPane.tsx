@@ -27,14 +27,15 @@ export function useTasks(session: number, candidates: Candidate[], signature: st
   const request = useRef(0);
   const yearsKey = [...new Set([...visibleDays.map(day => Number(day.slice(0, 4))), ...extraYears])].sort().join(",");
   const key = JSON.stringify([signature, yearsKey, refresh]);
+  const fresh = response?.key === key && !loading && !error;
 
   useEffect(() => {
     const current = ++request.current;
     const requery = forced.current !== refresh;
-    forced.current = refresh;
     setLoading(true);
     setError("");
     const timer = window.setTimeout(() => {
+      forced.current = refresh;
       commands.taskReview(session, candidates, yearsKey ? yearsKey.split(",").map(Number) : [], requery)
         .then(review => { if (request.current === current) setResponse({ key, review }); })
         .catch(error => { if (request.current === current) setError(errorText(error)); })
@@ -88,7 +89,7 @@ export function useTasks(session: number, candidates: Candidate[], signature: st
 
   function move(task: Task, day: string) {
     const connection = response?.review.connection;
-    if (!connection || !task.writable || task.completed || saving || day === task.planned_date) return;
+    if (!connection || !fresh || !task.writable || task.completed || saving || day === task.planned_date) return;
     void save({ task, connection, change: { operation_id: crypto.randomUUID(), planned_date: day, version: task.version } });
   }
 
@@ -101,7 +102,7 @@ export function useTasks(session: number, candidates: Candidate[], signature: st
   }
 
   function startDrag(event: DragEvent, task: Task) {
-    if (saving || task.completed || !task.writable) { event.preventDefault(); return; }
+    if (!fresh || saving || task.completed || !task.writable) { event.preventDefault(); return; }
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("application/x-clickiee-task", taskKey(task));
     drag.current = { task, registered: commands.taskDrag(session, true) };
@@ -136,25 +137,27 @@ export function useTasks(session: number, candidates: Candidate[], signature: st
   }, [session]);
 
   return {
-    data: response?.review, error, loading, fresh: response?.key === key,
+    data: response?.review, error, loading, fresh,
     saving, notice, retryRead, move, startDrag, endDrag, drop, dragging, target, setTarget,
     retryMove: pending ? () => void save(pending) : undefined,
   };
 }
 
-export function TaskPane({ tasks, focus, section }: {
+export function TaskPane({ tasks, focus, proposalDay, section }: {
   tasks: ReturnType<typeof useTasks>;
   focus: TaskRange | null;
+  proposalDay: string;
   section: RefObject<HTMLElement | null>;
 }) {
   const [filter, setFilter] = useState<"open" | "completed" | "all">("open");
-  const [range, setRange] = useState<TaskRange | null>(null);
+  const [scope, setScope] = useState<TaskRange | "proposal" | null>("proposal");
+  const range = scope === "proposal" ? (proposalDay ? { start: proposalDay, end: proposalDay } : null) : scope;
   const [editing, setEditing] = useState("");
   const [newDate, setNewDate] = useState("");
   useEffect(() => {
     if (!focus) return;
     setFilter("open");
-    setRange(focus);
+    setScope(focus);
     section.current?.focus();
   }, [focus, section]);
   const months = useMemo(() => {
@@ -170,7 +173,7 @@ export function TaskPane({ tasks, focus, section }: {
       grouped.set(month, group);
     }
     return grouped;
-  }, [tasks.data?.tasks, filter, range]);
+  }, [tasks.data?.tasks, filter, range?.start, range?.end]);
 
   return <section className="task-pane card" ref={section} tabIndex={-1} aria-label="Google Tasks">
     <header>
@@ -182,11 +185,13 @@ export function TaskPane({ tasks, focus, section }: {
       </label>
     </header>
     {range && <p className="task-range">
-      {rangeLabel(range.start, range.end)} <button className="text-button" onClick={() => setRange(null)}>Show all months</button>
+      {rangeLabel(range.start, range.end)} <button className="text-button" onClick={() => setScope(null)}>Show all months</button>
     </p>}
     {tasks.dragging && <p className="task-move-target" role="status" aria-live="polite">
       {tasks.target ? "Move to " + targetLabel(tasks.target) : "Drag to a day header. Escape cancels."}
     </p>}
+    {!tasks.loading && !months.size && (tasks.error || !!tasks.data?.unavailable.length) &&
+      <p className="muted">Task coverage is incomplete.</p>}
     {!months.size && !tasks.loading && tasks.data && !tasks.data.unavailable.length && !tasks.error &&
       <p className="muted">No {filter === "all" ? "" : filter + " "}tasks planned for {range ? "these dates" : "this review"}.</p>}
     {[...months.entries()].map(([month, entries]) => <section key={month} className="task-month">
@@ -197,7 +202,7 @@ export function TaskPane({ tasks, focus, section }: {
         const day = task.planned_date!;
         return <li key={key} data-past={day < (tasks.data?.today ?? "") || undefined}>
           <div className="task-row">
-            {eligible && <span className="task-grip" draggable={!tasks.saving} title="Drag onto a day header"
+            {eligible && <span className="task-grip" draggable={!tasks.saving && tasks.fresh} title="Drag onto a day header"
               onDragStart={event => tasks.startDrag(event, task)} onDragEnd={tasks.endDrag}>
               <GripVertical size={15} aria-hidden />
             </span>}
@@ -210,7 +215,7 @@ export function TaskPane({ tasks, focus, section }: {
               </span>
             </div>
           </div>
-          {eligible && editing !== key && <button className="text-button" disabled={tasks.saving}
+          {eligible && editing !== key && <button className="text-button" disabled={tasks.saving || !tasks.fresh}
             onClick={() => { setEditing(key); setNewDate(day); }}>Change date…</button>}
           {eligible && editing === key && <form className="task-date" onSubmit={event => {
             event.preventDefault();
@@ -221,7 +226,7 @@ export function TaskPane({ tasks, focus, section }: {
               <input autoFocus type="date" min="0001-01-01" max="9998-12-31" required value={newDate}
                 onChange={event => setNewDate(event.target.value)} />
             </label>
-            <button className="secondary" type="submit" disabled={!newDate || tasks.saving}>Save date</button>
+            <button className="secondary" type="submit" disabled={!newDate || tasks.saving || !tasks.fresh}>Save date</button>
             <button className="text-button" type="button" onClick={() => setEditing("")}>Cancel</button>
           </form>}
         </li>;

@@ -2,9 +2,8 @@
 //! turns cursor mode on and off. It can be dragged anywhere; its position is
 //! saved and clamped back onto a monitor at startup.
 //!
-//! Resting the pointer on it opens a radial menu (snip plus quick settings).
-//! While the menu is open the window grows to [`MENU_SIZE`] around the same
-//! button center, clamped onto the work area, and shrinks back when it closes.
+//! The Menu button opens Snip and Settings above or below the launcher,
+//! depending on the monitor work area. Closing restores the saved position.
 
 use super::{
     entry::Mode,
@@ -242,6 +241,8 @@ fn expand(window: &WebviewWindow) -> Result<MenuLayout, String> {
             (position.x, position.y)
         }
     };
+    // A drag can leave part of the collapsed launcher beyond a scaled screen edge.
+    let origin = clamp_onto(origin, &Native::monitors()).ok_or("No monitor is available.")?;
     let monitor = Native::monitor_at(origin).ok_or("No monitor is available.")?;
     let scale = monitor.scale;
     let width = (WIDTH * scale).round() as i32;

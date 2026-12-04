@@ -341,10 +341,10 @@ impl<H: Host> Driver<H> {
         if event.kind == InputKind::Escape {
             self.dwell.invalidate();
             self.peek = None;
+            self.host.pointer(event);
             if !self.host.consume_escape() {
                 self.host.dispatch(Event::Escape);
             }
-            self.host.pointer(event);
             return;
         }
         // Gestures accept synthesized input too, so mouse emulators (voice

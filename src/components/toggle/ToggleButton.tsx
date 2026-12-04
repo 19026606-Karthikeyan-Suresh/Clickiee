@@ -20,6 +20,10 @@ export function ToggleButton() {
   const press = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
 
   useEvent("toggle-menu-close", () => { opening.current = false; setLayout(null); });
+  useEvent("open-launcher-menu", () => {
+    if (layout) snip.current?.focus();
+    else run(open);
+  });
   useEffect(() => { if (layout) snip.current?.focus(); }, [layout]);
 
   async function close(restore = false) {
@@ -65,7 +69,7 @@ export function ToggleButton() {
   }
 
   return <div className="toggle-root" onKeyDown={event => {
-    if (event.key === "Escape" && layout) {
+    if (event.key === "Escape" && (layout || opening.current)) {
       event.preventDefault();
       run(() => close(true));
     }
@@ -85,13 +89,25 @@ export function ToggleButton() {
         Cursor {on ? "on" : "off"}
       </button>
       <button ref={menu} className="launcher-menu" type="button" aria-expanded={!!layout}
-        aria-controls={layout ? "launcher-actions" : undefined} onClick={() => run(open)}>
+        aria-controls={layout ? "launcher-actions" : undefined} onClick={() => run(open)}
+        onKeyDown={event => {
+          if (event.key !== "ArrowDown") return;
+          event.preventDefault();
+          if (layout) snip.current?.focus();
+          else run(open);
+        }}>
         Menu <ChevronDown size={13} aria-hidden />
       </button>
     </div>
     {layout && <nav id="launcher-actions" className="launcher-actions"
       style={{ top: layout.above ? Math.max(4, layout.launcher_top - 83) : layout.launcher_top + 54 }}
-      aria-label="Clickiee actions">
+      aria-label="Clickiee actions" onKeyDown={event => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault();
+        const actions = [...event.currentTarget.querySelectorAll("button")];
+        const next = actions.indexOf(document.activeElement as HTMLButtonElement) + (event.key === "ArrowDown" ? 1 : -1);
+        actions[(next + actions.length) % actions.length]?.focus();
+      }}>
       <button ref={snip} type="button" onClick={() => run(async () => { await close(); await commands.toggleSnip(); })}>
         <Scissors size={16} /> Snip an area
       </button>

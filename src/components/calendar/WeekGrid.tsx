@@ -3,7 +3,7 @@
 // with something the overlapping time is hatched in red.
 
 import { Check, RotateCw, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type DragEvent } from "react";
 import type { Existing } from "../../ipc/types";
 import { targetLabel } from "./TaskPane";
 import { clockLabel, coversDay, dayMonthLabel, dayOf, minutesOf, onDay, weekdayLabel } from "./dates";
@@ -16,7 +16,7 @@ export type Proposal = {
   clashes: { start: string; end: string }[];
 };
 
-const HOUR = 64;
+const HOUR = 112;
 
 type Placed = { id: string; top: number; bottom: number; lane: number; lanes: number };
 
@@ -68,11 +68,15 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus, block
     return [Math.max(0, Math.floor(low / 60) - 1), Math.min(24, Math.ceil(high / 60) + 1)];
   }, [days, timedExisting, timedProposals]);
 
-  // Open the week scrolled to its first proposal.
+  const selected = timedProposals.find(item => item.key === focus);
+  const focusDay = dayOf(selected?.start ?? "");
+  const columns = "52px " + days.map(day => day === focusDay ? "minmax(0, 3.5fr)" : "minmax(0, 1fr)").join(" ");
+  // Keep the proposal visible when a late calendar response extends the hours.
   useLayoutEffect(() => {
-    const first = Math.min(...days.flatMap(day => timedProposals.flatMap(item => onDay(item.start, item.end, day)?.[0] ?? [])));
+    const visible = selected && days.includes(focusDay) ? [selected] : timedProposals;
+    const first = Math.min(...days.flatMap(day => visible.flatMap(item => onDay(item.start, item.end, day)?.[0] ?? [])));
     if (scroller.current && Number.isFinite(first)) scroller.current.scrollTop = Math.max(0, (first / 60 - firstHour - 1) * HOUR);
-  }, [days[0]]);
+  }, [days[0], selected?.start, firstHour]);
 
   useEffect(() => {
     if (!blockFocus || appliedFocus.current === blockFocus.sequence) return;
@@ -95,7 +99,8 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus, block
   }));
   const hasAllDay = allDay.some(cell => cell.existing.length || cell.proposals.length);
 
-  return <div ref={grid} className="week" role="grid" aria-label={"Week of " + dayMonthLabel(days[0])}>
+  return <div ref={grid} className="week" style={{ "--week-columns": columns } as CSSProperties}
+    role="grid" aria-label={"Week of " + dayMonthLabel(days[0])}>
     <div className="week-head" role="row">
       <span />
       {days.map(day => <div key={day} role="columnheader" className="day-head"
@@ -153,26 +158,30 @@ export function WeekGrid({ days, existing, proposals, now, focus, onFocus, block
                   ", " + clockLabel(span[0]) + " – " + clockLabel(span[1])}>
                 <strong>{item.title}</strong>
                 <span>{item.calendar_name}</span>
+                <span>{clockLabel(span[0])} – {clockLabel(span[1])}</span>
               </div>;
             })}
             {timedProposals.map(item => {
               if (!placed.has(item.key)) return null;
-              return <button key={item.key} className="block proposal" style={style(item.key)}
+              const box = style(item.key);
+              const top = placed.get(item.key)!.top;
+              return <button key={item.key} className="block proposal" style={box}
                 data-problem={item.problems > 0 || undefined} data-off={!item.selected || undefined}
                 data-status={item.status} aria-pressed={focus === item.key} onClick={() => onFocus(item.key)}
                 aria-label={(item.title || "New event") + (item.problems ? ", needs a look" : "")}>
+                <strong>{item.title || "New event"}{item.edited && <i className="edited-dot" title="Edited" />}</strong>
+                <span>{clockLabel(minutesOf(item.start))} – {clockLabel(minutesOf(item.end))}</span>
                 <span className="block-tag">{item.status === "added" ? <><Check size={10} /><em>Added</em></>
                   : item.status === "retry" ? <><RotateCw size={10} /><em>Retry</em></>
                   : item.status === "failed" ? <><X size={10} /><em>Failed</em></>
                   : <em>New</em>}</span>
-                <strong>{item.title || "New event"}{item.edited && <i className="edited-dot" title="Edited" />}</strong>
-                <span>{clockLabel(minutesOf(item.start))} – {clockLabel(minutesOf(item.end))}</span>
+                {item.selected && item.clashes.map((clash, i) => {
+                  const span = onDay(clash.start, clash.end, day);
+                  return span && <i key={i} className="clash" aria-hidden="true"
+                    style={{ top: y(span[0]) - y(top), height: y(span[1]) - y(span[0]) }} />;
+                })}
               </button>;
             })}
-            {proposals.filter(item => item.selected).flatMap(item => item.clashes.map((clash, i) => {
-              const span = onDay(clash.start, clash.end, day);
-              return span ? <i key={item.key + i} className="clash" style={{ top: y(span[0]), height: Math.max(3, y(span[1]) - y(span[0])) }} /> : null;
-            }))}
             {day === today && minutesOf(now) / 60 >= firstHour && minutesOf(now) / 60 <= lastHour &&
               <i className="now-line" style={{ top: y(minutesOf(now)) }} />}
           </div>;

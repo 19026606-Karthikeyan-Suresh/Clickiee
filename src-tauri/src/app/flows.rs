@@ -37,6 +37,11 @@ pub fn dispatch(app: &AppHandle, event: Event) {
     let state = app.state::<AppState>();
     let (effects, snapshot) = {
         let mut machine = state.machine.lock().unwrap();
+        if let Event::CalendarSuggested { generation } = event
+            && !state.pending_highlight.lock().unwrap().as_ref().is_some_and(|p| p.generation == generation)
+        {
+            return;
+        }
         let effects = machine.step(event, Instant::now());
         (effects, machine.snapshot())
     };
@@ -93,7 +98,7 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             begin(app, session, mode, surface);
         }
         Effect::AnalyzeHover { session } => analyze_hover(app, session),
-        Effect::AnalyzeCalendar { session } => analyze_calendar(app, session),
+        Effect::AnalyzeCalendar { session, generation } => analyze_calendar(app, session, generation),
         Effect::Show { session, surface } => show(app, session, surface),
         Effect::Track(on) => state.surfaces.follow(app, on),
         Effect::Cancel { session } => cancel(app, session),
@@ -453,7 +458,7 @@ fn calendar_probe(
     if let Some(probe) = cached.as_ref()
         && probe.source == source && probe.digest == digest
         && probe.model == config.text_model && probe.zone == config.time_zone
-        && probe.started.elapsed() < Duration::from_secs(120)
+        && (probe.drafts.has_changed().is_ok() || probe.started.elapsed() < Duration::from_secs(120))
         && probe.peek.is_some()
         && (peek.is_none() || probe.peek == peek)
     {
@@ -492,33 +497,30 @@ fn observe_calendar(app: &AppHandle, id: u64, observation: Observation, digest: 
         while probe.borrow_and_update().is_empty() {
             if probe.changed().await.is_err() { return; }
         }
-        let state = app.state::<AppState>();
-        if !observation.source.context_unchanged()
-            || !state.pending_highlight.lock().unwrap().as_ref().is_some_and(|pending| pending.generation == id)
-        {
-            return;
+        if observation.source.context_unchanged() {
+            dispatch(&app, Event::CalendarSuggested { generation: id });
         }
-        dispatch(&app, Event::CalendarSuggested);
     });
 }
 
 async fn follow_calendar(app: &AppHandle, session: u64, mut probe: watch::Receiver<Vec<Draft>>) {
     loop {
-        let drafts = probe.borrow_and_update().clone();
         let closed = probe.has_changed().is_err();
+        let drafts = probe.borrow_and_update().clone();
         let state = app.state::<AppState>();
         if state.check(session).is_err() { break; }
         let view = state.with_session(session, |active| {
             if active.model_job != 0 || active.cancellation.load(Ordering::Acquire) {
                 return None;
             }
-            let changed = active.view.calendar_pending != (drafts.is_empty() && !closed)
+            let extracting = !closed;
+            let changed = active.view.calendar_pending != extracting
                 || match &active.view.outcome {
                     Some(Outcome::Calendar { drafts: previous, .. }) => previous.len() < drafts.len(),
                     _ => !drafts.is_empty(),
                 };
             if !changed { return None; }
-            active.view.calendar_pending = drafts.is_empty() && !closed;
+            active.view.calendar_pending = extracting;
             if !drafts.is_empty() || (closed && active.view.chosen == Some(ActionId::Calendar)) {
                 active.view.chosen = Some(ActionId::Calendar);
                 active.view.automatic_calendar = true;
@@ -536,9 +538,9 @@ async fn follow_calendar(app: &AppHandle, session: u64, mut probe: watch::Receiv
     }
 }
 
-fn analyze_calendar(app: &AppHandle, session: u64) {
+fn analyze_calendar(app: &AppHandle, session: u64, generation: u64) {
     let state = app.state::<AppState>();
-    let observation = state.pending_highlight.lock().unwrap().take();
+    let observation = state.pending_highlight.lock().unwrap().take_if(|p| p.generation == generation);
     let probe = observation.as_ref().and_then(|observation| {
         state.calendar_probe.lock().unwrap().as_ref()
             .filter(|probe| probe.peek == Some(observation.generation))
@@ -551,6 +553,7 @@ fn analyze_calendar(app: &AppHandle, session: u64) {
             let mut active = Session::from_observation(session, observation, config);
             active.view.chosen = Some(ActionId::Calendar);
             active.view.automatic_calendar = true;
+            active.view.calendar_pending = probe.has_changed().is_ok();
             active.view.outcome = Some(calendar_action::selection_outcome(&active.config, &active.context, drafts));
             store(app, active);
             dispatch(app, Event::Ready { session, surface: Surface::Panel });
@@ -936,7 +939,7 @@ impl Host for AppHost {
         if event.kind == InputKind::Down(crate::platform::Button::Left)
             && !state.surfaces.rect(PANEL).is_some_and(|rect| rect.contains(event.point.0, event.point.1))
             && let Some(session) = state.session.lock().unwrap().as_ref()
-                .filter(|active| active.view.calendar_pending).map(|active| active.view.session)
+                .filter(|active| active.view.calendar_pending && !active.view.automatic_calendar).map(|active| active.view.session)
         {
             // The user started interacting outside the pending selection review.
             let app = app.clone();

@@ -60,7 +60,7 @@ pub enum Event {
     Escape,
     /// The user picked a suggestion in the peek.
     ActionChosen,
-    CalendarSuggested,
+    CalendarSuggested { generation: u64 },
     /// A hotkey, tray item or deep link asked to capture into a surface.
     CaptureRequested(Surface),
     /// Analysis for `session` produced something to show.
@@ -95,7 +95,7 @@ pub enum Effect {
     Begin { session: u64, surface: Surface },
     /// Turn the hover observation into `session` and run the chosen action.
     AnalyzeHover { session: u64 },
-    AnalyzeCalendar { session: u64 },
+    AnalyzeCalendar { session: u64, generation: u64 },
     Show { session: u64, surface: Surface },
     /// Start or stop the card following the pointer.
     Track(bool),
@@ -212,10 +212,10 @@ impl Machine {
             };
         }
         match (self.phase, event) {
-            (Phase::Idle | Phase::HoverPeek, Event::CalendarSuggested) if self.cursor_mode => {
+            (Phase::Idle | Phase::HoverPeek, Event::CalendarSuggested { generation }) if self.cursor_mode => {
                 let session = self.begin(Phase::Analyzing);
                 self.surface = Surface::Panel;
-                vec![HidePeek, AnalyzeCalendar { session }, Publish]
+                vec![HidePeek, AnalyzeCalendar { session, generation }, Publish]
             }
             // ── Idle ──────────────────────────────────────────────────────
             (Phase::Idle, Event::Hovered) if self.cursor_mode => {
@@ -433,6 +433,20 @@ mod tests {
             now,
         );
         session
+    }
+
+    #[test]
+    fn a_confirmed_highlight_opens_one_review_and_cannot_replace_a_chosen_action() {
+        let (mut on, now) = machine(true);
+        on.step(Event::Hovered, now);
+        let confirmed = Event::CalendarSuggested { generation: 17 };
+        assert_eq!(on.step(confirmed, now), vec![HidePeek, AnalyzeCalendar { session: 1, generation: 17 }, Publish]);
+        on.step(Event::Ready { session: 1, surface: Surface::Panel }, now);
+        assert!(on.step(confirmed, now).is_empty());
+        on.step(Event::Escape, now);
+        on.step(Event::Hovered, now);
+        on.step(Event::ActionChosen, now);
+        assert!(on.step(confirmed, now).is_empty());
     }
 
     #[test]

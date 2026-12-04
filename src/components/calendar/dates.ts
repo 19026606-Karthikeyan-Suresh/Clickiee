@@ -6,8 +6,7 @@
 const DAY = 86_400_000;
 
 export function toDate(day: string) {
-  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d));
+  return new Date(day.slice(0, 10) + "T00:00:00Z");
 }
 
 export function fromDate(date: Date) {
@@ -15,6 +14,11 @@ export function fromDate(date: Date) {
 }
 
 export const dayOf = (wall: string) => wall.slice(0, 10);
+
+export function dated(value: string) {
+  const date = toDate(value);
+  return Number.isFinite(date.getTime()) && fromDate(date) === dayOf(value);
+}
 
 export function addDays(day: string, count: number) {
   return fromDate(new Date(toDate(day).getTime() + count * DAY));
@@ -55,7 +59,9 @@ export function clockLabel(minutes: number) {
 
 /** "Tue 6 Apr, 18:00 – 22:00", or just the day(s) for all-day events. */
 export function spanLabel(start: string, end: string, allDay: boolean) {
-  if (!start || !end) return "No valid time yet";
+  if (!dated(start) || !dated(end) || (!allDay && (!inputValue(start, false) || !inputValue(end, false)))) {
+    return [start, end].filter(Boolean).join(" – ") || "Date and time needed";
+  }
   if (allDay) {
     const last = addDays(dayOf(end), -1);
     return last === dayOf(start) ? fullDay.format(toDate(start)) : fullDay.format(toDate(start)) + " – " + fullDay.format(toDate(last));

@@ -75,6 +75,7 @@ pub struct Surfaces {
 struct Signal {
     seq: u64,
     state: &'static str,
+    work_size: Option<(f64, f64)>,
 }
 
 /// Where a surface ended up, returned to the webview for its entrance.
@@ -104,6 +105,12 @@ fn default_size(label: &str) -> (f64, f64) {
         STATUS => status::SIZE,
         _ => (420., 520.),
     }
+}
+
+fn bounded_size(label: &str, size: (f64, f64), monitor: Monitor) -> (f64, f64) {
+    let width = size.0.clamp(120., if label == PANEL { 1200. } else { 900. });
+    (width.min(f64::from(monitor.work.w) / monitor.scale),
+     size.1.clamp(48., 900.).min(f64::from(monitor.work.h) / monitor.scale))
 }
 
 /// Creates (or returns) a surface window. All start hidden.
@@ -137,6 +144,8 @@ pub fn window(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
         return Ok(window);
     }
     let (w, h) = default_size(label);
+    // WebView2 must deliver HTML drag events to the task rows and day headers.
+    let builder = if label == PANEL { builder.disable_drag_drop_handler() } else { builder };
     let window = builder
         .decorations(false)
         .transparent(true)
@@ -229,6 +238,7 @@ impl Surfaces {
             Signal {
                 seq,
                 state: "enter",
+                work_size: monitor_for(anchor).map(|m| (f64::from(m.work.w) / m.scale, f64::from(m.work.h) / m.scale)),
             },
         );
         let app = app.clone();
@@ -260,10 +270,12 @@ impl Surfaces {
             }
         };
         let monitor = monitor_for(pending.anchor).ok_or("No monitor is available.")?;
-        let size = (size.0.clamp(120., 900.), size.1.clamp(48., 900.));
+        let size = bounded_size(label, size, monitor);
         let rect = match pending.anchor {
-            Some(anchor) => place(monitor.work, anchor, size, monitor.scale, gap(label)),
-            None => {
+            Some(anchor) if label != PANEL || size.0 <= 440. => {
+                place(monitor.work, anchor, size, monitor.scale, gap(label))
+            }
+            _ => {
                 let w = (size.0 * monitor.scale).round() as i32;
                 let h = (size.1 * monitor.scale).round() as i32;
                 Rect::new(
@@ -342,11 +354,11 @@ impl Surfaces {
 
     /// The webview's content changed size (DIP).
     pub fn resize(&self, app: &AppHandle, label: &str, size: (f64, f64)) -> Result<(), String> {
-        let size = (size.0.clamp(120., 900.), size.1.clamp(48., 900.));
         let Some((rect, anchor)) = self.placed.lock().unwrap().get(label).copied() else {
             return Ok(());
         };
         let monitor = monitor_for(anchor.or(Some(rect.center()))).ok_or("No monitor.")?;
+        let size = bounded_size(label, size, monitor);
         if label == CARD
             && self.follow_card.load(Ordering::Acquire)
             && let Some(driver) = app.state::<AppState>().driver.get()
@@ -401,7 +413,7 @@ impl Surfaces {
         }
         let seq = self.next();
         self.hiding.lock().unwrap().insert(label.to_owned(), seq);
-        let _ = app.emit_to(label, "surface", Signal { seq, state: "exit" });
+        let _ = app.emit_to(label, "surface", Signal { seq, state: "exit", work_size: None });
         let app = app.clone();
         let label = label.to_owned();
         tauri::async_runtime::spawn(async move {
@@ -566,6 +578,15 @@ impl Surfaces {
 mod tests {
     use super::*;
     use crate::app::state::ModelStatus;
+
+    #[test]
+    fn a_wide_review_fits_the_scaled_work_area() {
+        let work = Rect::new(-1920, 0, 1920, 1040);
+        let mut monitor = Monitor { bounds: work, work, scale: 1. };
+        assert_eq!(bounded_size(PANEL, (1120., 830.), monitor), (1120., 830.));
+        monitor.scale = 2.;
+        assert_eq!(bounded_size(PANEL, (1120., 830.), monitor), (960., 520.));
+    }
 
     #[test]
     fn the_ready_notice_never_replaces_a_guide_or_badges() {

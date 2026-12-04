@@ -19,6 +19,15 @@ static TIME: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
+/// A quoted time of day or explicit all-day wording can support a model draft.
+/// A day of the month, even if it happens to be a valid hour, cannot.
+pub fn scheduling_time(text: &str) -> bool {
+    static OTHER: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+        r"(?ix)\b(?:all[\s-]day|at\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)|o['’]clock|half\s+past|quarter\s+(?:past|to))\b|\d{1,2}\s*(?:h(?:eures?)?\b|時|时|點|点)|全天|終日|ganztägig|toute\s+la\s+journée|todo\s+el\s+día"
+    ).unwrap());
+    TIME.is_match(text) || OTHER.is_match(text)
+}
+
 /// The text proposes or lists a concrete event: an event word plus a date
 /// or time, or a schedule (several dates and several times, as in a table).
 pub fn mentions_event(text: &str) -> bool {

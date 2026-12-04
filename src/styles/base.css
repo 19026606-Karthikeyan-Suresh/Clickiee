@@ -81,7 +81,8 @@ kbd { font: inherit; font-size: .92em; padding: 0 5px; border: 1px solid #4d6055
 @keyframes blink { to { opacity: 0; } }
 
 .rewrite-text { display: grid; gap: 12px; }
-.rewrite-text section { min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.rewrite-text section { min-width: 0; padding: 11px 12px; border: 1px solid var(--edge); border-radius: 10px; }
+.rewrite-text section:last-child { background: var(--new-bg); }
 .rewrite-text h2 { margin: 0 0 5px; font-size: 12px; }
 .rewrite-text p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rewrite-text .text-button { margin-top: 5px; padding-inline: 0; }

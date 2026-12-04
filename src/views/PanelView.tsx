@@ -37,6 +37,7 @@ export function PanelView() {
   const [capture, setCapture] = useState<Capture | null>(null);
   const [request, setRequest] = useState("");
   const [mode, setMode] = useState<PanelMode | null>(null);
+  const [showCommands, setShowCommands] = useState(false);
   const [response, setResponse] = useState<Outcome | null>(null);
   const [partial, setPartial] = useState("");
   const [unsaved, setUnsaved] = useState<Results | null>(null);
@@ -62,6 +63,7 @@ export function PanelView() {
       activeSession.current = next.session;
       ticket.current++;
       setRequest("");
+      setShowCommands(false);
       setMode(next.mode === "guide" ? "guide" : modeFor(next.chosen) ??
         (next.suggestion === "rewrite" || next.suggestion === "highlight" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
       setResponse(next.outcome);
@@ -238,25 +240,27 @@ export function PanelView() {
   const pressPreview = response?.kind === "press" ? response.preview
     : !mode && !response && !loading && !pressed ? capture?.activation : null;
   const probing = capture?.calendar_pending && manuallyChosen.current !== capture.session;
-  const draggable = capture?.mode !== "cursor" || undefined;
+  const reviewing = response?.kind === "calendar";
+  const draggable = reviewing || capture?.mode !== "cursor" || undefined;
   return <div ref={root} className="frame">
     <main className="surface panel" data-state={surface.state} style={surface.style}
-      data-wide={response?.kind === "calendar" || undefined}>
+      data-wide={reviewing || undefined}>
       <header className="titlebar" data-tauri-drag-region={draggable}>
         <span className="brand-icon"><PaperPlane size={16} /></span>
         <h1 data-tauri-drag-region={draggable}>Clickiee</h1>
         {!!capture?.redactions && <span className="privacy" title="Passwords, keys and tokens are hidden before anything is read.">
           <ShieldCheck size={14} />{capture.redactions} hidden for privacy</span>}
-        <CursorSwitch label="Cursor" />
-        <OpenHotkeySwitch label="Alt+Shift+C" />
+        {reviewing ? <button className="text-button" aria-expanded={showCommands}
+          onClick={() => setShowCommands(open => !open)}>Other actions</button> :
+          <><CursorSwitch label="Cursor" /><OpenHotkeySwitch label="Alt+Shift+C" /></>}
         <button className="icon-button" title="Settings" aria-label="Settings" onClick={() => void commands.openSettings().catch(() => {})}><Settings2 size={17} /></button>
         <button className="icon-button" title="Close (Esc)" aria-label="Close" onClick={() => act(commands.dismiss)}><X size={18} /></button>
       </header>
-      <CommandBar input={input} request={request} mode={mode} disabled={!ready || working}
-        onRequest={setRequest} onSubmit={submit} onMode={chooseMode} />
+      {(!reviewing || showCommands) && <CommandBar input={input} request={request} mode={mode} disabled={!ready || working}
+        onRequest={setRequest} onSubmit={submit} onMode={chooseMode} />}
       <div className="content">
         {unsaved && !showUnsaved && <UnsavedNotice onOpen={() => setShowUnsaved(true)} />}
-        {probing && !loading && <p className="loading" role="status"><i /> Checking the selection on this computer…</p>}
+        {probing && !reviewing && !loading && <p className="loading" role="status"><i /> Checking the selection on this computer…</p>}
         {loading && !partial && <p className="loading" role="status"><i /> Thinking on this computer&hellip;</p>}
         {loading && partial && <p className="answer panel-content streaming">{partial}<i className="caret" aria-hidden="true" /></p>}
         {message && <p className="message panel-content reveal" role="status">{message}</p>}
@@ -282,8 +286,9 @@ export function PanelView() {
         {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace} original={response.original}
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
           onReplace={() => act(session => commands.useAnswer(session, true))} />}
-        {response?.kind === "calendar" && capture && <CalendarReview key={revision} drafts={response.drafts} preferred={response.preferred_calendar}
+        {response?.kind === "calendar" && capture && <CalendarReview key={capture.session + "-" + revision} drafts={response.drafts} preferred={response.preferred_calendar}
           lines={response.lines} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"}
+          extracting={!!probing}
           autoFocus={surface.shown && capture.automatic_calendar && manuallyChosen.current !== capture.session} />}
         {response?.kind === "guide" && <GuideView steps={response.steps} step={step}
           onStep={delta => act(session => commands.guideStep(session, delta))} onExit={() => act(commands.dismiss)} />}
