@@ -132,10 +132,6 @@ fn read_enlarged(
     ))
 }
 
-pub fn mask(frame: Frame, vision: bool) -> Result<Masked, String> {
-    scan(frame, vision, |_| true)
-}
-
 /// Vision masking for a walkthrough: OCR and secret blackout run on the
 /// full-resolution pixels, and only the PNG sent to the model is downscaled.
 pub fn mask_scaled(frame: Frame, max_edge: u32) -> Result<Masked, String> {
@@ -343,7 +339,7 @@ mod tests {
         let Ok(path) = std::env::var("CLICKIEE_OCR_IMAGE") else {
             return;
         };
-        let masked = mask(image_file(&path), false).unwrap();
+        let masked = scan(image_file(&path), false, |_| true).unwrap();
         println!(
             "--- OCR text ---\n{}\n--- layout ---\n{}",
             masked.text,
@@ -542,7 +538,7 @@ mod tests {
         let frame = Frame::new(Rect::new(-100, 60, width, height), pixels).unwrap();
         let masked = match scaled {
             Some(edge) => mask_scaled(frame, edge).unwrap(),
-            None => mask(frame, true).unwrap(),
+            None => mask_scaled(frame, u32::MAX).unwrap(),
         };
         if let Some(edge) = scaled {
             assert!(masked.png_size.0 <= edge && masked.png_size.1 <= edge);

@@ -18,7 +18,7 @@ export type Draft = {
   assignment_reminder?: boolean;
   assumptions?: { assumed_end: boolean; ambiguous_date: string; alternative_venues: string[] };
 };
-export type Step = { instruction: string; rect: Rect };
+export type StepSummary = { instruction: string };
 export type Line = { text: string; rect: Rect };
 export type Availability = "Free" | "Busy" | "Unknown";
 export type Badge = { rect: Rect; label: Availability };
@@ -75,7 +75,7 @@ export type Outcome =
   | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[]; page?: PageInfo }
   | { kind: "answer"; text: string; replace: boolean; original: string | null; style?: Style }
   | { kind: "summary"; digest: Digest; style: Style; text: string }
-  | { kind: "guide"; steps: Step[] }
+  | { kind: "guide"; steps: StepSummary[] }
   | { kind: "agent"; id: string; plan: { steps: Call[] } }
   | { kind: "press"; preview: Activation };
 
@@ -116,9 +116,9 @@ export type MenuLayout = { above: boolean; launcher_top: number };
 export type QuickSetting = "peek_enabled" | "highlight_peek" | "snap_on_double_click";
 export type QuickSettings = Record<QuickSetting, boolean>;
 
-export type OverlayKind = "none" | "guide" | "badges" | "notice";
+export type OverlayKind = "none" | "badges" | "notice";
 export type Overlay = {
-  session: number; kind: OverlayKind; bounds: Rect | null; step: Step | null;
+  session: number; kind: OverlayKind; bounds: Rect | null;
   cursor: [number, number] | null; index: number; count: number; badges: Badge[]; message: string;
 };
 

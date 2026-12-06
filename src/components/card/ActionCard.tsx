@@ -52,7 +52,7 @@ function Summary({ outcome }: { outcome: Outcome }) {
       <p>{outcome.drafts.length === 1 ? "Found 1 event." : "Found " + outcome.drafts.length + " events."} Nothing is saved until you review it.</p>
       <ul className="card-list">{outcome.drafts.slice(0, 3).map((draft, i) => <li key={i}>{draft.title || "Untitled event"}</li>)}</ul>
     </div>;
-    case "guide": return <p className="card-summary">{outcome.steps.length} {outcome.steps.length === 1 ? "step" : "steps"} ready. Clickiee highlights each one; you do the clicking.</p>;
+    case "guide": return <p className="card-summary">{outcome.steps.length} {outcome.steps.length === 1 ? "step" : "steps"} ready.</p>;
     case "agent": return <p className="card-summary">{outcome.plan.steps.length} tool {outcome.plan.steps.length === 1 ? "step" : "steps"} planned. Nothing runs until you approve.</p>;
   }
 }

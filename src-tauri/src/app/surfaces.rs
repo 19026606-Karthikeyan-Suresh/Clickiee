@@ -592,7 +592,6 @@ mod tests {
     fn the_ready_notice_never_replaces_a_guide_or_badges() {
         assert!(ready_notice_allowed(OverlayKind::None));
         assert!(ready_notice_allowed(OverlayKind::Notice));
-        assert!(!ready_notice_allowed(OverlayKind::Guide));
         assert!(!ready_notice_allowed(OverlayKind::Badges));
     }
 

@@ -3,7 +3,7 @@
 //   peek      hover suggestions
 //   card      the analysis card that follows the pointer
 //   snap      one Snap Mode overlay per monitor (?monitor=<index>)
-//   overlay   click-through guide steps, calendar badges and notices
+//   overlay   click-through calendar badges and notices
 //   settings  the Settings window
 //   toggle    the floating cursor-mode button and its radial menu
 //   status    the badge beside the pointer while the model works

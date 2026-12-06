@@ -1,4 +1,4 @@
-// The click-through overlay: guide highlights, calendar badges beside times
+// The click-through overlay: calendar badges beside times
 // in a snipped area, and short notices. Everything is positioned with
 // transform so step changes glide instead of jumping.
 
@@ -53,24 +53,5 @@ export function OverlayView() {
     </div>;
   })}</>;
 
-  if (overlay.kind === "guide" && overlay.step) {
-    const target = local(overlay.step.rect);
-    const cursor = overlay.cursor ?? [overlay.step.rect.x - 52, overlay.step.rect.y - 42];
-    const from = { x: (cursor[0] - bounds.x) * xScale, y: (cursor[1] - bounds.y) * yScale };
-    const control = { x: (from.x + target.x) / 2, y: Math.min(from.y, target.y) - 36 };
-    const tipBelow = target.y < size.height - 110;
-    return <>
-      <div className="target" style={at(target.x, target.y, { width: target.w, height: target.h })}>
-        <span>{overlay.index + 1}</span>
-      </div>
-      <svg className="beacon" aria-hidden="true"><path key={overlay.index} pathLength={1} d={
-        "M " + from.x + " " + from.y + " Q " + control.x + " " + control.y + " " + target.x + " " + target.y
-      } /></svg>
-      <div className="guide-tip" style={at(Math.max(8, Math.min(size.width - 275, target.x)),
-        tipBelow ? target.y + target.h + 12 : Math.max(0, target.y - 84))}>
-        <span key={overlay.index} className="reveal">{overlay.step.instruction}</span>
-      </div>
-    </>;
-  }
   return null;
 }

@@ -186,8 +186,6 @@ pub trait WindowInspector {
 
 /// Pixel capture. Every function runs the privacy guard before reading pixels.
 pub trait ScreenCapture {
-    /// Pixels of one window, clipped to that window.
-    fn capture_window(source: &Source, blocklist: &[String]) -> Result<Frame, String>;
     /// Pixels of a desktop region across apps. Every window touching the region
     /// is checked: blocked windows are blacked out, and the capture fails closed
     /// when a window's privacy cannot be verified.
@@ -202,7 +200,6 @@ pub trait ScreenCapture {
 /// OCR plus secret masking. Vision callers must use `vision = true`, which
 /// fails closed when no text can be verified.
 pub trait TextRecognition {
-    fn mask(frame: Frame, vision: bool) -> Result<Masked, String>;
     /// Like `mask(frame, true)`, but OCR and secret blackout run at full
     /// resolution and only the PNG is downscaled (longest edge `max_edge`).
     #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.

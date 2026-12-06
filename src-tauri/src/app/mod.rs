@@ -55,7 +55,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             current_capture,
             process,
-            guide_step,
             calendar_badges,
             retry_schedule_row,
             dismiss,

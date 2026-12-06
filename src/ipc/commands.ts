@@ -32,7 +32,6 @@ export const commands = {
   useAnswer: (session: number, replace: boolean) => invoke<void>("use_answer", { session, replace }),
   approveCursor: (session: number, id: string) => invoke<void>("approve_cursor", { session, id }),
   dismiss: (session: number) => invoke<void>("dismiss", { session }),
-  guideStep: (session: number, delta: number) => invoke<void>("guide_step", { session, delta }),
   calendarBadges: (session: number, badges: Badge[]) => invoke<void>("calendar_badges", { session, badges }),
   runAgent: (session: number, id: string) => invoke<void>("run_agent", { session, id }),
   stopAgent: (session: number) => invoke<void>("stop_agent", { session }),

@@ -4,7 +4,7 @@
 use super::window::{Layer, Source, layers, with_uia};
 use crate::platform::{BLOCKED, ForegroundScope, Frame, Rect};
 use std::{mem::size_of, ptr::null_mut};
-use windows_sys::Win32::{Graphics::Gdi::*, Storage::Xps::PrintWindow};
+use windows_sys::Win32::Graphics::Gdi::*;
 
 const PIXEL_LIMIT: i64 = 24_000_000;
 const LAYER_LIMIT: usize = 64;
@@ -81,21 +81,6 @@ impl Drop for Canvas {
             DeleteDC(self.dc);
         }
     }
-}
-
-/// Captures one window's own pixels (even when partly covered).
-pub fn window(source: &Source, blocklist: &[String]) -> Result<Frame, String> {
-    source.guard(blocklist)?;
-    if source.password_focused() {
-        return Err(BLOCKED.into());
-    }
-    let canvas = Canvas::new(source.bounds)
-        .map_err(|_| "This window is too large to capture safely.".to_owned())?;
-    let rendered = unsafe { PrintWindow(source.hwnd(), canvas.dc, 2 /* PW_RENDERFULLCONTENT */) };
-    if rendered == 0 || !source.context_unchanged() {
-        return Err("Windows could not capture this window.".into());
-    }
-    canvas.into_frame()
 }
 
 /// What to do with each window that a region capture touches.

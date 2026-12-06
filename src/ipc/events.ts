@@ -16,7 +16,6 @@ export type Events = {
   snap: SnapSignal;
   "snap-rect": Rect;
   "answer-stream": Delta;
-  "guide-index": [number, number];
   "agent-progress": Progress;
   "model-status": ModelStatus;
   "open-hotkey": boolean;

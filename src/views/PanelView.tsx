@@ -9,7 +9,7 @@ import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { CalendarReview } from "../components/calendar/CalendarReview";
 import { CommandBar, type PanelMode } from "../components/panel/CommandBar";
-import { AnswerView, GuideView, PressReview, SavedEvents, SummaryResult, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
+import { AnswerView, PressReview, SavedEvents, SummaryResult, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
 import { StreamingSummary } from "../components/SummaryView";
 import { StyleChips } from "../components/StyleChips";
 import { commands } from "../ipc/commands";
@@ -58,7 +58,6 @@ export function PanelView() {
   const [message, setMessage] = useState("");
   const [pressing, setPressing] = useState(false);
   const [pressed, setPressed] = useState(false);
-  const [step, setStep] = useState(0);
   const [progress, setProgress] = useState<Record<number, Progress>>({});
   const [toolState, setToolState] = useState<"pending" | "running" | "finished">("pending");
   const activeSession = useRef(0);
@@ -91,7 +90,6 @@ export function PanelView() {
         if (activeSession.current === next.session) setUnsaved(results);
       }).catch(() => {});
       setLoading(false);
-      setStep(0);
       setProgress({});
       setToolState("pending");
       setPressed(false);
@@ -109,7 +107,6 @@ export function PanelView() {
     void commands.currentCapture().then(current => { if (current) receive(current); })
       .catch(error => setMessage(errorText(error)));
   });
-  useEvent("guide-index", ([session, index]) => { if (session === activeSession.current) setStep(index); });
   useEvent("agent-progress", payload => {
     if (payload.session === activeSession.current) setProgress(current => ({ ...current, [payload.index]: payload }));
   });
@@ -128,7 +125,6 @@ export function PanelView() {
     setResponse(null);
     setPartial("");
     setMessage("");
-    setStep(0);
     setProgress({});
     setToolState("pending");
     try {
@@ -319,8 +315,7 @@ export function PanelView() {
           lines={response.lines} page={response.page} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"}
           extracting={!!probing} warnings={capture.scan_warnings}
           autoFocus={surface.shown && capture.automatic_calendar && manuallyChosen.current !== capture.session} />}
-        {response?.kind === "guide" && <GuideView steps={response.steps} step={step}
-          onStep={delta => act(session => commands.guideStep(session, delta))} onExit={() => act(commands.dismiss)} />}
+        {response?.kind === "guide" && <p className="muted reveal">Walkthrough started: {response.steps.length} {response.steps.length === 1 ? "step" : "steps"}. Follow the card beside each highlight.</p>}
         {response?.kind === "agent" && <ToolPlanReview steps={response.plan.steps} progress={progress} state={toolState}
           onRun={() => void runTools(response.id)} onStop={() => act(commands.stopAgent)} />}
       </div>

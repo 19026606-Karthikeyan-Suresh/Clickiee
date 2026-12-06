@@ -22,6 +22,7 @@ use crate::{
         win::window::describe,
     },
     services::{ai, calendar::Draft, page, settings},
+    walkthrough::PlannedStep,
 };
 use serde::Serialize;
 use std::{
@@ -106,7 +107,7 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             state.surfaces.dismiss(app, CARD);
             state.surfaces.dismiss(app, PANEL);
             let mut overlay = state.overlay.lock().unwrap();
-            if matches!(overlay.kind, OverlayKind::Guide | OverlayKind::Badges) {
+            if overlay.kind == OverlayKind::Badges {
                 *overlay = Default::default();
                 drop(overlay);
                 state.surfaces.render_overlay(app);
@@ -284,6 +285,13 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
         }
     };
     let app = app.clone();
+    if mode == Mode::Guide {
+        // The picture is taken when the request runs; load the vision model meanwhile.
+        let settings = config.clone();
+        tauri::async_runtime::spawn(async move {
+            ai::warm_vision(&settings, || ()).await;
+        });
+    }
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         let _serial = state.capture_lock.lock().unwrap();
@@ -298,14 +306,6 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                 Mode::Selection => {
                     let (context, hash, editable) = Native::selection(source, &config.blocklist)?;
                     Ok((context, Some((hash, editable)), None))
-                }
-                Mode::Guide => {
-                    let frame = Native::capture_window(source, &config.blocklist)?;
-                    let image = Native::mask(frame, true)?;
-                    let mut context = describe(source);
-                    context.text.clone_from(&image.text);
-                    context.redactions += image.redactions;
-                    Ok((context, None, Some(Arc::new(image))))
                 }
                 _ => {
                     if source.guard(&config.blocklist).is_err() {
@@ -840,7 +840,7 @@ impl JobHost for ActionHost {
         }).unwrap_or(false)
     }
 
-    fn recapture(&self) -> Recapture<'_> {
+    fn recapture(&self, restore_panel: bool) -> Recapture<'_> {
         Box::pin(async move {
             let state = self.app.state::<AppState>();
             let (source, blocklist) = state
@@ -857,14 +857,18 @@ impl JobHost for ActionHost {
             let masked = tauri::async_runtime::spawn_blocking(move || {
                 let state = app.state::<AppState>();
                 let _serial = state.capture_lock.lock().unwrap();
+                // Re-read the window so a move or resize since the panel opened is seen.
+                let source = source.refresh()?;
                 if !source.focused_again() {
                     return Err("Could not refocus the original app.".into());
                 }
-                Native::mask(Native::capture_window(&source, &blocklist)?, true)
+                let frame = Native::capture_app(&source, &blocklist)?;
+                Native::mask_scaled(frame, crate::walkthrough::VISION_MAX_EDGE)
             })
             .await
             .map_err(|_| "The guide capture did not complete.")?;
-            if self.current()
+            if restore_panel
+                && self.current()
                 && let Some(panel) = &panel
             {
                 panel.show().ok();
@@ -872,6 +876,12 @@ impl JobHost for ActionHost {
             }
             Ok(Arc::new(masked?))
         })
+    }
+
+    fn walkthrough(&self, steps: Vec<PlannedStep>) {
+        self.app
+            .state::<AppState>()
+            .with_session(self.session, |active| active.walk_steps = Some(steps));
     }
 }
 
@@ -893,7 +903,7 @@ pub async fn run_action(
         .with_session(session, |active| {
             active.agent = None;
             active.last_answer.clear();
-            active.guide.clear();
+            active.walk_steps = None;
             (
                 active.config.clone(),
                 Arc::clone(&active.context),
@@ -941,46 +951,12 @@ pub async fn run_action(
                 Outcome::Agent { id, plan } => {
                     active.agent = Some((*id, plan.clone(), settings.servers.clone()));
                 }
-                Outcome::Guide { steps } => {
-                    active.guide.clone_from(steps);
-                    active.index = 0;
-                }
-                Outcome::Calendar { .. } | Outcome::Press { .. } => {}
+                Outcome::Calendar { .. } | Outcome::Press { .. } | Outcome::Guide { .. } => {}
             }
             Ok(())
         })
         .ok_or("The capture has expired.")??;
-    if matches!(outcome, Outcome::Guide { .. }) {
-        update_guide(app, session);
-    }
     Ok(outcome)
-}
-
-/// Shows the current guide step (or clears the guide when finished).
-pub fn update_guide(app: &AppHandle, session: u64) {
-    let state = app.state::<AppState>();
-    let Some((overlay, index)) = state.with_session(session, |active| {
-        let overlay = active
-            .guide
-            .get(active.index)
-            .cloned()
-            .map(|step| super::state::Overlay {
-                session,
-                kind: OverlayKind::Guide,
-                bounds: Some(Native::virtual_bounds()),
-                step: Some(step),
-                cursor: active.source.as_ref().map(|source| source.cursor),
-                index: active.index,
-                count: active.guide.len(),
-                ..Default::default()
-            });
-        (overlay, active.index)
-    }) else {
-        return;
-    };
-    *state.overlay.lock().unwrap() = overlay.unwrap_or_default();
-    state.surfaces.render_overlay(app);
-    let _ = app.emit_to(PANEL, "guide-index", (session, index));
 }
 
 /// The driver's view of the app.
@@ -1061,31 +1037,13 @@ impl Host for AppHost {
             let app = app.clone();
             tauri::async_runtime::spawn(async move { dispatch(&app, Event::Dismissed { session }); });
         }
-        let mut advance = None;
+        let mut active = state.session.lock().unwrap();
+        if let Some(session) = active.as_mut()
+            && event.kind == InputKind::Move
+            && session.running
+            && session.cancel_on_mouse
         {
-            let mut active = state.session.lock().unwrap();
-            let Some(session) = active.as_mut() else {
-                return;
-            };
-            if event.kind == InputKind::Move && session.running && session.cancel_on_mouse {
-                session.cancel();
-            } else if event.kind == InputKind::Up(crate::platform::Button::Left)
-                && session
-                    .guide
-                    .get(session.index)
-                    .is_some_and(|step| step.rect.contains(event.point.0, event.point.1))
-                && session
-                    .source
-                    .as_ref()
-                    .is_some_and(|source| source.current())
-            {
-                session.index += 1;
-                advance = Some(session.view.session);
-            }
-        }
-        if let Some(session) = advance {
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move { update_guide(&app, session) });
+            session.cancel();
         }
     }
 

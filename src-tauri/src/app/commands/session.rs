@@ -6,7 +6,7 @@ use crate::{
     app::{
         allow,
         entry::Mode,
-        flows::{self, dispatch, run_action, update_guide},
+        flows::{self, dispatch, run_action},
         status,
         state::{AppState, Badge, Overlay, OverlayKind, View},
         surfaces::{CARD, OVERLAY, PANEL, SETTINGS},
@@ -193,20 +193,6 @@ pub fn apply_page_context(
         }
     });
     Ok((draft, page))
-}
-
-#[tauri::command]
-pub fn guide_step(app: AppHandle, window: WebviewWindow, session: u64, delta: i32) -> Result<(), String> {
-    allow(&window, &[PANEL])?;
-    app.state::<AppState>()
-        .with_session(session, |active| {
-            active.index = (active.index as i32)
-                .saturating_add(delta)
-                .clamp(0, active.guide.len() as i32) as usize;
-        })
-        .ok_or("The guide has expired.")?;
-    update_guide(&app, session);
-    Ok(())
 }
 
 #[tauri::command]
