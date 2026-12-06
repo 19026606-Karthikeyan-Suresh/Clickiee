@@ -4,7 +4,7 @@
 use super::{
     entry::Mode,
     state::{AppState, CardStatus, ModelStatus, OverlayKind, Peek, Session},
-    status, walkthrough,
+    status, voice, walkthrough,
     surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
     toggle::TOGGLE,
 };
@@ -12,13 +12,13 @@ use crate::{
     analysis::{
         ActionId, Job, JobHost, Offer, Outcome, Payload, Style,
         actions::calendar as calendar_action,
-        pipeline::{self, Recapture},
+        pipeline::{self, Controls, Recapture},
     },
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
     platform::{
         Context, Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, Source, TextAccess,
         TextRecognition, WindowInspector,
-        accessibility::{Observation, Suggestion},
+        accessibility::{Observation, Request, Suggestion},
         win::window::describe,
     },
     services::{ai, calendar::Draft, page, settings},
@@ -204,6 +204,7 @@ fn cancel(app: &AppHandle, session: u64) {
     status::reset(app);
     let state = app.state::<AppState>();
     walkthrough::stop(app, session);
+    voice::session_ended(app, session);
     *state.task_drag.lock().unwrap() = None;
     let mut active = state.session.lock().unwrap();
     if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {
@@ -262,13 +263,31 @@ fn store(app: &AppHandle, mut session: Session) {
     let previous = state.session.lock().unwrap().replace(session);
     if let Some(previous) = previous {
         previous.cancel();
+        voice::session_ended(app, previous.view.session);
     }
 }
 
 /// Panel captures: selection, guide and command bar.
 fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
     let config = settings::load(app).unwrap_or_default();
-    let source = Native::foreground();
+    let mut source = Native::foreground();
+    // A voice question asked while Clickiee's panel is in front is about the
+    // app behind it: bring that app back, then guard it as usual.
+    let mut refocus = false;
+    if mode == Mode::Voice
+        && source.is_err()
+        && app.get_webview_window(PANEL).is_some_and(|window| window.is_focused().unwrap_or(false))
+        && let Some(previous) = app
+            .state::<AppState>()
+            .session
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|active| active.source.clone())
+    {
+        source = Ok(previous);
+        refocus = true;
+    }
     let anchor = source
         .as_ref()
         .map(|source| source.cursor)
@@ -280,7 +299,8 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
     store(app, fresh);
     let source = match source {
         Ok(source) => Some(source),
-        Err(_) if mode == Mode::Palette => None,
+        // Nothing to guard: the question is about no app in particular.
+        Err(_) if matches!(mode, Mode::Palette | Mode::Voice) => None,
         Err(error) => {
             report(app, session, error);
             return;
@@ -300,6 +320,20 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
         if state.check(session).is_err() {
             return;
         }
+        let source = match source {
+            Some(previous) if refocus => match previous.refresh() {
+                Ok(again) if again.focused_again() => {
+                    state.with_session(session, |active| active.source = Some(again.clone()));
+                    Some(again)
+                }
+                _ => {
+                    drop(_serial);
+                    report(&app, session, "Switch to the app you want to ask about, then press the voice key again.".into());
+                    return;
+                }
+            },
+            source => source,
+        };
         let captured = (|| {
             let Some(source) = source.as_ref() else {
                 return Ok((Default::default(), None, None));
@@ -310,7 +344,11 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                     Ok((context, Some((hash, editable)), None))
                 }
                 _ => {
-                    if source.guard(&config.blocklist).is_err() {
+                    if let Err(error) = source.guard(&config.blocklist) {
+                        // The microphone never opens over a private window.
+                        if mode == Mode::Voice {
+                            return Err(error);
+                        }
                         return Ok((Default::default(), None, None));
                     }
                     Ok((describe(source), None, None))
@@ -355,6 +393,9 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                     surface: Surface::Panel,
                 },
             );
+            if mode == Mode::Voice {
+                voice::guarded(&app, session);
+            }
             if let Some(probe) = probe {
                 tauri::async_runtime::spawn(async move { follow_calendar(&app, session, probe).await; });
             }
@@ -824,6 +865,7 @@ impl JobHost for ActionHost {
         *sent = text.len();
         drop(sent);
         status::streaming(&self.app);
+        voice::answer(&self.app, self.session, self.job, text);
         let _ = self.app.emit_to(
             self.target,
             "answer-stream",
@@ -885,7 +927,40 @@ impl JobHost for ActionHost {
             .state::<AppState>()
             .with_session(self.session, |active| active.walk_steps = Some(steps));
     }
+
+    fn controls(&self) -> Controls<'_> {
+        Box::pin(async move {
+            let state = self.app.state::<AppState>();
+            let found = state.with_session(self.session, |active| {
+                (active.source.clone(), active.config.blocklist.clone())
+            });
+            let (Some((Some(source), blocklist)), Some(worker)) =
+                (found, state.driver.get().map(|driver| driver.accessibility()))
+            else {
+                return Vec::new();
+            };
+            let pid = source.pid();
+            let Ok(roots) = tauri::async_runtime::spawn_blocking(move || {
+                source.app_windows().iter().map(Source::hwnd_isize).collect::<Vec<_>>()
+            })
+            .await
+            else {
+                return Vec::new();
+            };
+            let (reply, answer) = tokio::sync::oneshot::channel();
+            if worker.send(Request::Controls { pid, roots, blocklist, reply }).is_err() {
+                return Vec::new();
+            }
+            match tokio::time::timeout(CONTROLS_WAIT, answer).await {
+                Ok(Ok(Ok(labels))) => labels,
+                _ => Vec::new(),
+            }
+        })
+    }
 }
+
+/// How long planning waits for the app's control labels.
+const CONTROLS_WAIT: Duration = Duration::from_millis(2500);
 
 /// Runs one action for `session` and records what it needs for approval.
 pub async fn run_action(
@@ -937,7 +1012,18 @@ pub async fn run_action(
             style,
         },
     )
-    .await?;
+    .await;
+    if cfg!(debug_assertions) {
+        let ended = match &outcome {
+            Ok(outcome) => serde_json::to_value(outcome)
+                .ok()
+                .and_then(|value| value["kind"].as_str().map(str::to_owned))
+                .unwrap_or_default(),
+            Err(error) => format!("error: {error}"),
+        };
+        eprintln!("[clickiee] session {session} job {job}: {action:?} -> {ended}");
+    }
+    let outcome = outcome?;
     if let Some(note) = ai::take_notice() {
         state.surfaces.notice(app, &note);
     }
@@ -958,6 +1044,7 @@ pub async fn run_action(
             Ok(())
         })
         .ok_or("The capture has expired.")??;
+    voice::finished(app, session, job, &outcome);
     if matches!(outcome, Outcome::Guide { .. }) {
         walkthrough::start(app, session, request);
     }
@@ -1011,6 +1098,10 @@ impl Host for AppHost {
     fn consume_escape(&self) -> bool {
         let app = &self.0;
         let state = app.state::<AppState>();
+        // Esc first stops listening or reading aloud, keeping the panel open.
+        if voice::escape(app) {
+            return true;
+        }
         // The first Esc pauses a walkthrough (and still reaches the app, which
         // may be closing a menu with it). A paused one is left to the machine,
         // which cancels the session, so the second Esc ends it.

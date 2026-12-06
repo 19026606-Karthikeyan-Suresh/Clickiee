@@ -2,7 +2,7 @@
 // the serde output exactly; keep both sides in step when changing either.
 
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor";
+export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor" | "voice";
 export type ActionId = "calendar" | "explain" | "summarize" | "rewrite" | "translate" | "guide" | "agent" | "press";
 /** A variant of a text action (src-tauri/src/analysis/registry.rs). `ipc/styles.ts` lists the chips. */
 export type Style = "key-points" | "brief" | "simple"
@@ -108,7 +108,7 @@ export type Snapshot = { phase: Phase; surface: "card" | "panel"; running: boole
 export type ModelStatus = "idle" | "loading" | "ready";
 
 /** What the status badge beside the pointer shows (src-tauri/src/app/status.rs). */
-export type GenStage = "idle" | "thinking" | "generating";
+export type GenStage = "idle" | "thinking" | "generating" | "listening" | "transcribing";
 export type Generation = { stage: GenStage; action: ActionId | null };
 
 /** How the floating launcher menu is laid out (src-tauri/src/app/toggle.rs). */
@@ -145,6 +145,12 @@ export type Placement = { rect: Rect; origin: string; scale: number };
 export type SurfaceSignal = { seq: number; state: "enter" | "exit"; work_size: [number, number] | null };
 export type SnapSignal = { state: "enter" | "exit"; bounds: Rect; scale: number };
 export type Delta = { session: number; request_id: number | null; offset: number; text: string };
+/** A voice question in the panel. `text` (scrubbed) comes only with `heard`. */
+export type VoiceState = "idle" | "listening" | "transcribing" | "heard";
+export type VoicePayload = { session: number; state: VoiceState; text?: string };
+export type VoiceModelProgress = { model: string; received: number; total: number };
+export type VoiceStatus = { installed: boolean; size: number; active: boolean; downloading: boolean };
+export type VoiceInfo = { id: string; name: string; language: string };
 export type Progress = { session: number; index: number; state: "running" | "done" | "failed" | "cancelled"; message: string };
 
 export function errorText(error: unknown) {

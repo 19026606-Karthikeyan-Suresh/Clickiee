@@ -41,6 +41,7 @@ export const commands = {
   calendarBadges: (session: number, badges: Badge[]) => invoke<void>("calendar_badges", { session, badges }),
   runAgent: (session: number, id: string) => invoke<void>("run_agent", { session, id }),
   stopAgent: (session: number) => invoke<void>("stop_agent", { session }),
+  stopListening: (session: number) => invoke<void>("stop_listening", { session }),
   openSettings: () => invoke<void>("open_settings"),
 
   // Calendar review (panel)

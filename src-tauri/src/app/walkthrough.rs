@@ -111,6 +111,15 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
             Some((steps, source, active.config.clone(), Arc::clone(&active.context)))
         })
         .flatten();
+    if cfg!(debug_assertions) {
+        match &taken {
+            Some((steps, ..)) => {
+                let plan: Vec<_> = steps.iter().map(|step| step.instruction.as_str()).collect();
+                eprintln!("[clickiee walk] session {session} plan {plan:?}");
+            }
+            None => eprintln!("[clickiee walk] session {session}: no steps or no source app"),
+        }
+    }
     let Some((steps, source, settings, context)) = taken else {
         state.surfaces.notice(app, "Could not start the walkthrough.");
         dispatch(app, Event::Dismissed { session });
@@ -279,6 +288,8 @@ struct Actor {
     finish_at: Option<Instant>,
     /// Set by `Exit` or a closed app: end the walkthrough and the session.
     done: bool,
+    /// The last step read aloud for a voice question, so each is said once.
+    spoken: Option<(usize, String)>,
 }
 
 impl Actor {
@@ -306,6 +317,7 @@ impl Actor {
             tracking: false,
             polling: Arc::new(AtomicBool::new(false)),
             coach_shown: false,
+            spoken: None,
             foreground: None,
             app_frames: Vec::new(),
             occluded: 0,
@@ -339,7 +351,13 @@ impl Actor {
         match message {
             Inbound::Input(event) => self.input(event).await,
             Inbound::Escape => self.feed(WalkEvent::Escape),
-            Inbound::Command(command) => self.feed(WalkEvent::Command(command)),
+            Inbound::Command(command) => {
+                // Replay reads each step aloud again.
+                if command == WalkCommand::Replay {
+                    self.spoken = None;
+                }
+                self.feed(WalkEvent::Command(command));
+            }
             Inbound::Presented { revision } => self.feed(WalkEvent::Presented { revision }),
             Inbound::Event(event) => self.feed(event),
             Inbound::Poll(poll) => self.polled(poll),
@@ -349,7 +367,14 @@ impl Actor {
 
     /// Feeds the machine and runs what it asks for, in order.
     fn feed(&mut self, event: WalkEvent) {
+        let before = self.walk.phase();
+        let described = cfg!(debug_assertions).then(|| format!("{event:?}"));
         let effects = self.walk.step(event, Instant::now());
+        if let Some(described) = described
+            && self.walk.phase() != before
+        {
+            eprintln!("[clickiee walk] {described}: {before:?} -> {:?}", self.walk.phase());
+        }
         self.paused
             .store(self.walk.phase() == WalkPhase::Paused, Ordering::Release);
         self.job.revision.store(self.walk.revision(), Ordering::Release);
@@ -366,10 +391,15 @@ impl Actor {
                     tauri::async_runtime::spawn(ground(job, revision, step, mode, after));
                 }
             }
-            WalkEffect::Replan { revision, index } => {
+            WalkEffect::Replan { revision, index, check } => {
                 let steps = self.walk.steps();
-                if let Some(failed) = steps.get(index).cloned() {
-                    let done = steps[..index].iter().map(|step| step.instruction.clone()).collect();
+                if let Some(step) = steps.get(index).cloned() {
+                    // A check follows a finished last step; a replan, one not found.
+                    let (done, failed) = if check {
+                        (steps[..=index].iter().map(|step| step.instruction.clone()).collect(), None)
+                    } else {
+                        (steps[..index].iter().map(|step| step.instruction.clone()).collect(), Some(step))
+                    };
                     let job = self.job.clone();
                     tauri::async_runtime::spawn(replan(job, revision, failed, done));
                 }
@@ -449,6 +479,14 @@ impl Actor {
     }
 
     fn coach(&mut self, state: CoachState) {
+        let step = (state.index, state.instruction.clone());
+        if matches!(state.phase, WalkPhase::StepActive | WalkPhase::WaitingForUserAction)
+            && !step.1.is_empty()
+            && self.spoken.as_ref() != Some(&step)
+        {
+            super::voice::say(&self.app, self.session, &step.1);
+            self.spoken = Some(step);
+        }
         let surfaces = &self.app.state::<AppState>().surfaces;
         surfaces.set_coach(
             &self.app,
@@ -804,6 +842,41 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
     let frame = source.frame().unwrap_or(source.bounds);
     let token = u64::from(revision);
 
+    // 0. A select step points at the document or text box itself, whatever
+    //    the planner called it; its label is only a fallback for vision.
+    if step.action == ExpectedAction::Select {
+        let area = job
+            .ask(
+                |reply| Request::WalkTextArea {
+                    token,
+                    pid: source.pid(),
+                    roots: windows.iter().map(Source::hwnd_isize).collect(),
+                    blocklist: job.blocklist.to_vec(),
+                    reply,
+                },
+                UIA_FIND_BUDGET + UIA_QUICK,
+            )
+            .await;
+        match area {
+            Some(Ok(Some(rect))) => {
+                if let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia) {
+                    return Some(WalkEvent::Grounded {
+                        revision,
+                        target: Target { rect, grounding: Grounding::Uia, frame, confidence: 1.0 },
+                        used_vision: false,
+                    });
+                }
+            }
+            Some(Err(message)) if message == BLOCKED => {
+                return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+            }
+            _ => {}
+        }
+        if job.stale(revision) {
+            return None;
+        }
+    }
+
     // 1. UI Automation.
     let mut ambiguous: Vec<Rect> = Vec::new();
     let found = job
@@ -921,11 +994,11 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
     }
 }
 
-async fn replan(job: Job, revision: u32, failed: PlannedStep, done: Vec<String>) {
+async fn replan(job: Job, revision: u32, failed: Option<PlannedStep>, done: Vec<String>) {
     if job.stale(revision) {
         return;
     }
-    let event = try_replan(&job, revision, &failed, &done).await;
+    let event = try_replan(&job, revision, failed.as_ref(), &done).await;
     if let Some(event) = event
         && !job.stale(revision)
     {
@@ -933,16 +1006,31 @@ async fn replan(job: Job, revision: u32, failed: PlannedStep, done: Vec<String>)
     }
 }
 
-async fn try_replan(job: &Job, revision: u32, failed: &PlannedStep, done: &[String]) -> Option<WalkEvent> {
+async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done: &[String]) -> Option<WalkEvent> {
     let gated = {
         let job = job.clone();
         tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
     };
     let message = |message: String| WalkEvent::ReplanFailed { revision, message };
-    let Gate { source, .. } = match gated {
+    let Gate { source, windows } = match gated {
         Ok(gate) => gate,
         Err(WalkEvent::GroundFailed { error: GroundError::Fatal(text), .. }) => return Some(message(text)),
         Err(event) => return Some(event),
+    };
+    let controls = match job
+        .ask(
+            |reply| Request::Controls {
+                pid: source.pid(),
+                roots: windows.iter().map(Source::hwnd_isize).collect(),
+                blocklist: job.blocklist.to_vec(),
+                reply,
+            },
+            UIA_FIND_BUDGET + UIA_QUICK,
+        )
+        .await
+    {
+        Some(Ok(labels)) => labels,
+        _ => Vec::new(),
     };
     job.pace().await;
     if job.stale(revision) {
@@ -959,8 +1047,14 @@ async fn try_replan(job: &Job, revision: u32, failed: &PlannedStep, done: &[Stri
     if job.stale(revision) {
         return None;
     }
-    match ai::replan(&job.settings, &job.context, &masked, &job.goal, done, failed).await {
-        Ok(steps) => Some(WalkEvent::Replanned { revision, steps }),
+    match ai::replan(&job.settings, &job.context, &masked, &job.goal, done, failed, &controls).await {
+        Ok(steps) => {
+            if cfg!(debug_assertions) {
+                let plan: Vec<_> = steps.iter().map(|step| step.instruction.as_str()).collect();
+                eprintln!("[clickiee walk] new plan {plan:?} with {} controls", controls.len());
+            }
+            Some(WalkEvent::Replanned { revision, steps })
+        }
         Err(text) => Some(message(text)),
     }
 }
@@ -994,15 +1088,33 @@ async fn settle(job: Job, revision: u32, expect: Expectation) {
     });
 }
 
+/// Whether the remembered on/off control changed state since it was found.
+async fn toggled(job: &Job, token: u64) -> bool {
+    job.ask(|reply| Request::WalkToggled { token, reply }, UIA_QUICK)
+        .await
+        .flatten()
+        .unwrap_or(false)
+}
+
 async fn expectation_holds(job: &Job, revision: u32, expect: &Expectation) -> bool {
     match expect {
         Expectation::None => true,
         Expectation::TargetGone => {
             let token = u64::from(revision);
-            matches!(
+            let gone = matches!(
                 job.ask(|reply| Request::WalkBounds { token, reply }, UIA_QUICK).await,
                 Some(TargetState::Gone | TargetState::Offscreen)
-            )
+            );
+            // A toggle button never goes away; a planner that said it would
+            // meant "it did something", which a flipped state shows.
+            gone || toggled(job, token).await
+        }
+        Expectation::Toggled => toggled(job, u64::from(revision)).await,
+        Expectation::TextSelected => {
+            let token = u64::from(revision);
+            job.ask(|reply| Request::WalkHasSelection { token, reply }, UIA_QUICK)
+                .await
+                .unwrap_or(false)
         }
         Expectation::ElementAppears { target } => {
             let windows = {

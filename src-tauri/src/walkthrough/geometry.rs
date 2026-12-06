@@ -274,7 +274,9 @@ pub fn classify_input(
                     return InputVerdict::Ignore;
                 }
                 return match (facts.action, button) {
-                    (ExpectedAction::Click, Button::Left)
+                    // A select step's drag starts and ends inside the text area;
+                    // settling then checks that something is really highlighted.
+                    (ExpectedAction::Click | ExpectedAction::Select, Button::Left)
                     | (ExpectedAction::RightClick, Button::Right) => InputVerdict::UserAction,
                     (ExpectedAction::DoubleClick, Button::Left) => {
                         let (interval, (slop_x, slop_y)) = facts.double_click;
@@ -605,5 +607,15 @@ mod tests {
         let observe = facts(ExpectedAction::Observe);
         assert_eq!(click(&mut tracker, Button::Left, (110, 110), (110, 110), &observe, now), InputVerdict::Ignore);
         assert_eq!(click(&mut tracker, Button::Left, (400, 400), (400, 400), &observe, now), InputVerdict::Ignore);
+    }
+
+    #[test]
+    fn a_select_step_counts_a_drag_inside_the_text_area() {
+        let (mut tracker, now) = (InputTracker::default(), Instant::now());
+        let select = facts(ExpectedAction::Select);
+        assert_eq!(click(&mut tracker, Button::Left, (102, 105), (145, 112), &select, now), InputVerdict::UserAction);
+        // A drag that leaves the text area is not this step's action.
+        assert_eq!(click(&mut tracker, Button::Left, (102, 105), (400, 400), &select, now), InputVerdict::OffTarget);
+        assert_eq!(click(&mut tracker, Button::Right, (110, 110), (110, 110), &select, now), InputVerdict::Ignore);
     }
 }

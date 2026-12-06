@@ -13,6 +13,14 @@ npm run tauri dev
 
 Install Ollama and at least one local model, for example `ollama pull qwen3:8b` (add `qwen2.5vl:7b` for on-screen walkthroughs). If Ollama isn't running, Clickiee starts `ollama serve` itself with cloud features turned off (`OLLAMA_NO_CLOUD=1`).
 
+Voice questions use whisper.cpp, which also needs CMake and LLVM (libclang) to build. The Visual Studio 2022 C++ workload includes both (add "C++ Clang tools for Windows" in the Visual Studio Installer if `VC\Tools\Llvm` is missing). Point the build at them once per shell, adjusting the edition folder if yours isn't Community:
+
+```powershell
+$vs = "C:\Program Files\Microsoft Visual Studio\2022\Community"
+$env:CMAKE = "$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
+$env:LIBCLANG_PATH = "$vs\VC\Tools\Llvm\x64\bin"
+```
+
 Use `npm run tauri build` to build the Windows installer. See [Updates](#updates) for signed local builds and GitHub releases.
 
 ### Fast answers
@@ -84,6 +92,15 @@ Choose **Show me how** (or press the Guide hotkey, or use `desktopai://guide`) f
 - It pauses by itself when you switch to another app, minimize the app, or reach a private window such as a password field, and it continues when you come back.
 - Apps running as administrator can't be guided, because Windows stops Clickiee from reading them.
 
+### Ask out loud
+
+Turn on **Settings → Voice**, download the speech model once (about 148 MB for `base.en`, or 78 MB for `tiny.en`), and save. Then hold **Alt+Shift+V**, ask about what's on screen, and let go:
+
+- The badge beside the pointer says **Listening…** while the microphone is on and **Transcribing…** while your words become text. Both happen on this computer with Whisper.
+- The panel shows what it heard and answers it like a typed question. "How do I …" questions start an on-screen walkthrough.
+- With **Read answers aloud** on, Clickiee speaks the answer, or each walkthrough step, with a Windows voice. Press the shortcut again or Esc to stop.
+- The microphone opens only while you hold the keys, never over blocked or private windows. A spoken request never approves a calendar event or a tool plan for you.
+
 ### Review a highlighted invitation
 
 With highlight suggestions enabled in Cursor Mode, select an invitation to open its calendar review. **Alt+Shift+Space** also reviews selected text. The event appears as soon as the local model recognizes it. Calendar and Google Tasks checks load independently.
@@ -106,6 +123,7 @@ When you release the rectangle, or pick a suggestion in the peek, a card grows o
 | Select an area | `desktopai://snip` | `--mode=snip` | Alt+Shift+S |
 | Show me how | `desktopai://guide` | `--mode=guide` | |
 | Ask Clickiee (command bar) | `desktopai://palette` | `--mode=palette` | |
+| Ask out loud (hold, then let go) | | | Alt+Shift+V, once voice is on |
 | Turn cursor mode on or off | | | Alt+Shift+X |
 | Open the launcher menu when idle, open a peek in the panel, or focus the card | | | Alt+Shift+C |
 
@@ -168,9 +186,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and how to add new 
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored windows_ocr
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored voice_
 python scripts/test_scheduley.py C:\dev\Scheduley
 ```
 
-The OCR test needs an installed Windows OCR language pack. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
+The OCR test needs an installed Windows OCR language pack. The `voice_` tests need a microphone, speakers, and `CLICKIEE_VOICE_MODEL_DIR` set to a folder holding `ggml-tiny.en.bin` or `ggml-base.en.bin`; `voice_model_download_live` downloads tiny.en (about 78 MB) into that folder. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
 
 The contract test uses Scheduley’s Python cloud dependencies and a disposable demo database. Pass `--site-packages` if the packages live in a separate environment.

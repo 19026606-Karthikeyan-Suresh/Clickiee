@@ -2,7 +2,7 @@
 // review (calendar drafts, guides, tool plans). Opens from hotkeys, the tray,
 // the peek, card actions, and automatically detected events.
 
-import { Settings2, ShieldCheck, X } from "lucide-react";
+import { Mic, Settings2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PaperPlane } from "../components/cursor/PaperPlane";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
@@ -15,7 +15,7 @@ import { StyleChips } from "../components/StyleChips";
 import { commands } from "../ipc/commands";
 import { useEvent } from "../ipc/events";
 import { rewriteLabel, stylesFor } from "../ipc/styles";
-import { errorText, type ActionId, type Capture, type Outcome, type Progress, type Results, type Style } from "../ipc/types";
+import { errorText, type ActionId, type Capture, type Outcome, type Progress, type Results, type Style, type VoiceState } from "../ipc/types";
 import { useSurface } from "../motion/useSurface";
 
 const presets: { label: string; action: ActionId; request: string; style?: Style }[] = [
@@ -60,6 +60,9 @@ export function PanelView() {
   const [pressed, setPressed] = useState(false);
   const [progress, setProgress] = useState<Record<number, Progress>>({});
   const [toolState, setToolState] = useState<"pending" | "running" | "finished">("pending");
+  // A question asked out loud: what the microphone is doing, and what was heard.
+  const [voice, setVoice] = useState<VoiceState>("idle");
+  const [heard, setHeard] = useState("");
   const activeSession = useRef(0);
   const automatic = useRef(0);
   const manuallyChosen = useRef(0);
@@ -94,6 +97,8 @@ export function PanelView() {
       setToolState("pending");
       setPressed(false);
       setPressing(false);
+      setVoice("idle");
+      setHeard("");
     } else if (next.automatic_calendar && next.outcome?.kind === "calendar" && manuallyChosen.current !== next.session) {
       automatic.current = next.session;
       setMode("calendar");
@@ -113,6 +118,17 @@ export function PanelView() {
   useEvent("answer-stream", delta => {
     if (delta.session !== activeSession.current || delta.request_id !== ticket.current) return;
     setPartial(current => delta.offset === 0 ? delta.text : current.slice(0, delta.offset) + delta.text);
+  });
+
+  // Rust sends the transcript once Whisper is done; it is asked like typed text,
+  // and the model picks the action unless a mode button is already chosen.
+  useEvent("voice", payload => {
+    if (payload.session !== activeSession.current) return;
+    setVoice(payload.state);
+    if (payload.state !== "heard" || !payload.text) return;
+    setHeard(payload.text);
+    setRequest(payload.text);
+    void process(payload.session, payload.text, mode);
   });
 
   async function process(session: number, text: string, action: ActionId | null, picked: Style | null = null) {
@@ -275,10 +291,13 @@ export function PanelView() {
         <button className="icon-button" title="Close (Esc)" aria-label="Close" onClick={() => act(commands.dismiss)}><X size={18} /></button>
       </header>
       {(!reviewing || showCommands) && <CommandBar input={input} request={request} mode={mode} disabled={!ready || working}
-        onRequest={setRequest} onSubmit={submit} onMode={chooseMode} />}
+        voice={voice} onRequest={setRequest} onSubmit={submit} onMode={chooseMode}
+        onStopVoice={() => void commands.stopListening(activeSession.current).catch(() => {})} />}
       <div className="content">
         {unsaved && !showUnsaved && <UnsavedNotice onOpen={() => setShowUnsaved(true)} />}
         {probing && !reviewing && !loading && <p className="loading" role="status"><i /> Checking the selection on this computer…</p>}
+        {voice === "transcribing" && <p className="loading" role="status"><i /> Turning your question into text on this computer&hellip;</p>}
+        {heard && voice === "heard" && <p className="voice-heard panel-content" role="status"><Mic size={13} aria-hidden="true" /> Heard: “{heard}”</p>}
         {loading && !partial && <p className="loading" role="status"><i /> Thinking on this computer&hellip;</p>}
         {loading && partial && (summarizing
           ? <div className="panel-content"><StreamingSummary text={partial} /></div>

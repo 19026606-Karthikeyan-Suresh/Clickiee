@@ -3,7 +3,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import type {
-  Capture, Card, CoachPayload, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, SiteProfile, Snapshot, SnapSignal, SurfaceSignal, WalkFrame,
+  Capture, Card, CoachPayload, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, SiteProfile, Snapshot, SnapSignal, SurfaceSignal, VoiceModelProgress, VoicePayload, WalkFrame,
 } from "./types";
 
 export type Events = {
@@ -27,6 +27,8 @@ export type Events = {
   "toggle-menu-close": null;
   "open-launcher-menu": null;
   "task-drag-cancelled": number;
+  voice: VoicePayload;
+  "voice-model": VoiceModelProgress;
 };
 
 /**

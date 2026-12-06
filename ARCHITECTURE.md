@@ -9,9 +9,10 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | Module | What lives there |
 |---|---|
 | `platform/` | Everything OS-specific, behind neutral types and traits. |
-| `platform/mod.rs` | The neutral types (`Rect`, `Monitor`, `InputEvent`, `Context`, `Masked`) and the traits (`Displays`, `InputHooks`, `WindowInspector`, `ScreenCapture`, `TextRecognition`, `TextAccess`, `Overlays`, `SecretStore`). `Native` is the backend for this build. |
+| `platform/mod.rs` | The neutral types (`Rect`, `Monitor`, `InputEvent`, `Context`, `Masked`) and the traits (`Displays`, `InputHooks`, `WindowInspector`, `ScreenCapture`, `TextRecognition`, `TextAccess`, `Overlays`, `SecretStore`, `Microphone`, `Speech`). `Native` is the backend for this build. |
 | `platform/frame.rs` | `Frame`: raw pixels that never leave Rust and are wiped on drop. |
-| `platform/win/` | The Windows backend: hooks, display/DPI, window identity and the privacy guard (`window.rs`), capture (`capture.rs`), OCR masking (`ocr.rs`), UI Automation worker (`uia.rs`), clipboard, overlay window styles, credentials, and the system cursor theme and paper-plane art. |
+| `platform/audio.rs` | `Samples` and `Recording`: microphone audio that never leaves Rust and is wiped on drop, plus downmixing and resampling to 16 kHz. |
+| `platform/win/` | The Windows backend: hooks, display/DPI, window identity and the privacy guard (`window.rs`), capture (`capture.rs`), OCR masking (`ocr.rs`), UI Automation worker (`uia.rs`), clipboard, overlay window styles, credentials, the microphone recorder (`audio.rs`, WASAPI through cpal), offline speech output (`speech.rs`, `SpeechSynthesizer` and `MediaPlayer`), and the system cursor theme and paper-plane art. |
 | `interaction/` | Global gestures and the state machine. |
 | `interaction/state.rs` | The pure reducer: `Idle`, `HoverPeek`, `SnapSelecting`, `Analyzing`, `DecisionPending`. |
 | `interaction/gestures.rs` | Hover dwell and double-click recognizers. |
@@ -19,20 +20,22 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `interaction/tracker.rs` | The critically damped spring that makes the card follow the pointer. |
 | `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
 | `walkthrough/` | The pure core of on-screen walkthroughs, with no OS or model calls: the state machine (`machine.rs`), coordinate math, target validation, per-monitor frames and input classification (`geometry.rs`), and the UI Automation candidate scorer (`matching.rs`). |
+| `voice/` | The pure core of voice questions: the hold-to-talk state machine (`machine.rs`), transcript cleanup, and markdown-to-speech with a streaming sentence feed (`speech_text.rs`). |
 | `analysis/` | The action registry and the pipeline. |
 | `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label), `Style` (a variant of a text action, such as a summary or rewrite style) and `Registry::builtin()`. |
 | `platform/layout.rs` | Rebuilds tables from OCR word positions (rows, columns, wrapped cells) so Snap reads a schedule row by row. Pure and tested. |
 | `analysis/actions/*` | One module per capability: calendar, explain, summarize, rewrite, translate, guide, agent, press. |
 | `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture), `run` and the short-lived answer cache. |
-| `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, and update verification (`updates`). |
+| `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, update verification (`updates`), local speech-to-text with whisper.cpp (`stt`), and the pinned, hash-checked Whisper model download (`voice_model`). |
 | `app/` | The shell. |
 | `app/flows.rs` | Runs the machine's effects and the capture flows. |
 | `app/surfaces.rs` | Windows and their show/hide handshake, including the walkthrough's `walk-N` overlays and `coach` card. |
 | `app/walkthrough.rs` | The walkthrough actor: owns the `Walk`, runs its effects, and spawns the grounding, replanning and verification jobs. |
+| `app/voice.rs` | The voice actor: owns the `Voice` machine, the open microphone and the speaker, and runs transcription on a worker thread. |
 | `app/state.rs` | Sessions and what each surface shows. |
 | `app/hotkeys.rs`, `app/tray.rs`, `app/entry.rs` | Entry points. |
 | `app/toggle.rs` | Positions the launcher, remembers its collapsed position, and opens its menu within the monitor work area. |
-| `app/status.rs` | The status badge beside the pointer while the model works: `Generation` (stage and action) and the `Working` guard every model run holds. |
+| `app/status.rs` | The status badge beside the pointer while the model works: `Generation` (stage and action) and the `Working` guard every model run holds. A voice stage (`Listening`, `Transcribing`) shows over it while a voice question is recorded or transcribed. |
 | `app/updater.rs` | Checks the release folder every minute and installs verified updates when idle. |
 | `app/commands/*` | Tauri commands, grouped by surface. |
 
@@ -71,7 +74,7 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `coach` | The walkthrough's instruction card | Clickable but no-activate, so the guided app keeps the foreground. Excluded from capture. Placed beside the highlighted control, never over it. |
 | `settings` | Settings | Normal decorated window. |
 | `toggle` | Floating cursor switch and menu | Focusable, excluded from capture, and hidden during Snap Mode. Expands above or below the switch. |
-| `status` | "Thinking…" / "Generating…" badge beside the pointer | Click-through, no-activate, excluded from capture. Shown while any model run holds a `Working` guard; the driver moves it with the pointer. Not part of the handshake. |
+| `status` | "Thinking…" / "Generating…" (or "Listening…" / "Transcribing…") badge beside the pointer | Click-through, no-activate, excluded from capture. Shown while any model run holds a `Working` guard; the driver moves it with the pointer. Not part of the handshake. |
 
 All surfaces are created at startup and reused. Showing one follows a handshake:
 
@@ -110,6 +113,18 @@ The state machine (`walkthrough/machine.rs`) is a pure reducer: events in, effec
 
 Privacy applies at every step: the foreground window and focused field are checked before each capture or UI Automation search, password subtrees are never scored, and a private window pauses the walkthrough. Apps running as administrator are refused, because Windows blocks reading them.
 
+## Voice questions
+
+Holding the voice hotkey (Alt+Shift+V by default, registered only while voice is on and the Whisper model is installed) asks a question out loud.
+
+1. **Key down.** `hotkeys::handle` tells the voice actor the key is down (which stops any answer being read and preloads Whisper) and starts a `Mode::Voice` panel session like the command bar.
+2. **Guard, then listen.** `flows::begin` snapshots the foreground window and runs its privacy guard. A blocked window shows the usual notice and the microphone never opens. Once the guard passes, the actor opens the microphone only if the key is still held; a quick tap leaves the panel open for typing. The badge shows **Listening…** while it is open, for at most 30 seconds.
+3. **Transcribe.** On release, Whisper transcribes on a worker thread (badge: **Transcribing…**). Digital silence (a muted microphone) counts as nothing heard. The transcript is scrubbed and sent to the panel as the `voice` event.
+4. **Ask.** The panel shows "Heard: …" and submits the transcript through the normal `process` command, so the model picks the action and every approval still applies.
+5. **Speak.** For voice sessions with spoken replies on, `ActionHost::stream` feeds the answer to the actor, which reads it sentence by sentence (`SpeechFeed` never cuts inside a code block and stops after about 1,200 characters). Walkthrough steps are read as the coach shows them; calendar, tool and press results get one short review prompt. Esc, a new voice press, or the end of the session stops speech at once.
+
+The machine (`voice/machine.rs`) is a pure reducer with a revision counter, so a transcript from an older recording is dropped, and taps under 300 ms are discarded.
+
 ## Context sent to the model
 
 `Context` carries the selection or hovered phrase, its line, the window title and app, plus two model-only fields that are never serialized to webviews:
@@ -131,6 +146,7 @@ Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as d
 - **Calendar review.** `calendar_review` fetches the weeks around the proposals (`Client::schedule`, in Scheduley's 120-day windows, cached for 60 s and cleared on writes) and `calendar::review` (pure) flags clashes, overlaps between proposals, likely duplicates, past and invalid times. All times reach the webview as local wall-clock strings in the Settings zone.
 - **Calendar writes.** They happen only after explicit approval in the panel. Operation IDs and request bodies are reused on retry (`services/booking.rs`).
 - **Tools.** MCP tools run only from configured servers, and only the exact plan the user approved.
+- **Microphone.** It opens only while the voice hotkey is held, after the foreground window passed its guard, and the badge shows Listening whenever it is open. Audio lives in a wiped-on-drop `Samples` buffer, is never written to disk or sent to a webview, and is transcribed locally. The only network call is the Whisper model download, pinned to a Hugging Face revision and checked against its SHA-256. A spoken request never approves anything.
 
 ## Recipe: add an action
 

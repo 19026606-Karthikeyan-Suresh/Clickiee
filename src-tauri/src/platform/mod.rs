@@ -3,13 +3,14 @@
 //! Everything that talks to the operating system lives under this module:
 //! global input hooks, monitors and DPI, window identity and privacy checks,
 //! screen capture, OCR, UI Automation, clipboard, the system cursor scheme,
-//! overlay window styles and the secret store.
+//! overlay window styles, the secret store, the microphone and speech output.
 //!
 //! The rest of the app depends only on the neutral types and traits declared
 //! here. [`Native`] is the backend for the current OS. Clickiee ships a
 //! Windows backend ([`win`]); a new OS would add a sibling module that
 //! implements the same traits and swap the `Native` alias.
 
+pub mod audio;
 pub mod frame;
 pub mod geometry;
 pub mod layout;
@@ -32,6 +33,10 @@ pub use win::uia as accessibility;
 /// snapshot (process, title, bounds, monitor work area, pointer) taken when
 /// it was resolved. Use its `guard*` methods before reading any content.
 pub use win::window::Source;
+/// An open microphone; finish it for the audio, drop it to wipe the audio.
+pub use win::audio::Recorder;
+/// A speaker thread with a queue and an immediate stop.
+pub use win::speech::Speaker;
 
 pub const BLOCKED: &str = "Capture paused: Sensitive window detected";
 
@@ -230,4 +235,28 @@ pub trait SecretStore {
     fn read(key: &str) -> Result<String, String>;
     fn write(key: &str, secret: &str) -> Result<(), String>;
     fn delete(key: &str) -> Result<(), String>;
+}
+
+/// An installed text-to-speech voice.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct VoiceInfo {
+    pub id: String,
+    pub name: String,
+    pub language: String,
+}
+
+/// Microphone capture for voice questions. Audio stays in memory, is never
+/// written to disk and is wiped when dropped.
+pub trait Microphone {
+    /// Opens the default input device and starts recording at once, keeping
+    /// at most `max` of audio.
+    fn record(max: Duration) -> Result<Recorder, String>;
+}
+
+/// Offline speech output.
+pub trait Speech {
+    fn voices() -> Result<Vec<VoiceInfo>, String>;
+    /// Starts a speaker using the voice with this id (the default voice when
+    /// `None` or missing). `on_idle` runs whenever its queue empties.
+    fn speaker(voice: Option<&str>, on_idle: impl Fn() + Send + 'static) -> Result<Speaker, String>;
 }

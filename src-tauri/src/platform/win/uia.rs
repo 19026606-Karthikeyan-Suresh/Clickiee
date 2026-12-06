@@ -7,7 +7,7 @@ use crate::{
     platform::{BLOCKED, Context, Point, Rect},
     services::{privacy, signals},
     walkthrough::{
-        TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
+        Role, TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
         matching::{self, Candidate},
     },
 };
@@ -143,6 +143,16 @@ pub enum Request {
         blocklist: Vec<String>,
         reply: tokio::sync::oneshot::Sender<Result<FindResult, String>>,
     },
+    /// The labels of the app's visible menus, buttons, tabs and similar
+    /// controls, for planning a walkthrough. Scrubbed; document text, list
+    /// items and password fields are never included.
+    Controls {
+        pid: u32,
+        /// Window handles of the app's visible top-level windows, front to back.
+        roots: Vec<isize>,
+        blocklist: Vec<String>,
+        reply: tokio::sync::oneshot::Sender<Result<Vec<String>, String>>,
+    },
     /// Where the remembered control is now.
     WalkBounds {
         token: u64,
@@ -160,11 +170,33 @@ pub enum Request {
         token: u64,
         reply: tokio::sync::oneshot::Sender<bool>,
     },
+    /// For an on/off control: whether its state differs from when it was
+    /// found. `None` when the remembered control has no on/off state.
+    WalkToggled {
+        token: u64,
+        reply: tokio::sync::oneshot::Sender<Option<bool>>,
+    },
+    /// The largest visible document or text box in the front window of the
+    /// app, remembered as the target of a select step. `None` when there is none.
+    WalkTextArea {
+        token: u64,
+        pid: u32,
+        roots: Vec<isize>,
+        blocklist: Vec<String>,
+        reply: tokio::sync::oneshot::Sender<Result<Option<Rect>, String>>,
+    },
+    /// Whether text is highlighted in the remembered control. Never reads
+    /// the selected text beyond telling it apart from whitespace.
+    WalkHasSelection {
+        token: u64,
+        reply: tokio::sync::oneshot::Sender<bool>,
+    },
     WalkRelease,
 }
 
-/// The outcome of a walkthrough search. Control names never leave the worker:
-/// callers see only geometry.
+/// The outcome of a walkthrough search. Control names never leave the worker
+/// here: callers see only geometry. (Planning asks for labels separately,
+/// through [`Request::Controls`].)
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FindResult {
     /// The control and its 0..1 score, only when the match is confident.
@@ -196,8 +228,9 @@ pub fn start(
             let automation = Automation::new();
             let mut target: Option<Target> = None;
             // The walkthrough control, kept apart from the hover target so
-            // inspection traffic never disturbs it.
-            let mut walk: Option<(u64, IUIAutomationElement)> = None;
+            // inspection traffic never disturbs it. The third field is its
+            // on/off state when found, so a click on Bold can be verified.
+            let mut walk: Option<(u64, IUIAutomationElement, Option<i32>)> = None;
             for request in receiver {
                 let uia = automation.as_ref().map(|automation| &automation.0);
                 match request {
@@ -269,14 +302,23 @@ pub fn start(
                             .ok_or_else(|| "UI Automation is unavailable.".to_owned())
                             .and_then(|uia| find(uia, &roots, pid, &spec, &blocklist))
                             .map(|(found, element)| {
-                                walk = element.map(|element| (token, element));
+                                walk = element.map(|element| {
+                                    let toggle = toggle_state(&element);
+                                    (token, element, toggle)
+                                });
                                 found
                             });
                         let _ = reply.send(result);
                     }
+                    Request::Controls { pid, roots, blocklist, reply } => {
+                        let result = uia
+                            .ok_or_else(|| "UI Automation is unavailable.".to_owned())
+                            .and_then(|uia| controls(uia, &roots, pid, &blocklist));
+                        let _ = reply.send(result);
+                    }
                     Request::WalkBounds { token, reply } => {
                         let state = match &walk {
-                            Some((held, element)) if *held == token => bounds_state(element),
+                            Some((held, element, _)) if *held == token => bounds_state(element),
                             _ => TargetState::Stale,
                         };
                         let _ = reply.send(state);
@@ -290,19 +332,46 @@ pub fn start(
                         let found = uia.and_then(|uia| element_at(uia, pid, point));
                         let bounds = found.as_ref().map(|(_, bounds)| *bounds);
                         if let Some((element, _)) = found {
-                            walk = Some((token, element));
+                            let toggle = toggle_state(&element);
+                            walk = Some((token, element, toggle));
                         }
                         let _ = reply.send(bounds);
                     }
                     Request::WalkFocusIs { token, reply } => {
                         let focused = uia
-                            .zip(walk.as_ref().filter(|(held, _)| *held == token))
-                            .is_some_and(|(uia, (_, element))| unsafe {
+                            .zip(walk.as_ref().filter(|(held, ..)| *held == token))
+                            .is_some_and(|(uia, (_, element, _))| unsafe {
                                 uia.GetFocusedElement().ok().is_some_and(|focus| {
                                     protected(&focus) == Some(false) && same(uia, &focus, element)
                                 })
                             });
                         let _ = reply.send(focused);
+                    }
+                    Request::WalkToggled { token, reply } => {
+                        let changed = match &walk {
+                            Some((held, element, Some(before))) if *held == token => {
+                                toggle_state(element).map(|now| now != *before)
+                            }
+                            _ => None,
+                        };
+                        let _ = reply.send(changed);
+                    }
+                    Request::WalkTextArea { token, pid, roots, blocklist, reply } => {
+                        walk = None;
+                        let result = uia
+                            .ok_or_else(|| "UI Automation is unavailable.".to_owned())
+                            .and_then(|uia| text_area(uia, &roots, pid, &blocklist))
+                            .map(|found| {
+                                found.map(|(rect, element)| {
+                                    walk = Some((token, element, None));
+                                    rect
+                                })
+                            });
+                        let _ = reply.send(result);
+                    }
+                    Request::WalkHasSelection { token, reply } => {
+                        let selected = matches!(&walk, Some((held, element, _)) if *held == token && has_selection(element));
+                        let _ = reply.send(selected);
                     }
                     Request::WalkRelease => walk = None,
                 }
@@ -1093,10 +1162,60 @@ fn find(
     spec: &TargetSpec,
     blocklist: &[String],
 ) -> Result<(FindResult, Option<IUIAutomationElement>), String> {
+    let label = matching::normalize(&spec.label);
+    let mut walked = walk_windows(uia, roots, pid, blocklist, &label)?;
+    let mut found = FindResult {
+        offscreen: walked.scrolled_away
+            || walked
+                .candidates
+                .iter()
+                .any(|c| c.offscreen && matching::normalize(&c.name) == label),
+        ..FindResult::default()
+    };
+    let mut element = None;
+    if let Some(best) = matching::best(&walked.candidates, spec) {
+        if best.is_confident() {
+            found.best = Some((walked.candidates[best.index].rect, best.score));
+            element = Some(walked.elements.swap_remove(best.index));
+        } else {
+            found.ambiguous =
+                matching::shortlist(&walked.candidates, spec, AMBIGUOUS_LIMIT, AMBIGUOUS_FLOOR)
+                    .into_iter()
+                    .map(|index| walked.candidates[index].rect)
+                    .collect();
+        }
+    }
+    Ok((found, element))
+}
+
+/// Most control labels handed to the planner.
+const CONTROLS_LIMIT: usize = 80;
+
+/// The visible menu, button, tab and similar labels in the app's windows,
+/// scrubbed, de-duplicated and capped, front window first.
+fn controls(uia: &IUIAutomation, roots: &[isize], pid: u32, blocklist: &[String]) -> Result<Vec<String>, String> {
+    let walked = walk_windows(uia, roots, pid, blocklist, "")?;
+    let names = walked
+        .candidates
+        .iter()
+        .filter(|candidate| !candidate.offscreen)
+        .map(|candidate| (candidate.window_rank, candidate.role, candidate.name.as_str()))
+        .collect::<Vec<_>>();
+    Ok(matching::planner_labels(names, CONTROLS_LIMIT))
+}
+
+/// Walks the app's windows (each privacy-checked first) and collects every
+/// named control, remembering whether `label` was seen out of view.
+fn walk_windows(
+    uia: &IUIAutomation,
+    roots: &[isize],
+    pid: u32,
+    blocklist: &[String],
+    label: &str,
+) -> Result<Walked, String> {
     let cache = walk_cache(uia).ok_or("UI Automation could not prepare a search.")?;
     let walker = unsafe { uia.ControlViewWalker() }
         .map_err(|_| "UI Automation could not prepare a search.".to_owned())?;
-    let label = matching::normalize(&spec.label);
     let started = Instant::now();
     let mut walked = Walked::default();
     let (mut readable, mut blocked) = (0, false);
@@ -1122,33 +1241,12 @@ fn find(
             continue;
         };
         readable += 1;
-        collect(&walker, &cache, root, frame, rank, &label, started, &mut walked);
+        collect(&walker, &cache, root, frame, rank, label, started, &mut walked);
     }
     if readable == 0 && blocked {
         return Err(BLOCKED.into());
     }
-    let mut found = FindResult {
-        offscreen: walked.scrolled_away
-            || walked
-                .candidates
-                .iter()
-                .any(|c| c.offscreen && matching::normalize(&c.name) == label),
-        ..FindResult::default()
-    };
-    let mut element = None;
-    if let Some(best) = matching::best(&walked.candidates, spec) {
-        if best.is_confident() {
-            found.best = Some((walked.candidates[best.index].rect, best.score));
-            element = Some(walked.elements.swap_remove(best.index));
-        } else {
-            found.ambiguous =
-                matching::shortlist(&walked.candidates, spec, AMBIGUOUS_LIMIT, AMBIGUOUS_FLOOR)
-                    .into_iter()
-                    .map(|index| walked.candidates[index].rect)
-                    .collect();
-        }
-    }
-    Ok((found, element))
+    Ok(walked)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1216,6 +1314,63 @@ fn collect(
                 queue.push_back((next, depth + 1));
             }
         }
+    }
+}
+
+/// The on/off state of a control with a toggle pattern (0 off, 1 on, 2 mixed).
+fn toggle_state(element: &IUIAutomationElement) -> Option<i32> {
+    unsafe {
+        element
+            .GetCurrentPatternAs::<IUIAutomationTogglePattern>(UIA_TogglePatternId)
+            .ok()?
+            .CurrentToggleState()
+            .ok()
+            .map(|state| state.0)
+    }
+}
+
+/// The largest visible, enabled document or text box in the frontmost of the
+/// app's windows, for a step that asks the person to select text in it.
+fn text_area(
+    uia: &IUIAutomation,
+    roots: &[isize],
+    pid: u32,
+    blocklist: &[String],
+) -> Result<Option<(Rect, IUIAutomationElement)>, String> {
+    let mut walked = walk_windows(uia, roots, pid, blocklist, "")?;
+    let best = walked
+        .candidates
+        .iter()
+        .enumerate()
+        .filter(|(_, candidate)| {
+            candidate.role == Role::TextField && candidate.enabled && !candidate.offscreen
+        })
+        .min_by_key(|(_, candidate)| (candidate.window_rank, std::cmp::Reverse(candidate.rect.area())))
+        .map(|(index, candidate)| (index, candidate.rect));
+    Ok(best.map(|(index, rect)| (rect, walked.elements.swap_remove(index))))
+}
+
+/// Whether a non-protected text control has a non-blank selection.
+fn has_selection(element: &IUIAutomationElement) -> bool {
+    /// Enough characters to tell a real selection from stray whitespace.
+    const PEEK: i32 = 64;
+    if protected(element) != Some(false) {
+        return false;
+    }
+    unsafe {
+        let Ok(pattern) = element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) else {
+            return false;
+        };
+        let Ok(ranges) = pattern.GetSelection() else {
+            return false;
+        };
+        let count = ranges.Length().unwrap_or(0);
+        (0..count).any(|index| {
+            ranges
+                .GetElement(index)
+                .and_then(|range| range.GetText(PEEK))
+                .is_ok_and(|text| !text.to_string().trim().is_empty())
+        })
     }
 }
 

@@ -1,5 +1,6 @@
 //! Windows backend for the platform traits.
 
+pub mod audio;
 pub mod capture;
 pub mod clipboard;
 pub mod credentials;
@@ -10,6 +11,7 @@ pub mod hooks;
 pub mod ocr;
 pub mod overlay;
 pub mod reminder;
+pub mod speech;
 pub mod uia;
 pub mod window;
 
@@ -127,5 +129,20 @@ impl SecretStore for Windows {
     }
     fn delete(key: &str) -> Result<(), String> {
         credentials::delete(key)
+    }
+}
+
+impl Microphone for Windows {
+    fn record(max: std::time::Duration) -> Result<Recorder, String> {
+        Recorder::start(max)
+    }
+}
+
+impl Speech for Windows {
+    fn voices() -> Result<Vec<VoiceInfo>, String> {
+        speech::voices()
+    }
+    fn speaker(voice: Option<&str>, on_idle: impl Fn() + Send + 'static) -> Result<Speaker, String> {
+        Speaker::start(voice, on_idle)
     }
 }

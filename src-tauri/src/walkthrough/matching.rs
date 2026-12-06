@@ -56,6 +56,43 @@ pub fn role_from_control_type(id: u32) -> Role {
     }
 }
 
+/// Longest label handed to the planner; longer names are usually content.
+const PLANNER_LABEL: usize = 40;
+
+/// The control labels worth telling the planner about, as `"File (menu item)"`:
+/// only menus, buttons, tabs and similar controls (never text fields, list or
+/// tree items, which hold the person's content), shown as the person sees them
+/// (no `&` accelerator, no shortcut suffix), one per name, in the order given
+/// with front windows first, at most `limit`.
+pub fn planner_labels<'a>(controls: impl IntoIterator<Item = (usize, Role, &'a str)>, limit: usize) -> Vec<String> {
+    let mut controls: Vec<_> = controls.into_iter().collect();
+    controls.sort_by_key(|(rank, ..)| *rank);
+    let mut seen = HashSet::new();
+    let mut labels = Vec::new();
+    for (_, role, name) in controls {
+        let kind = match role {
+            Role::Button => "button",
+            Role::MenuItem => "menu item",
+            Role::Tab => "tab",
+            Role::Checkbox => "checkbox",
+            Role::Radio => "radio button",
+            Role::ComboBox => "drop-down",
+            Role::Slider => "slider",
+            _ => continue,
+        };
+        let head = name.split('\t').next().unwrap_or("");
+        let shown = head.replace('&', "").split_whitespace().collect::<Vec<_>>().join(" ");
+        if shown.is_empty() || shown.chars().count() > PLANNER_LABEL || !seen.insert(normalize(&shown)) {
+            continue;
+        }
+        labels.push(format!("{shown} ({kind})"));
+        if labels.len() == limit {
+            break;
+        }
+    }
+    labels
+}
+
 /// Lowercases and strips what menus and labels add around a name: `&`
 /// accelerators, shortcut suffixes after a tab ("Save\tCtrl+S"), a trailing
 /// ellipsis or colon, and extra whitespace.
@@ -185,6 +222,26 @@ fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn planner_labels_keep_controls_not_content() {
+        let labels = planner_labels(
+            [
+                (1, Role::Button, "Close"),
+                (0, Role::MenuItem, "&File"),
+                (0, Role::MenuItem, "Save\tCtrl+S"),
+                (0, Role::TextField, "Dear Sam, the password is"),
+                (0, Role::ListItem, "Quarterly report.docx"),
+                (0, Role::MenuItem, "file"),
+                (0, Role::Button, "   "),
+                (0, Role::Button, "A very long label that is really a sentence of someone's document text"),
+                (0, Role::Tab, "Home"),
+            ],
+            10,
+        );
+        assert_eq!(labels, ["File (menu item)", "Save (menu item)", "Home (tab)", "Close (button)"]);
+        assert_eq!(planner_labels([(0, Role::Button, "A"), (0, Role::Button, "B")], 1), ["A (button)"]);
+    }
 
     fn spec(label: &str, role: Role) -> TargetSpec {
         TargetSpec {

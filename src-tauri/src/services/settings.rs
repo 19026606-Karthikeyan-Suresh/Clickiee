@@ -127,7 +127,20 @@ pub struct Settings {
     /// Minutes before an assignment deadline for Windows reminders.
     pub deadline_reminders: Vec<u32>,
     pub practice: Practice,
+    /// Press [`Settings::voice_hotkey`] to ask out loud. Needs the Whisper model.
+    pub voice_enabled: bool,
+    pub voice_hotkey: String,
+    /// One of [`VOICE_MODELS`].
+    pub voice_model: String,
+    /// Read answers to voice questions aloud.
+    pub speak_answers: bool,
+    /// A Windows voice id; `None` uses the default voice.
+    pub voice_name: Option<String>,
 }
+
+/// Whisper models Clickiee knows how to download and verify.
+pub const VOICE_MODELS: [&str; 2] = ["base.en", "tiny.en"];
+const MAX_VOICE_NAME: usize = 300;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -154,6 +167,11 @@ impl Default for Settings {
             sites: Vec::new(),
             deadline_reminders: vec![1440, 60],
             practice: Practice::default(),
+            voice_enabled: false,
+            voice_hotkey: "Alt+Shift+V".into(),
+            voice_model: VOICE_MODELS[0].into(),
+            speak_answers: true,
+            voice_name: None,
         }
     }
 }
@@ -221,6 +239,26 @@ impl Settings {
         self.sanitize_deadlines();
         if self.sites.iter().any(|profile| profile.site == site) { Ok(()) }
         else { Err("This page\u{2019}s address can\u{2019}t be remembered.".into()) }
+    }
+
+    /// Brings the voice settings into their valid ranges: an unknown model
+    /// falls back to the default, and a blank hotkey or voice is reset.
+    pub fn sanitize_voice(&mut self) {
+        let defaults = Self::default();
+        if !VOICE_MODELS.contains(&self.voice_model.trim()) {
+            self.voice_model = defaults.voice_model;
+        }
+        self.voice_model = self.voice_model.trim().to_owned();
+        self.voice_hotkey = self.voice_hotkey.trim().to_owned();
+        if self.voice_hotkey.is_empty() {
+            self.voice_hotkey = defaults.voice_hotkey;
+        }
+        self.voice_name = self
+            .voice_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty() && name.len() <= MAX_VOICE_NAME)
+            .map(str::to_owned);
     }
 
     /// Clamped hover delay, so a hand-edited file cannot make peeks instant or unreachable.
@@ -298,6 +336,32 @@ mod tests {
         assert_eq!(config.deadline_reminders, [1440, 60]);
         assert!(config.sites.is_empty());
         assert_eq!(config.practice, Practice::default());
+    }
+
+    #[test]
+    fn old_files_get_voice_defaults() {
+        let config: Settings = serde_json::from_str(r#"{"show_toggle": false}"#).unwrap();
+        assert!(!config.voice_enabled);
+        assert_eq!(config.voice_hotkey, "Alt+Shift+V");
+        assert_eq!(config.voice_model, "base.en");
+        assert!(config.speak_answers);
+        assert_eq!(config.voice_name, None);
+    }
+
+    #[test]
+    fn voice_settings_fall_back_when_invalid() {
+        let mut config = Settings::default();
+        config.voice_model = "large-v3".into();
+        config.voice_hotkey = "  ".into();
+        config.voice_name = Some("   ".into());
+        config.sanitize_voice();
+        assert_eq!((config.voice_model.as_str(), config.voice_hotkey.as_str()), ("base.en", "Alt+Shift+V"));
+        assert_eq!(config.voice_name, None);
+        config.voice_model = " tiny.en ".into();
+        config.voice_name = Some(" voice-id ".into());
+        config.sanitize_voice();
+        assert_eq!(config.voice_model, "tiny.en");
+        assert_eq!(config.voice_name.as_deref(), Some("voice-id"));
     }
 
     #[test]

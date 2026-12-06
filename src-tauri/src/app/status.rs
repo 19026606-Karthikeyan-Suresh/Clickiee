@@ -1,5 +1,8 @@
 //! The status badge that rides beside the pointer while the local model
 //! works: "Thinking…" until the first words stream in, then "Generating…".
+//! While a voice question is being recorded or transcribed it shows
+//! "Listening…" or "Transcribing…" instead, so the microphone is never open
+//! without a visible sign.
 //!
 //! Every model run holds a [`Working`] guard for as long as it lasts. The
 //! guard's `Drop` ends the job, so errors, cancellations and dropped futures
@@ -42,6 +45,10 @@ pub enum Stage {
     Thinking,
     /// Text is streaming in.
     Generating,
+    /// The microphone is open for a voice question.
+    Listening,
+    /// Whisper is turning the voice question into text.
+    Transcribing,
 }
 
 /// What the badge shows, plus how many model runs are holding it open.
@@ -58,6 +65,9 @@ pub struct Generation {
     /// without touching the count.
     #[serde(skip)]
     epoch: u64,
+    /// A voice stage shown in place of the model stage while it lasts.
+    #[serde(skip)]
+    voice: Option<Stage>,
 }
 
 impl Generation {
@@ -91,18 +101,29 @@ impl Generation {
     fn reset(&mut self) {
         self.epoch += 1;
         self.idle();
+        self.voice = None;
     }
 
     fn idle(&mut self) {
         *self = Self {
             epoch: self.epoch,
+            voice: self.voice,
             ..Self::default()
         };
     }
 
+    /// What the badge shows: a voice stage wins over the model stage.
+    fn visible(self) -> Self {
+        match self.voice {
+            Some(stage) => Self { stage, action: None, ..self },
+            None => self,
+        }
+    }
+
     /// The part the webview sees; job counts alone never repaint it.
     fn shown(self) -> (Stage, Option<ActionId>) {
-        (self.stage, self.action)
+        let visible = self.visible();
+        (visible.stage, visible.action)
     }
 }
 
@@ -142,11 +163,17 @@ pub fn streaming(app: &AppHandle) {
     update(app, Generation::streaming);
 }
 
+/// Shows `Listening` or `Transcribing` for a voice question, or clears it.
+pub fn voice(app: &AppHandle, stage: Option<Stage>) {
+    let stage = stage.filter(|stage| matches!(stage, Stage::Listening | Stage::Transcribing));
+    update(app, |generation| generation.voice = stage);
+}
+
 /// The current state, so a reloaded badge does not wait for the next change.
 #[tauri::command]
 pub fn generation(app: AppHandle, window: WebviewWindow) -> Result<Generation, String> {
     super::allow(&window, &[STATUS])?;
-    Ok(*app.state::<AppState>().generation.lock().unwrap())
+    Ok(app.state::<AppState>().generation.lock().unwrap().visible())
 }
 
 fn update(app: &AppHandle, change: impl FnOnce(&mut Generation)) {
@@ -158,7 +185,7 @@ fn update(app: &AppHandle, change: impl FnOnce(&mut Generation)) {
         (before, *generation)
     };
     if before.shown() != after.shown() {
-        publish(app, after, before.stage == Stage::Idle);
+        publish(app, after.visible(), before.visible().stage == Stage::Idle);
     }
 }
 
@@ -245,6 +272,26 @@ mod tests {
         generation.end(cancelled);
         assert_eq!(generation.shown(), (Stage::Thinking, Some(ActionId::Rewrite)));
         generation.end(next);
+        assert_eq!(generation.shown(), (Stage::Idle, None));
+    }
+
+    #[test]
+    fn a_voice_stage_shows_over_the_model_and_survives_its_end() {
+        let mut generation = Generation::default();
+        let run = generation.begin(Some(ActionId::Explain));
+        generation.voice = Some(Stage::Listening);
+        assert_eq!(generation.shown(), (Stage::Listening, None));
+        generation.end(run);
+        assert_eq!(generation.shown(), (Stage::Listening, None));
+        generation.voice = None;
+        assert_eq!(generation.shown(), (Stage::Idle, None));
+    }
+
+    #[test]
+    fn a_cancel_clears_the_voice_stage() {
+        let mut generation = Generation::default();
+        generation.voice = Some(Stage::Transcribing);
+        generation.reset();
         assert_eq!(generation.shown(), (Stage::Idle, None));
     }
 
