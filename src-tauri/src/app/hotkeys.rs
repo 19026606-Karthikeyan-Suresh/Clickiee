@@ -46,6 +46,8 @@ pub fn register(app: &AppHandle, config: &Settings) -> Result<(), String> {
             "{TOGGLE_CURSOR} and {OPEN_CURSOR} are reserved for Clickiee cursor mode."
         ));
     }
+    // Checked now; registered once voice questions are wired up.
+    voice_shortcut(config, selection, snip)?;
     let state = app.state::<AppState>();
     let previous = *state.hotkeys.lock().unwrap();
     let plugin = app.global_shortcut();
@@ -67,6 +69,31 @@ pub fn register(app: &AppHandle, config: &Settings) -> Result<(), String> {
         plugin.unregister(key).ok();
     }
     Ok(())
+}
+
+/// The hold-to-talk key when voice questions are on. It must parse and must
+/// not clash with the selection, snip or cursor-mode keys.
+pub fn voice_shortcut(
+    config: &Settings,
+    selection: Shortcut,
+    snip: Shortcut,
+) -> Result<Option<Shortcut>, String> {
+    if !config.voice_enabled {
+        return Ok(None);
+    }
+    let voice = config
+        .voice_hotkey
+        .parse::<Shortcut>()
+        .map_err(|_| "The voice hotkey is invalid.")?;
+    if voice == selection || voice == snip {
+        return Err("Choose a voice hotkey different from the selection and snip hotkeys.".into());
+    }
+    if cursor_shortcuts().contains(&voice) {
+        return Err(format!(
+            "{TOGGLE_CURSOR} and {OPEN_CURSOR} are reserved for Clickiee cursor mode."
+        ));
+    }
+    Ok(Some(voice))
 }
 
 /// Registers the fixed cursor-mode keys (Alt+Shift+C only while its switch
@@ -177,6 +204,37 @@ mod tests {
     #[test]
     fn alt_shift_c_starts_on() {
         assert!(Settings::default().open_hotkey);
+    }
+
+    fn keys(config: &Settings) -> (Shortcut, Shortcut) {
+        (config.selection_hotkey.parse().unwrap(), config.snip_hotkey.parse().unwrap())
+    }
+
+    fn voice(hotkey: &str) -> Settings {
+        Settings { voice_enabled: true, voice_hotkey: hotkey.into(), ..Settings::default() }
+    }
+
+    #[test]
+    fn the_voice_key_is_ignored_while_voice_is_off() {
+        let config = Settings { voice_hotkey: "not a key".into(), ..Settings::default() };
+        let (selection, snip) = keys(&config);
+        assert_eq!(voice_shortcut(&config, selection, snip), Ok(None));
+    }
+
+    #[test]
+    fn the_default_voice_key_is_accepted() {
+        let config = voice("Alt+Shift+V");
+        let (selection, snip) = keys(&config);
+        assert_eq!(voice_shortcut(&config, selection, snip), Ok(Some("Alt+Shift+V".parse().unwrap())));
+    }
+
+    #[test]
+    fn the_voice_key_cannot_clash_or_be_invalid() {
+        for hotkey in ["Alt+Shift+Space", "Alt+Shift+S", TOGGLE_CURSOR, OPEN_CURSOR, "not a key"] {
+            let config = voice(hotkey);
+            let (selection, snip) = keys(&config);
+            assert!(voice_shortcut(&config, selection, snip).is_err(), "{hotkey} was accepted");
+        }
     }
 
     #[test]

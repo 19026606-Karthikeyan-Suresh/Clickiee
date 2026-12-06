@@ -11,6 +11,7 @@
 //! - [`services`]: local models, tool servers, calendar, privacy, settings.
 //! - [`walkthrough`]: the pure state machine, geometry and matching behind
 //!   on-screen walkthroughs.
+//! - [`voice`]: the pure state machine and speech text behind voice questions.
 //! - [`app`]: startup, windows ("surfaces"), hotkeys, tray and commands.
 
 mod analysis;
@@ -19,6 +20,9 @@ mod interaction;
 mod platform;
 mod services;
 mod walkthrough;
+// The actor that drives it arrives with the voice wiring (docs/plans/voice-control.md, phase 5).
+#[allow(dead_code)]
+mod voice;
 
 fn main() {
     // The cursor-restore watchdog runs as a child copy of this executable.
