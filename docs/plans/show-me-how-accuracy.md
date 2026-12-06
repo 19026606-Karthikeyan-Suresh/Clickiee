@@ -427,6 +427,25 @@ Then run EVAL for `qwen3:8b` and `qwen2.5:7b` and fill in the "Phase 0" rows of 
 
 **Accept:** EVAL runs to the end. Expect the Notepad font-size fixtures to fail, since that is the bug.
 
+**Done (0.5), EVAL on the 12 hand-built fixtures, one run per model (temperature is 0.1, so a rerun moves by a task or two):**
+
+```
+model qwen3:8b  gpu 100%  tasks 5/12  steps hit 13/26  wrong points 7  can't find 0
+model calls/walk 1.3  first step warm 6471 ms (median)  first step cold 26316 ms  reloads 0
+model qwen2.5:7b  gpu 100%  tasks 3/12  steps hit 7/26  wrong points 5  can't find 4
+model calls/walk 1.6  first step warm 3480 ms (median)  first step cold 26660 ms  reloads 0
+```
+
+An earlier `qwen3:8b` run gave tasks 5/12, hit 13/26, wrong points 6, can't find 1, calls 1.2, warm 9817 ms, cold 23705 ms. As expected the font-size fixtures fail (`notepad11-font-size`, `-text-bigger`, `-two-windows` all point at Bold, Italic or the document tab), and so does `notepad11-impossible` (the planner invents a route). Notes on reading the numbers:
+
+- "can't find" counts both a control not found after one re-plan and a plan that ended before its route did (the per-fixture line says which).
+- `reloads` follows the plan's definition (calls after the first). The first call after warm-up still paid a 9.0 s (`qwen3:8b`) and 8.8 s (`qwen2.5:7b`) reload, which is the 4,096 to 8,192 context change that 1.1 removes; the later calls all use 8,192, so none reload. The report also stores `first_call_load_ms`.
+- Warm first step includes generating a full plan: `qwen3:8b` wrote 10 steps for several fixtures, so it takes 14 to 16 s there and 4 to 5 s when it writes 2 or 3 steps.
+- Fixtures that were skipped: none (every first screen has at least 5 controls).
+- Reports are written to `src-tauri/target/walk-eval/latest.json` and `<model>.json`.
+
+The debug-app timing run is not done (Deviations D3).
+
 #### 0.6 Coordinate tests
 
 **Why:** H1 and H2 need tests before the fixes.
@@ -1257,8 +1276,8 @@ Fill this in as the phases finish.
 | Investigation, 2026-12-07 | `qwen2.5:7b` | Font size 0 of 6 | | | | 12.3 s (plan only) | | 1 per plan | 100% | |
 | Investigation, 2026-12-07 | `qwen3:8b` | Font size 0 of 6 | | | | 17.4 s (plan only) | | 1 per plan | 100% | |
 | Investigation, 2026-12-07 | `qwen2.5vl:7b` at 8,192 | | | | | | | | 86% | 3 of 12 |
-| Phase 0 | `qwen3:8b` | | | | | | | | | |
-| Phase 0 | `qwen2.5:7b` | | | | | | | | | |
+| Phase 0 | `qwen3:8b` | 5 of 12 | 7 | 0 | 1.3 | 6.5 s | 26.3 s | 0 (first call after warm-up: 9.0 s load) | 100% | |
+| Phase 0 | `qwen2.5:7b` | 3 of 12 | 5 | 4 | 1.6 | 3.5 s | 26.7 s | 0 (first call after warm-up: 8.8 s load) | 100% | |
 | Phase 1 | `qwen3:8b` | | | | | | | | | |
 | Phase 2 | `qwen3:8b` | | | | | | | | | |
 | Phase 2 | `qwen2.5:7b` | | | | | | | | | |
@@ -1324,3 +1343,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **What I changed beyond the plan:** the recorder prints the window title it saved, because Notepad's title carries the first characters of unsaved text and `privacy::scrub` only removes secrets. Fixtures recorded in later tasks must be checked for this. A test-only `Source::title()` accessor was added for the recorder.
 
 **D2 (0.4). Fixtures 13 to 26 are not recorded.** They need the user to open each app and menu, and an agent must not click in their windows. Until they are recorded the eval covers Notepad only (plan section 6, question 2). To record one: `$env:CLICKIEE_RECORD = "<id>|<screen number>|<goal>"`, then run the command in 0.3 and bring the app to the front within 5 seconds. Then write that fixture's `routes` by hand, and check the saved title for document text before committing.
+
+**D3 (0.5). No `[clickiee time]` lines from the debug app.** Running `npm run tauri dev` and asking for the font size needs someone to open the panel and type in front of a real Notepad. The only Notepad here holds the user's unsaved text, and the guide would capture and read that window, so I did not do it. **Still to do by the user:** run `npm run tauri dev`, open a blank Notepad, ask "How do I change the font size?", and paste the `[clickiee time]` lines (`capture_ocr`, `controls`, `plan`, `ground`, `first_step`) under 0.5 here.

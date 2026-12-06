@@ -11,6 +11,8 @@
 //! The actor that runs the effects lives in `app::walkthrough`.
 
 #[cfg(test)]
+mod eval;
+#[cfg(test)]
 pub mod fixture;
 pub mod geometry;
 pub mod machine;
