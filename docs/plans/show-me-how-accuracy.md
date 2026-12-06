@@ -287,6 +287,8 @@ pub fn take_calls() -> Vec<CallStats>
 
 **Accept:** TEST passes.
 
+**Done (0.2):** TEST: 324 passed, 0 failed, 24 ignored; BUILD exit 0. `CallStats` records only from `chat` (non-streamed calls); the context field is what was sent, 0 when the call set none. Extra test `only_the_newest_calls_are_kept`.
+
 #### 0.3 Read-only recorder
 
 **Why:** fixtures must come from real apps.

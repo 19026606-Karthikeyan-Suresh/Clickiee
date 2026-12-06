@@ -16,7 +16,32 @@ pub mod matching;
 
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
-use std::time::Duration;
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+
+/// When the current "Show me how" request started, until its first step is shown.
+static FIRST_STEP: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Debug builds only: prints how long a stage took, as `[clickiee time] stage N ms`.
+pub fn log_stage(stage: &str, started: Instant) {
+    if cfg!(debug_assertions) {
+        eprintln!("[clickiee time] {stage} {} ms", started.elapsed().as_millis());
+    }
+}
+
+/// Starts the clock for `first_step`.
+pub fn start_first_step() {
+    *FIRST_STEP.lock().unwrap() = Some(Instant::now());
+}
+
+/// Logs `first_step` the first time a step is shown after [`start_first_step`].
+pub fn finish_first_step() {
+    if let Some(started) = FIRST_STEP.lock().unwrap().take() {
+        log_stage("first_step", started);
+    }
+}
 
 pub use machine::{
     CoachState, Expectation, ForegroundState, GroundError, GroundMode,

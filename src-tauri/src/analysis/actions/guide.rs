@@ -9,8 +9,9 @@ use crate::{
         registry::{Running, quote},
     },
     services::ai,
-    walkthrough::StepSummary,
+    walkthrough::{self, StepSummary},
 };
+use std::time::Instant;
 
 pub struct Guide;
 
@@ -35,13 +36,20 @@ impl Action for Guide {
             if job.request.is_empty() {
                 return Err("Describe what you want to do in the original window.".into());
             }
+            walkthrough::start_first_step();
             // Always a fresh picture: the app may have changed since the panel opened.
+            let stage = Instant::now();
             let image = job.host.recapture(false).await?;
+            walkthrough::log_stage("capture_ocr", stage);
+            let stage = Instant::now();
             let controls = job.host.controls().await;
+            walkthrough::log_stage("controls", stage);
             if cfg!(debug_assertions) {
                 eprintln!("[clickiee walk] planning with {} controls: {controls:?}", controls.len());
             }
+            let stage = Instant::now();
             let steps = ai::outline(job.settings, job.context, &image, job.request, &controls).await?;
+            walkthrough::log_stage("plan", stage);
             let summaries = steps.iter().map(StepSummary::from).collect();
             job.host.walkthrough(steps);
             Ok(Outcome::Guide { steps: summaries })

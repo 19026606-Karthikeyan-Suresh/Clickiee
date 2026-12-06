@@ -405,6 +405,7 @@ impl Actor {
                 }
             }
             WalkEffect::Present { revision, index, target, pulse } => {
+                crate::walkthrough::finish_first_step();
                 self.present(revision, index, target, pulse);
             }
             WalkEffect::Hide => {
@@ -812,7 +813,10 @@ async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, af
     if job.stale(revision) {
         return;
     }
-    if let Some(event) = try_ground(&job, revision, &step, mode).await
+    let started = std::time::Instant::now();
+    let grounded = try_ground(&job, revision, &step, mode).await;
+    crate::walkthrough::log_stage("ground", started);
+    if let Some(event) = grounded
         && !job.stale(revision)
     {
         job.post(event);

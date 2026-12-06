@@ -14,7 +14,7 @@ use crate::{
 use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
 use chrono_tz::Tz;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{
     collections::HashSet,
@@ -420,17 +420,64 @@ async fn request(settings: &Settings, call: Call<'_>) -> Result<reqwest::Respons
         .map_err(|_| "Ollama could not run this model.".into())
 }
 
+/// What one model call cost, as Ollama reported it. Never holds prompt or answer text.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct CallStats {
+    pub model: String,
+    pub vision: bool,
+    pub context: u32,
+    pub total_ms: u64,
+    pub load_ms: u64,
+    pub prompt_tokens: u64,
+    pub output_tokens: u64,
+}
+
+/// Most calls remembered; the oldest are dropped first.
+const CALLS_KEPT: usize = 64;
+static CALLS: Mutex<Vec<CallStats>> = Mutex::new(Vec::new());
+
+/// Removes and returns the recorded calls, oldest first.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn take_calls() -> Vec<CallStats> {
+    std::mem::take(&mut *CALLS.lock().unwrap())
+}
+
+fn record_call(stats: CallStats) {
+    let mut calls = CALLS.lock().unwrap();
+    calls.push(stats);
+    let extra = calls.len().saturating_sub(CALLS_KEPT);
+    calls.drain(..extra);
+}
+
+/// Reads Ollama's timings (durations are in nanoseconds) and token counts.
+fn stats_from(response: &Value, model: &str, vision: bool, context: u32) -> CallStats {
+    let millis = |key: &str| response[key].as_u64().unwrap_or(0) / 1_000_000;
+    CallStats {
+        model: model.to_owned(),
+        vision,
+        context,
+        total_ms: millis("total_duration"),
+        load_ms: millis("load_duration"),
+        prompt_tokens: response["prompt_eval_count"].as_u64().unwrap_or(0),
+        output_tokens: response["eval_count"].as_u64().unwrap_or(0),
+    }
+}
+
 async fn chat(settings: &Settings, call: Call<'_>) -> Result<String, String> {
+    let (vision, context) = (call.vision, call.context_tokens.unwrap_or(0));
     let response: Value = request(settings, call)
         .await?
         .json()
         .await
         .map_err(|_| "Ollama returned an unreadable response.")?;
-    response["message"]["content"]
+    let content: String = response["message"]["content"]
         .as_str()
         .filter(|s| !s.trim().is_empty() && s.len() < 50000)
         .map(str::to_owned)
-        .ok_or_else(|| "Ollama did not return a usable answer.".into())
+        .ok_or("Ollama did not return a usable answer.")?;
+    let model = response["model"].as_str().unwrap_or_default();
+    record_call(stats_from(&response, model, vision, context));
+    Ok(content)
 }
 
 fn decode<T: DeserializeOwned>(text: &str) -> Result<T, String> {
@@ -1547,6 +1594,38 @@ mod tests {
         assert_eq!(context_window("short", 900), 4096);
         assert_eq!(context_window(&"x".repeat(12000), 2000), 8192);
         assert_eq!(context_window(&"x".repeat(90000), 4096), 16384);
+    }
+
+    #[test]
+    fn call_stats_read_ollama_durations() {
+        let reply = json!({
+            "model": "qwen3:8b",
+            "message": {"role": "assistant", "content": "secret answer text"},
+            "total_duration": 12_345_678_901u64,
+            "load_duration": 9_900_000_000u64,
+            "prompt_eval_count": 580,
+            "eval_count": 250,
+        });
+        let stats = stats_from(&reply, "qwen3:8b", false, 4096);
+        assert_eq!((stats.total_ms, stats.load_ms), (12_345, 9_900));
+        assert_eq!((stats.prompt_tokens, stats.output_tokens, stats.context), (580, 250, 4096));
+        assert!(!stats.vision && stats.model == "qwen3:8b");
+        // Missing fields read as zero, and no text is kept.
+        let empty = stats_from(&json!({}), "m", true, 0);
+        assert_eq!((empty.total_ms, empty.load_ms, empty.prompt_tokens), (0, 0, 0));
+        assert!(!format!("{stats:?}").contains("secret"));
+    }
+
+    #[test]
+    fn only_the_newest_calls_are_kept() {
+        take_calls();
+        for index in 0..70 {
+            record_call(CallStats { total_ms: index, ..CallStats::default() });
+        }
+        let kept = take_calls();
+        assert_eq!(kept.len(), CALLS_KEPT);
+        assert_eq!(kept[0].total_ms, 6);
+        assert!(take_calls().is_empty());
     }
 
     #[test]
