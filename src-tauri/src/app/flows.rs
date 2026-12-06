@@ -941,7 +941,7 @@ impl JobHost for ActionHost {
             };
             let pid = source.pid();
             let Ok(roots) = tauri::async_runtime::spawn_blocking(move || {
-                source.app_windows().iter().map(Source::hwnd_isize).collect::<Vec<_>>()
+                source.guided_windows().0.iter().map(Source::hwnd_isize).collect::<Vec<_>>()
             })
             .await
             else {

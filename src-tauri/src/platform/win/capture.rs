@@ -251,7 +251,8 @@ pub fn app(source: &Source, blocklist: &[String]) -> Result<Frame, String> {
         }
     }
     let frames: Vec<Rect> = source
-        .app_windows()
+        .guided_windows()
+        .0
         .iter()
         .filter_map(Source::frame)
         .collect();

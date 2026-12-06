@@ -1477,14 +1477,20 @@ mod tests {
         let role = parts.next().unwrap_or("other");
         let role: Role = serde_json::from_value(role.into()).unwrap();
         let automation = Automation::new().unwrap();
-        let source = layers(display::virtual_bounds(), 64)
-            .into_iter()
-            .find_map(|layer| match layer {
-                Layer::App(source) if source.exe.eq_ignore_ascii_case(exe) => Some(source),
-                _ => None,
+        // The window in front is the one a walkthrough would guide.
+        let source = Source::foreground()
+            .ok()
+            .filter(|source| source.exe.eq_ignore_ascii_case(exe))
+            .or_else(|| {
+                layers(display::virtual_bounds(), 64).into_iter().find_map(|layer| match layer {
+                    Layer::App(source) if source.exe.eq_ignore_ascii_case(exe) => Some(source),
+                    _ => None,
+                })
             })
             .expect("no visible window of that app");
-        let roots: Vec<isize> = source.app_windows().iter().map(Source::hwnd_isize).collect();
+        let (guided, others) = source.guided_windows();
+        println!("guided window(s) {}, other main window(s) {}", guided.len(), others.len());
+        let roots: Vec<isize> = guided.iter().map(Source::hwnd_isize).collect();
         let spec = TargetSpec {
             label: label.into(),
             role,

@@ -595,6 +595,13 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored --nocaptur
 
 **Risk:** an app with unowned, framed tool palettes. The second search covers it.
 
+**Done (1.2).** TEST: 333 passed, 0 failed, 27 ignored. BUILD exit 0. The acceptance check could not use two Notepad windows (the only Notepad open holds the user's unsaved text, and Store Notepad opens new files as tabs), so I used two File Explorer windows and `CLICKIEE_WALK_FIND="explorer.exe|Sort|other"`:
+
+- Before (`app_windows`, 4 windows searched, front window not preferred): `best: None`, two ambiguous rects, one per Explorer window.
+- After (`guided_windows`, front window searched first): `best: Some(… score 1.0)`, `guided window(s) 1`.
+
+`walk_find_live` now prefers the foreground window of that app, as the walkthrough does, and prints the guided and other window counts. Beyond the plan, it also uses `guided_windows` in the capture region (`capture.rs`) and the `ElementAppears` check, as the plan lists. Extra test: `another_main_window_is_left_out_but_menus_and_dialogs_stay`. **Still to do by the user:** repeat with two Notepad windows.
+
 #### 1.3 Plan before taking a picture, and show every error
 
 **Why:** H8 and H10. The picture isn't used when controls are readable, and hiding the panel hides the error.

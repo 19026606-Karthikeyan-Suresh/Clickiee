@@ -332,6 +332,33 @@ impl Source {
             .collect()
     }
 
+    /// The window being guided with its menus and dialogs, then the app's
+    /// other main windows. Both front to back. The guided window is the
+    /// foreground one if it belongs to this process, otherwise this one.
+    pub fn guided_windows(&self) -> (Vec<Source>, Vec<Source>) {
+        let foreground = unsafe { GetForegroundWindow() };
+        let mut pid = 0;
+        if !foreground.is_null() {
+            unsafe { GetWindowThreadProcessId(foreground, &mut pid) };
+        }
+        let anchor = if pid == self.pid { foreground } else { self.hwnd() };
+        let owner = |hwnd: HWND| unsafe { GetAncestor(hwnd, GA_ROOTOWNER) };
+        let anchor_owner = owner(anchor);
+        self.app_windows().into_iter().partition(|window| {
+            let hwnd = window.hwnd();
+            let (style, extended) = unsafe {
+                (
+                    GetWindowLongPtrW(hwnd, GWL_STYLE) as u32,
+                    GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32,
+                )
+            };
+            let framed = style & WS_CAPTION == WS_CAPTION
+                || style & WS_THICKFRAME != 0
+                || extended & WS_EX_APPWINDOW != 0;
+            belongs(hwnd == anchor, owner(hwnd) == anchor_owner, framed)
+        })
+    }
+
     /// True when another app's window covers the target: fewer than three of
     /// five sample points (center and the quarter points) lie on this app.
     /// Clickiee's own windows are ignored.
@@ -366,6 +393,13 @@ impl Source {
         })
         .unwrap_or(false)
     }
+}
+
+/// Whether a window of the guided app is part of what is being guided: the
+/// window itself, anything it owns (dialogs), and anything without a frame
+/// (menus and pop-ups). A framed window of its own is another main window.
+fn belongs(is_anchor: bool, same_root_owner: bool, framed: bool) -> bool {
+    is_anchor || same_root_owner || !framed
 }
 
 /// Scrubbed title and executable name of a window, plus the page's host and
@@ -686,6 +720,15 @@ unsafe fn browser_url(uia: &IUIAutomation, source: &Source) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_main_window_is_left_out_but_menus_and_dialogs_stay() {
+        // (is_anchor, same_root_owner, framed)
+        assert!(belongs(true, true, true), "the guided window itself");
+        assert!(belongs(false, true, true), "a dialog it owns");
+        assert!(belongs(false, false, false), "a menu or pop-up has no frame");
+        assert!(!belongs(false, false, true), "a second main window of the same app");
+    }
 
     #[test]
     fn sample_points_cover_the_center_and_quarters() {

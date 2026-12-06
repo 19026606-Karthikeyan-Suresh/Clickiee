@@ -736,7 +736,10 @@ impl Actor {
 /// replanning pass starts with.
 struct Gate {
     source: Source,
+    /// The guided window with its menus and dialogs.
     windows: Vec<Source>,
+    /// The app's other main windows, searched only when the guided one has no match.
+    others: Vec<Source>,
 }
 
 /// Re-reads the guided window and checks that it may be looked at.
@@ -763,8 +766,8 @@ fn gate(job: &Job, revision: u32) -> Result<Gate, WalkEvent> {
             "Clickiee can't guide inside apps running as administrator.".into(),
         ));
     }
-    let windows = source.app_windows();
-    Ok(Gate { source, windows })
+    let (windows, others) = source.guided_windows();
+    Ok(Gate { source, windows, others })
 }
 
 fn frames_of(windows: &[Source]) -> Vec<Rect> {
@@ -834,14 +837,14 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
         let job = job.clone();
         tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
     };
-    let Gate { source, windows } = match gated {
+    let Gate { source, windows, others } = match gated {
         Ok(gate) => gate,
         Err(event) => return Some(event),
     };
     if job.stale(revision) {
         return None;
     }
-    let visible = frames_of(&windows);
+    let visible = frames_of(&[windows.as_slice(), others.as_slice()].concat());
     let monitors = monitor_bounds();
     let frame = source.frame().unwrap_or(source.bounds);
     let token = u64::from(revision);
@@ -896,6 +899,34 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
             UIA_FIND_BUDGET + UIA_QUICK,
         )
         .await;
+    // Nothing like it in the guided window: the app's other main windows get
+    // one search, and only a confident match there counts.
+    let found = match found {
+        Some(Ok(FindResult { best: None, ambiguous: ref candidates, .. }))
+            if candidates.is_empty() && !others.is_empty() =>
+        {
+            let elsewhere = job
+                .ask(
+                    |reply| Request::WalkFind {
+                        token,
+                        pid: source.pid(),
+                        roots: others.iter().map(Source::hwnd_isize).collect(),
+                        spec: step.target.clone(),
+                        blocklist: job.blocklist.to_vec(),
+                        reply,
+                    },
+                    UIA_FIND_BUDGET + UIA_QUICK,
+                )
+                .await;
+            match elsewhere {
+                Some(Ok(FindResult { best: Some(best), .. })) => {
+                    Some(Ok(FindResult { best: Some(best), ..FindResult::default() }))
+                }
+                _ => found,
+            }
+        }
+        other => other,
+    };
     match found {
         Some(Ok(FindResult { best, ambiguous: candidates, .. })) => {
             if let Some((rect, confidence)) = best
@@ -1016,7 +1047,7 @@ async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done
         tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
     };
     let message = |message: String| WalkEvent::ReplanFailed { revision, message };
-    let Gate { source, windows } = match gated {
+    let Gate { source, windows, .. } = match gated {
         Ok(gate) => gate,
         Err(WalkEvent::GroundFailed { error: GroundError::Fatal(text), .. }) => return Some(message(text)),
         Err(event) => return Some(event),
@@ -1124,7 +1155,7 @@ async fn expectation_holds(job: &Job, revision: u32, expect: &Expectation) -> bo
             let windows = {
                 let job = job.clone();
                 tauri::async_runtime::spawn_blocking(move || {
-                    job.source.refresh().ok().map(|source| (source.pid(), source.app_windows()))
+                    job.source.refresh().ok().map(|source| (source.pid(), source.guided_windows().0))
                 })
                 .await
                 .ok()
