@@ -1,4 +1,4 @@
-﻿# "Show me how" accuracy plan
+# "Show me how" accuracy plan
 
 Written 2026-12-07 against commit `405c4de` (version 0.1.14). It is for an implementer who has not seen the investigation. Line numbers refer to that commit, so search for the function name if a line has moved. Rust paths are relative to `src-tauri/src/` unless they start with `src/`, `docs/` or `src-tauri/`.
 
@@ -59,7 +59,7 @@ P5: on this PC the text models run 100% on the GPU. The vision model drops to 86
 
 ## 2. Findings
 
-Evidence labels: **code** means read in the source. **Measured** means run on the test PC (RTX 5050 Laptop 8 GB, AMD Radeon 780M, 32 GB RAM, Ollama 0.40.13, displays of 2560Ã—1600 and 1920Ã—1080). **Inferred** means the code allows it but it was not reproduced.
+Evidence labels: **code** means read in the source. **Measured** means run on the test PC (RTX 5050 Laptop 8 GB, AMD Radeon 780M, 32 GB RAM, Ollama 0.40.13, displays of 2560×1600 and 1920×1080). **Inferred** means the code allows it but it was not reproduced.
 
 During the investigation the user's settings were text `qwen2.5:7b` and vision `qwen2.5vl:7b`. They switched the text model to `qwen3:8b` on 2026-12-07, after the measurements below. The app defaults are `qwen3:8b` and `qwen2.5vl:7b`. Clickiee updated itself from 0.1.13 to 0.1.14 on the morning of the investigation, so some of what the user saw may come from an older build. Every cause below is present in `405c4de`.
 
@@ -75,14 +75,14 @@ During the investigation the user's settings were text `qwen2.5:7b` and vision `
 
 Synthetic windows with known button positions, the real `locate` prompt and `qwen2.5vl:7b`. Results were the same at 4,096 and 8,192 context:
 
-| Image sent | Size the model works in | Buttons hit | Example: "Settings" centre, expected â†’ returned |
+| Image sent | Size the model works in | Buttons hit | Example: "Settings" centre, expected → returned |
 |---|---|---|---|
-| 1344Ã—952 | 1344Ã—952 | 3 of 3 | 1274,64 â†’ 1276,66 |
-| 1000Ã—700 | 1092Ã—756 | 0 of 3 | 930,64 â†’ 1015,69 |
-| 815Ã—610 | 1036Ã—784 | 0 of 3 | 745,64 â†’ 948,81 |
-| 420Ã—300 | 1064Ã—784 | 0 of 3 | 350,64 â†’ 886,167 |
+| 1344×952 | 1344×952 | 3 of 3 | 1274,64 → 1276,66 |
+| 1000×700 | 1092×756 | 0 of 3 | 930,64 → 1015,69 |
+| 815×610 | 1036×784 | 0 of 3 | 745,64 → 948,81 |
+| 420×300 | 1064×784 | 0 of 3 | 350,64 → 886,167 |
 
-- The returned numbers match Qwen's `smart_resize` with a minimum of 1024Ã—28Ã—28 = 802,816 pixels. The prompt token counts match too: 1092Ã—756 is 39Ã—27 = 1,053 patches, and 1,146 tokens were reported. At 420Ã—300, one of the three boxes was also wrong after allowing for the scale.
+- The returned numbers match Qwen's `smart_resize` with a minimum of 1024×28×28 = 802,816 pixels. The prompt token counts match too: 1092×756 is 39×27 = 1,053 patches, and 1,146 tokens were reported. At 420×300, one of the three boxes was also wrong after allowing for the scale.
 - An absent control ("Bold") was correctly reported as absent in 8 of 8 runs.
 - `downscale_rgba` (`platform/frame.rs:60-63`) returns small images unchanged, so nothing compensates.
 - `parse_locate` (`services/ai.rs:1202-1207`) clamps the box to the image first. That defeats the out-of-range check in `image_to_desktop` (`geometry.rs:33`), so a wrong box can survive at the window's edge.
@@ -95,7 +95,7 @@ Synthetic windows with known button positions, the real `locate` prompt and `qwe
 - **Several Windows Store apps may share this fault (inferred).** They share the `ApplicationFrameHost.exe` process. For the same reason the process check in `element_at` (`uia.rs:1397`) may reject their controls.
 - **A wrong role ties a control with its own label (code and live tree).** A role mismatch costs 0.25 (`matching.rs:196-197`). In Notepad's Settings, "Font" is both a Button and a Text element, so with a wrong role both score 0.75.
 - **Shortcut suffixes aren't removed.** The live name is `Bold (Ctrl+B)`, but `normalize` (`matching.rs:99`) strips only text after a tab character.
-- **Handled already:** `&` accelerators, trailing `â€¦` or `...`, colons, and password fields.
+- **Handled already:** `&` accelerators, trailing `…` or `...`, colons, and password fields.
 - **Out-of-view matches are detected but ignored.** `FindResult.offscreen` is never read by the actor.
 - **Disabled controls** lose only 0.3, so an exact name with the right role scores 0.85 and can still win.
 - **Localized names:** matching uses on-screen text. Planning from listed names is language-neutral. The known-routes table (2.5) uses automation ids first.
@@ -112,10 +112,10 @@ Replaying the real prompt with three seeds per case:
 
 | Request | `qwen3:8b` | `qwen2.5:7b` |
 |---|---|---|
-| Font size (6 runs each) | Always the classic Format â†’ Font menu, which doesn't exist. 0 right. | View â†’ Zoom, or an invented "Font size" item. 0 right. |
+| Font size (6 runs each) | Always the classic Format → Font menu, which doesn't exist. 0 right. | View → Zoom, or an invented "Font size" item. 0 right. |
 | Bold (6 runs each) | "Select the text", but **aimed at the document tab**, 6 of 6 | "Click Bold" with no selection |
 
-`parse_outline` then turns "select" on a tab into a click (`ai.rs:974-977`), so the ring goes on the tab and any click on it advances. The exact "font size â†’ title tab" answer was not reproduced with the text models. The vision path above is the likely source, but that is not proven.
+`parse_outline` then turns "select" on a tab into a click (`ai.rs:974-977`), so the ring goes on the tab and any click on it advances. The exact "font size → title tab" answer was not reproduced with the text models. The vision path above is the likely source, but that is not proven.
 
 ### H5. Step completion: confirmed in code
 
@@ -248,7 +248,7 @@ pub const UNDER_TAB: u8 = 4;       // control type 50019
 ```
 
 - `platform/win/uia.rs`, `walk_cache`: also add the properties `UIA_AutomationIdPropertyId`, `UIA_ClassNamePropertyId`, `UIA_ToggleToggleStatePropertyId`, `UIA_ExpandCollapseExpandCollapseStatePropertyId` and `UIA_SelectionItemIsSelectedPropertyId`. Add the patterns `UIA_TogglePatternId`, `UIA_ExpandCollapsePatternId` and `UIA_SelectionItemPatternId` with `AddPattern`.
-- `collect`: the queue carries `under` alongside depth. A child inherits its parent's bits plus the bit for the parent's own control type. Read states with `GetCachedPatternAs::<IUIAutomationTogglePattern>(â€¦).CachedToggleState()` and the equivalents. This avoids `VARIANT`, so no new crate feature is needed.
+- `collect`: the queue carries `under` alongside depth. A child inherits its parent's bits plus the bit for the parent's own control type. Read states with `GetCachedPatternAs::<IUIAutomationTogglePattern>(…).CachedToggleState()` and the equivalents. This avoids `VARIANT`, so no new crate feature is needed.
 - Update the test helper `candidate()` to use `..Default::default()`.
 
 **Tests:** `a_candidate_round_trips_through_json`. A JSON object with only `name`, `role` and `rect` must also load.
@@ -359,32 +359,32 @@ pub struct Hop { pub screen: usize, pub name: String, #[serde(default)] pub id: 
 
 | # | Id | Goal | Expected route | How |
 |---|---|---|---|---|
-| 1 | notepad11-font-size | How do I change the font size? | Settings â€º Font â€º Size | Hand |
-| 2 | notepad11-text-bigger | make the text bigger permanently | Settings â€º Font â€º Size | Hand |
-| 3 | notepad11-font-family | use a different font | Settings â€º Font â€º Family | Hand |
-| 4 | notepad11-bold-unselected | How do I make a word bold? | @text â€º Bold | Hand, `selection: false` |
+| 1 | notepad11-font-size | How do I change the font size? | Settings › Font › Size | Hand |
+| 2 | notepad11-text-bigger | make the text bigger permanently | Settings › Font › Size | Hand |
+| 3 | notepad11-font-family | use a different font | Settings › Font › Family | Hand |
+| 4 | notepad11-bold-unselected | How do I make a word bold? | @text › Bold | Hand, `selection: false` |
 | 5 | notepad11-bold-selected | How do I make a word bold? | Bold | Hand, `selection: true` |
-| 6 | notepad11-word-wrap | turn on word wrap | View â€º Word wrap, or Settings â€º Word wrap | Hand |
-| 7 | notepad11-status-bar | hide the status bar | View â€º Status bar | Hand |
-| 8 | notepad11-zoom | zoom in | View â€º Zoom | Hand |
-| 9 | notepad11-dark | switch to dark mode | Settings â€º App theme | Hand |
-| 10 | notepad11-two-windows | How do I change the font size? | Settings â€º Font â€º Size, in the front window | Hand: #1 plus a copy of its nodes at `window_rank: 1` |
+| 6 | notepad11-word-wrap | turn on word wrap | View › Word wrap, or Settings › Word wrap | Hand |
+| 7 | notepad11-status-bar | hide the status bar | View › Status bar | Hand |
+| 8 | notepad11-zoom | zoom in | View › Zoom | Hand |
+| 9 | notepad11-dark | switch to dark mode | Settings › App theme | Hand |
+| 10 | notepad11-two-windows | How do I change the font size? | Settings › Font › Size, in the front window | Hand: #1 plus a copy of its nodes at `window_rank: 1` |
 | 11 | notepad11-impossible | send an email to Sam | none | Hand |
-| 12 | notepad-classic-font-size | How do I change the font size? | Format â€º Font â€º Size | Hand, marked unverified in `app.version` |
-| 13 | notepad11-save-as | save as a new file | File â€º Save as | Record |
-| 14 | notepad11-replace | find and replace | Edit â€º Replace | Record |
-| 15 | word-bold-unselected | make a word bold | @text â€º Bold | Record, Home tab open |
+| 12 | notepad-classic-font-size | How do I change the font size? | Format › Font › Size | Hand, marked unverified in `app.version` |
+| 13 | notepad11-save-as | save as a new file | File › Save as | Record |
+| 14 | notepad11-replace | find and replace | Edit › Replace | Record |
+| 15 | word-bold-unselected | make a word bold | @text › Bold | Record, Home tab open |
 | 16 | word-bold-selected | make a word bold | Bold | Record, Home tab open |
-| 17 | word-font-size | change the font size | @text â€º Font Size | Record, Home tab open |
-| 18 | word-landscape | make the page landscape | Layout â€º Orientation â€º Landscape | Record |
+| 17 | word-font-size | change the font size | @text › Font Size | Record, Home tab open |
+| 18 | word-landscape | make the page landscape | Layout › Orientation › Landscape | Record |
 | 19 | paint-resize | resize the picture | Resize | Record |
 | 20 | paint-text | add text to the picture | Text | Record |
-| 21 | settings-bluetooth | turn off Bluetooth | Bluetooth & devices â€º Bluetooth | Record |
-| 22 | settings-text-size | make text bigger | Accessibility â€º Text size | Record |
-| 23 | explorer-hidden | show hidden files | View â€º Show â€º Hidden items | Record in an empty folder |
-| 24 | explorer-sort | sort by date | Sort â€º Date modified | Record in an empty folder |
-| 25 | edge-zoom | make this page bigger | Settings and more â€º Zoom in | Record on `about:blank` |
-| 26 | edge-find | find a word on this page | Settings and more â€º Find on page | Record on `about:blank` |
+| 21 | settings-bluetooth | turn off Bluetooth | Bluetooth & devices › Bluetooth | Record |
+| 22 | settings-text-size | make text bigger | Accessibility › Text size | Record |
+| 23 | explorer-hidden | show hidden files | View › Show › Hidden items | Record in an empty folder |
+| 24 | explorer-sort | sort by date | Sort › Date modified | Record in an empty folder |
+| 25 | edge-zoom | make this page bigger | Settings and more › Zoom in | Record on `about:blank` |
+| 26 | edge-find | find a word on this page | Settings and more › Find on page | Record on `about:blank` |
 
 Word currently opens the user's recovered document on this PC. Ask them to save or close it before recording.
 
@@ -417,7 +417,7 @@ model qwen3:8b  gpu 100%  tasks 9/12  steps hit 21/27  wrong points 2  can't fin
 model calls/walk 1.2  first step warm 640 ms (median)  first step cold 8900 ms  reloads 0
 ```
 
-- **Cold:** before the first fixture, unload with `POST /api/chat {"model":â€¦, "messages":[], "keep_alive":0}`, then time warm-up plus the first plan.
+- **Cold:** before the first fixture, unload with `POST /api/chat {"model":…, "messages":[], "keep_alive":0}`, then time warm-up plus the first plan.
 - **Reloads:** calls after the first with `load_ms` over 1,000.
 - **GPU:** `size_vram / size` from `/api/ps`.
 
@@ -457,10 +457,10 @@ pub fn vision_size(w: u32, h: u32, max_edge: u32) -> (u32, u32) {
 ```
 
 - **Tests**
-  - `vision_size_matches_what_ollama_does`: 1344Ã—952 â†’ 1344Ã—952, 1000Ã—700 â†’ 1092Ã—756, 815Ã—610 â†’ 1036Ã—784, 420Ã—300 â†’ 1064Ã—784, 2560Ã—1600 â†’ 1344Ã—840, 1920Ã—1080 â†’ 1344Ã—756.
-  - `a_small_window_box_maps_back`: the box `[984, 58, 1046, 80]` in a 1092Ã—756 picture of a 1000Ã—700 window at (-1500, 200) has its centre within 4 px of (-570, 264).
+  - `vision_size_matches_what_ollama_does`: 1344×952 → 1344×952, 1000×700 → 1092×756, 815×610 → 1036×784, 420×300 → 1064×784, 2560×1600 → 1344×840, 1920×1080 → 1344×756.
+  - `a_small_window_box_maps_back`: the box `[984, 58, 1046, 80]` in a 1092×756 picture of a 1000×700 window at (-1500, 200) has its centre within 4 px of (-570, 264).
   - `frames_stay_physical_on_mixed_scales` in `geometry.rs`: monitors at (-1920, 0, 1920, 1080) scale 1.0, (0, 0, 2560, 1600) scale 1.5, and (0, -1080, 1920, 1080) scale 1.25. A target on each gives the right monitor-local rect.
-- Add `#[ignore = "needs local Ollama"] walk_vision_live` to the eval file. It draws windows of 1344Ã—952, 1000Ã—700, 815Ã—610 and 420Ã—300, each with three labelled buttons and one absent label. It runs the image preparation and `ai::locate`, and prints hits out of 12 and absent labels correctly reported out of 4. The pictures are committed files, made once with this script from the repository root:
+- Add `#[ignore = "needs local Ollama"] walk_vision_live` to the eval file. It draws windows of 1344×952, 1000×700, 815×610 and 420×300, each with three labelled buttons and one absent label. It runs the image preparation and `ai::locate`, and prints hits out of 12 and absent labels correctly reported out of 4. The pictures are committed files, made once with this script from the repository root:
 
 ```powershell
 Add-Type -AssemblyName System.Drawing
@@ -482,7 +482,7 @@ foreach ($size in @(1344,952), @(1000,700), @(815,610), @(420,300)) {
 }
 ```
 
-  Each button is 100Ã—32 at the position in the script, and the absent label is "Bold". Decode each file with the `png` crate. A hit means the centre of the mapped box is inside the button.
+  Each button is 100×32 at the position in the script, and the absent label is "Bold". Decode each file with the `png` crate. A hit means the centre of the mapped box is inside the button.
 
 **Accept:** TEST passes. `walk_vision_live` shows about 3 of 12 before 1.5. Record the number.
 
@@ -547,7 +547,7 @@ fn belongs(is_anchor: bool, same_root_owner: bool, framed: bool) -> bool {
 
 **Tests:** `another_main_window_is_left_out_but_menus_and_dialogs_stay`. In the runner, drop nodes whose `window_rank` is above 0 when the fixture id ends in `two-windows`.
 
-**Accept:** with two Notepad windows open, this returns `best: Some(â€¦)`:
+**Accept:** with two Notepad windows open, this returns `best: Some(…)`:
 
 ```powershell
 $env:CLICKIEE_WALK_FIND = "notepad.exe|Settings|button"
@@ -594,7 +594,7 @@ job.host.focus_app().await?;
 
 **Risk:** the panel now stays visible while planning. Check that the ring still appears on the first try in Notepad, Word and Edge, since `focus_app` must return focus to the app.
 
-#### 1.4 Skip the classify call for "How do Iâ€¦"
+#### 1.4 Skip the classify call for "How do I…"
 
 **Why:** H8. Saves one model call for voice questions, and stops the two models evicting each other.
 
@@ -727,7 +727,7 @@ Kinds: `expander` (button with `expand`) or `expander, open` when `expand == Som
 - `TargetSpec` gets `#[serde(default)] pub id: String`.
 - In `ranked`:
   - Same id as a non-empty `spec.id`: +0.5. An id alone must never match, because three different Notepad expanders are all called `InternalExpander`.
-  - Role match: +0.10 (was 0.15). Mismatch: âˆ’0.05 (was âˆ’0.25).
+  - Role match: +0.10 (was 0.15). Mismatch: −0.05 (was −0.25).
   - Split candidates into **usable** and **passive**. Passive control types are 50020 Text, 50006 Image, 50026 Group, 50033 Pane, 50032 Window, 50014 ScrollBar and 50037 TitleBar. Score passive ones only if no usable candidate reaches `ACCEPT_SCORE`. A candidate with `control_type == 0` is usable, so existing tests keep working.
 - `FindResult` (`uia.rs`) replaces `offscreen: bool` with `miss: Option<Miss>`:
 
@@ -780,7 +780,7 @@ Task: {goal}
 App: {AppInfo::describe()}
 Done: {done}
 <screen>
-Controls: {name} ({kind}); {name} ({kind}); â€¦
+Controls: {name} ({kind}); {name} ({kind}); …
 </screen>
 ```
 
@@ -818,7 +818,7 @@ fn route_steps(reply: &RawRoute, input: &PlanInput<'_>) -> Vec<PlannedStep>
 4. If `first` has `toggle` and isn't an expander, drop everything after it. This removes phantom steps like "Bold > On".
 5. Drop a label that is only a number, optionally followed by `%`, `pt` or `px`, unless the goal contains that number. The person chooses the value.
 6. Cut the list before a label containing `close`, `exit`, `quit`, `delete`, `remove`, `discard`, `reset`, `uninstall` or `sign out` as a whole word, unless the goal contains that word.
-7. `action` is `Type` for `TextField` and `Click` otherwise. `expect` is `Toggled` for a known toggle and `None` otherwise. `instruction` is `Click â€œ{label}â€.`, `Choose a value in â€œ{label}â€.` for combo boxes and sliders, or `Type in â€œ{label}â€, then press Enter.` `hint` is empty.
+7. `action` is `Type` for `TextField` and `Click` otherwise. `expect` is `Toggled` for a known toggle and `None` otherwise. `instruction` is `Click “{label}”.`, `Choose a value in “{label}”.` for combo boxes and sliders, or `Type in “{label}”, then press Enter.` `hint` is empty.
 
 **When fewer than 5 controls can be read:** capture and mask the app, then pass the OCR lines as controls of kind `text`. Use each line's text if it is 2 to 40 characters, drop duplicates, and stop at 60. The same text model and schema are used, so there is no model swap and the vision model no longer plans. This case was not tested in the prototype.
 
@@ -829,7 +829,7 @@ fn route_steps(reply: &RawRoute, input: &PlanInput<'_>) -> Vec<PlannedStep>
 
 **State machine** (`walkthrough/machine.rs`):
 
-- Delete `checking`, `check_done`, the `check` field of `Replan`, and the "Checking it workedâ€¦" status. After the last step, call `complete()`.
+- Delete `checking`, `check_done`, the `check` field of `Replan`, and the "Checking it worked…" status. After the last step, call `complete()`.
 - An empty re-plan is always `fail(Recovery::NotFound)`, never `complete()`.
 - `CoachCard.tsx:27`: change the text to "That was the last step."
 
@@ -866,13 +866,13 @@ pub fn known(goal: &str, app: &AppInfo, screen: &[Candidate]) -> Option<Vec<Plan
 
 | App and screen | Goal words | Not | Route |
 |---|---|---|---|
-| notepad.exe, `SettingsButton` | [font, text, letters, writing] + [size, bigger, larger, smaller] | zoom | `SettingsButton` Settings â€º `InternalExpander` Font â€º `FontSizeComboBox` Size |
-| notepad.exe, `SettingsButton` | [font] | size, bigger, larger, smaller, bold, italic, color, colour | Settings â€º Font â€º `FontFamilyComboBox` Family |
-| notepad.exe, `SettingsButton` + `View` | [wrap] | | `View` View â€º Word wrap |
-| notepad.exe, `SettingsButton` + `View` | [status] + [bar] | | `View` View â€º Status bar |
+| notepad.exe, `SettingsButton` | [font, text, letters, writing] + [size, bigger, larger, smaller] | zoom | `SettingsButton` Settings › `InternalExpander` Font › `FontSizeComboBox` Size |
+| notepad.exe, `SettingsButton` | [font] | size, bigger, larger, smaller, bold, italic, color, colour | Settings › Font › `FontFamilyComboBox` Family |
+| notepad.exe, `SettingsButton` + `View` | [wrap] | | `View` View › Word wrap |
+| notepad.exe, `SettingsButton` + `View` | [status] + [bar] | | `View` View › Status bar |
 | notepad.exe, `Bold` | [bold] | | Bold |
 | notepad.exe, `Italic` | [italic, italics] | | Italic |
-| notepad.exe, `Format` (classic) | [font, text, letters] + [size, bigger, larger, smaller] | zoom | Format â€º Font â€º Size |
+| notepad.exe, `Format` (classic) | [font, text, letters] + [size, bigger, larger, smaller] | zoom | Format › Font › Size |
 
 Everything except the classic row was read from the live app. The classic row comes from the user's description. A `screen` entry matches a visible, enabled candidate by id or by normalized name. Compare goal words as whole words.
 
@@ -999,7 +999,7 @@ pub fn judge(role: Role, before: ControlState, now: Option<ControlState>, clicke
 - `complete(proven: bool)`. `CoachState` gets `proven: bool`. Skipping the last step is `complete(false)`.
 - Add `WalkCommand::Continue`, valid in `Completed` when not proven. It starts a continuing re-plan. Put it last in the enum, and update the order test in `app/commands/walk.rs:80-87` and `src/ipc/types.ts`.
 - The card when completed:
-  - **Proven:** "Done. â€œ{label}â€ changed." `DONE_LINGER` stays at 6 s.
+  - **Proven:** "Done. “{label}” changed." `DONE_LINGER` stays at 6 s.
   - **Not proven:** "That was the last step. I can't tell whether it worked." with the buttons **Keep going**, **Replay** and **Close**. It stays for 20 s.
 - `MAX_REPLANS` becomes 3.
 
@@ -1063,11 +1063,11 @@ In `element_at`, replace the process check with the same window-in-`roots` check
 
 | Miss | Card text |
 |---|---|
-| Disabled | â€œ{label}â€ is greyed out right now. |
-| Offscreen | â€œ{label}â€ is out of view. Scroll to find it, then choose Retry. |
-| Covered | Something is covering â€œ{label}â€. Move it, then choose Retry. |
-| None, with an earlier step | I can't find â€œ{label}â€. It may be under â€œ{previous label}â€. |
-| None, first step | I can't find â€œ{label}â€ on this screen. |
+| Disabled | “{label}” is greyed out right now. |
+| Offscreen | “{label}” is out of view. Scroll to find it, then choose Retry. |
+| Covered | Something is covering “{label}”. Move it, then choose Retry. |
+| None, with an earlier step | I can't find “{label}”. It may be under “{previous label}”. |
+| None, first step | I can't find “{label}” on this screen. |
 
 **Tests:** pure tests for the message table, and for `fn classify_hit(is_target, is_descendant, is_ancestor, ours, in_roots) -> Under`.
 
@@ -1141,19 +1141,19 @@ pub fn detail(place: &str, next: Option<&str>, keys: &str, toggle: Option<i32>) 
 
 | Role | Text |
 |---|---|
-| Combo box or slider | Choose a value in â€œSizeâ€. |
-| Text field | Type in â€œFindâ€, then press Enter. |
-| Tab | Open the â€œLayoutâ€ tab. |
-| Anything else | Click â€œSettingsâ€. |
+| Combo box or slider | Choose a value in “Size”. |
+| Text field | Type in “Find”, then press Enter. |
+| Tab | Open the “Layout” tab. |
+| Anything else | Click “Settings”. |
 
-  `detail` joins the parts that apply, such as "It's at the top right. Next: â€œFontâ€. Or press Ctrl+B. It's on now, so this turns it off." The last sentence appears only when `toggle == Some(1)`.
+  `detail` joins the parts that apply, such as "It's at the top right. Next: “Font”. Or press Ctrl+B. It's on now, so this turns it off." The last sentence appears only when `toggle == Some(1)`.
 - `CoachState` gets `detail: String` and `unsure: bool`. `unsure` is true when the target came from the picture. Show `detail` under the instruction in `CoachCard.tsx`, with class `coach-detail`. When `unsure`, start it with "I think it's this one. Check the name first."
 - Label the button "Skip" whenever the step isn't done.
 - Voice reads the instruction, then `It's {place}.`
 
 **Tests:** the nine `place` results, each instruction form, and `detail` with and without each part.
 
-**Accept:** Notepad's first font-size step reads "Click â€œSettingsâ€." and "It's at the top right. Next: â€œFontâ€."
+**Accept:** Notepad's first font-size step reads "Click “Settings”." and "It's at the top right. Next: “Font”."
 
 #### 5.2 Show GPU or CPU in Settings
 
@@ -1182,7 +1182,7 @@ fn suggest(current: &str, available_vram: u64, installed: &[(String, u64)]) -> O
 
   - Read `/api/ps` on `127.0.0.1`. It reports the same fields for every GPU brand.
   - `processor`: 0 in VRAM is `Cpu`, at least 99% is `Gpu`, anything between is `Partial`.
-  - `suggest`: the largest installed text model (the same filter as `pick`) whose file size Ã— 1.25 fits in `available_vram`, which is the `size_vram` of the partly loaded model. Return `None` on `Cpu`, because there is nothing to fit into.
+  - `suggest`: the largest installed text model (the same filter as `pick`) whose file size × 1.25 fits in `available_vram`, which is the `size_vram` of the partly loaded model. Return `None` on `Cpu`, because there is nothing to fit into.
 - Add a command `local_ai_status` in `app/commands/settings.rs`, allowed only for `SETTINGS`. Register it in `app/mod.rs` and add the types to `src/ipc/types.ts`.
 - `SettingsView.tsx`, Local AI card: load the status when the view opens, and add a **Check GPU** button that warms the text model and reads it again.
 
@@ -1190,7 +1190,7 @@ fn suggest(current: &str, available_vram: u64, installed: &[(String, u64)]) -> O
 |---|---|
 | Gpu | {model} is running on your GPU. |
 | Partial | {model} is only {n}% on your GPU, so answers are slower. |
-| Partial, with a suggestion | â€¦plus "{suggestion} should fit." and a **Use it** button that sets the field. The person still saves. |
+| Partial, with a suggestion | …plus "{suggestion} should fit." and a **Use it** button that sets the field. The person still saves. |
 | Cpu | {model} is running on the CPU, which is slow. Ollama didn't find a GPU it can use. Update your graphics driver, or choose a smaller model such as qwen3:4b. |
 | NotLoaded | {model} isn't loaded right now. |
 
@@ -1318,4 +1318,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 ## 9. Deviations
 
 **D1 (0.3). The recorder could not be checked on a blank Notepad.** The only Notepad open on this PC holds the user's unsaved text (its window title starts with the text), so I did not record it. I ran `walk_record_live` once before noticing this, with that window in front: it recorded 0 controls and no picture, and I deleted the output at once, before committing anything. To still check the machinery I recorded Calculator into a scratch folder: 47 controls with ids such as `TitleBar` and `AppName`, title `Calculator`, no personal text, then deleted it. The picture step failed there with "Capture paused: Windows could not check the windows in this area" (Calculator runs under `ApplicationFrameHost.exe`, which H3 already flags). **Still to do by the user:** with a blank Notepad in front, run the command in 0.3 with id `notepad11-recorded-check` and confirm `SettingsButton` is in the file, then delete that folder.
+
 **What I changed beyond the plan:** the recorder prints the window title it saved, because Notepad's title carries the first characters of unsaved text and `privacy::scrub` only removes secrets. Fixtures recorded in later tasks must be checked for this. A test-only `Source::title()` accessor was added for the recorder.
