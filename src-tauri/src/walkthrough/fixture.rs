@@ -151,6 +151,49 @@ mod tests {
     }
 
     #[test]
+    fn walk_fixtures_are_valid() {
+        let fixtures = Fixture::load_all().unwrap();
+        assert!(fixtures.len() >= 12, "expected the 12 hand-built fixtures, found {}", fixtures.len());
+        let mut ids = std::collections::HashSet::new();
+        for fixture in &fixtures {
+            assert!(ids.insert(fixture.id.clone()), "duplicate id {}", fixture.id);
+            assert_eq!(fixture.version, 1, "{}", fixture.id);
+            assert!(!fixture.screens.is_empty() && !fixture.goal.is_empty(), "{}", fixture.id);
+            assert!(Fixture::path(&fixture.id).is_file(), "{} is not in its own folder", fixture.id);
+            for screen in &fixture.screens {
+                if let Some(image) = &screen.image {
+                    assert!(fixtures_dir().join(&fixture.id).join(image).is_file(), "{}: missing {image}", fixture.id);
+                }
+            }
+            for route in &fixture.routes {
+                assert!(!route.is_empty(), "{}: an empty route", fixture.id);
+                for hop in route {
+                    let screen = fixture
+                        .screens
+                        .get(hop.screen)
+                        .unwrap_or_else(|| panic!("{}: hop {:?} is on a missing screen", fixture.id, hop.name));
+                    if hop.name == TEXT_HOP {
+                        continue;
+                    }
+                    let found = screen.nodes.iter().any(|node| {
+                        node.name == hop.name
+                            && (hop.id.is_empty() || node.id == hop.id)
+                            && node.enabled
+                            && !node.offscreen
+                            && node.rect.w > 0
+                            && node.rect.h > 0
+                    });
+                    assert!(found, "{}: no visible, enabled {:?} on screen {}", fixture.id, hop.name, hop.screen);
+                }
+            }
+        }
+        // The app that can't do the task has no route; the others have at least one.
+        for fixture in &fixtures {
+            assert_eq!(fixture.routes.is_empty(), fixture.id.ends_with("impossible"), "{}", fixture.id);
+        }
+    }
+
+    #[test]
     fn a_fixture_round_trips_through_json() {
         let original = fixture();
         let json = serde_json::to_string(&original).unwrap();

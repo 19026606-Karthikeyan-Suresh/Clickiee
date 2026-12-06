@@ -392,6 +392,8 @@ Word currently opens the user's recovered document on this PC. Ask them to save 
 
 **Accept:** TEST passes with at least the 12 hand-built fixtures. If the user can't record the rest now, commit those and continue.
 
+**Done (0.4):** fixtures 1 to 12 committed, built from section 8 by a throwaway script (rects are made up and don't overlap; the two scroll bar buttons are named `Line up` and `Line down` because their real names were not recorded; the classic route uses `Font...` and `Size:`). Fixtures 13 to 26 need the user at the PC and are **not recorded** (Deviations D2). TEST: 327 passed, 0 failed, 25 ignored.
+
 #### 0.5 Runner and baseline
 
 **Why:** this is the measurement every phase target uses.
@@ -1320,3 +1322,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **D1 (0.3). The recorder could not be checked on a blank Notepad.** The only Notepad open on this PC holds the user's unsaved text (its window title starts with the text), so I did not record it. I ran `walk_record_live` once before noticing this, with that window in front: it recorded 0 controls and no picture, and I deleted the output at once, before committing anything. To still check the machinery I recorded Calculator into a scratch folder: 47 controls with ids such as `TitleBar` and `AppName`, title `Calculator`, no personal text, then deleted it. The picture step failed there with "Capture paused: Windows could not check the windows in this area" (Calculator runs under `ApplicationFrameHost.exe`, which H3 already flags). **Still to do by the user:** with a blank Notepad in front, run the command in 0.3 with id `notepad11-recorded-check` and confirm `SettingsButton` is in the file, then delete that folder.
 
 **What I changed beyond the plan:** the recorder prints the window title it saved, because Notepad's title carries the first characters of unsaved text and `privacy::scrub` only removes secrets. Fixtures recorded in later tasks must be checked for this. A test-only `Source::title()` accessor was added for the recorder.
+
+**D2 (0.4). Fixtures 13 to 26 are not recorded.** They need the user to open each app and menu, and an agent must not click in their windows. Until they are recorded the eval covers Notepad only (plan section 6, question 2). To record one: `$env:CLICKIEE_RECORD = "<id>|<screen number>|<goal>"`, then run the command in 0.3 and bring the app to the front within 5 seconds. Then write that fixture's `routes` by hand, and check the saved title for document text before committing.
