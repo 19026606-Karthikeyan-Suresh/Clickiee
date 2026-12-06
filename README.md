@@ -25,7 +25,13 @@ If the model chosen in Settings isn't installed, Clickiee uses the best installe
 
 Create a Clickiee credential in Scheduley’s Connected Apps. Choose each calendar to share and grant availability, event details, or write access. Enter the Scheduley API URL and the app credential in Clickiee Settings. Clickiee stores the credential in Windows Credential Manager.
 
-Choose **Add to calendar** in the panel to enter an event yourself, or select text or snap an area that mentions events: a meeting in an email, or a whole schedule table (up to 24 events). Snap keeps a table's rows and columns together, so each event keeps its own date and time.
+Choose **Add to calendar** in the panel to enter an event yourself, or select an invitation or snap a schedule table (up to 24 events). The calendar opens on the first proposal. Snap uses printed table borders to keep dates, times, descriptions and room choices together. You can edit an event while later rows arrive, or choose **Retry this row** in its details.
+
+**Assignment deadlines.** Snap an assignment page (a "Graded Assignment" or quiz card with a single "Due …" line) and Clickiee recognizes it locally, without a model. The event is titled with the assignment, carries what the page says (attempts, whether it is required) and the page address (host and path only, never the query), and offers a Windows reminder.
+
+- **About this page.** The review shows a course or site name and notes, filled in ahead of time. Edit them and choose **Apply**. Tick **Remember for {site}** to reuse them the next time you snap that site; remembered sites are listed, and can be edited or removed, in **Settings → Remembered sites**.
+- **Reminders.** Windows reminders use the lead times in **Settings → Deadlines** (by default 1 day and 1 hour before). Untick every lead time to turn Windows reminders off. Scheduled reminders need the installed Clickiee app, not `tauri dev`. **Undo** removes them again.
+- **Practice time.** Clickiee also proposes practice sessions in free calendar time before the deadline, using the hours and length from **Settings → Deadlines**. They are only proposals, marked "suggested": nothing is saved until you choose **Add**. If you change the deadline's time, choose **Re-plan practice**.
 
 Every calendar result opens as a calendar review in a wider panel:
 
@@ -51,7 +57,7 @@ Cursor mode starts off each time Clickiee launches. Turn it on or off with:
 While it is on, the pointer becomes Clickiee's paper plane, the button glows, and the original Windows cursor scheme comes back when it ends.
 
 - **Hover to peek.** Rest the pointer on a word or short phrase in any app. A small bubble grows out of the pointer with suggestions in plain words, such as "What is "Barbarian" on dndbeyond.com?", "Translate this into English", "Add "Lunch Friday" to my calendar" or "Press "Save" for me". Choose one to see the result on a card. Choose **Something else…** or press **Alt+Shift+C** to open the full panel.
-- **Highlight text to learn about it.** Drag across text, or double-click a word, and suggestions appear right away, led by an explanation in context: "What is "Barbarian" here?", "Explain this in plain words", or "Summarize and explain this" for a longer passage. **Make this clearer** appears only where the text can be edited. In apps whose highlighted text Windows can't read, choose **Use the highlighted text** (Clickiee copies it and restores your clipboard). Turn this off in **Settings → Clickiee cursor**.
+- **Highlight text for an explanation or paraphrase.** Drag across text or double-click a word. Choose the explanation to learn what it means in context, or **Paraphrase** to preview new wording. When Windows cannot read the selection directly, choose **Use the highlighted text** to read it through the clipboard. Manage highlight suggestions in **Settings → Clickiee cursor**.
 - **Double-click empty space to select an area.** Double-clicking blank background, where there is no text or control, starts Snap Mode.
 
 You can turn either gesture off, or change how long the pointer must rest, in **Settings → Clickiee cursor**.
@@ -78,7 +84,7 @@ Choose a finding to inspect a calendar block, fix a field, or see the tasks plan
 When you release the rectangle, or pick a suggestion in the peek, a card grows out of the pointer and gently follows it. It stays inside the current monitor and pauses when you move toward it, so its buttons are easy to reach.
 
 - Clickiee runs the best suggestion right away. Other suggestions sit at the bottom of the card.
-- Nothing happens until you choose the main button: **Copy**, **Replace my text**, **Press it**, or **Review and add** (which opens the panel for calendar events, guides and tool plans).
+- Highlight readable text to choose **Paraphrase** beside the explanation. Copy the wording from any readable selection, or use **Replace my text** for a verified editable selection. Calendar proposals open directly and **Add** saves the selected events.
 - **Esc** or **Not now** dismisses the card.
 
 ### Hotkeys, deep links and command-line flags

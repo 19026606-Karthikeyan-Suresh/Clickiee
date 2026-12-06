@@ -14,7 +14,7 @@ pub use registry::{Action, ActionId, Offer, Payload, Registry};
 
 use crate::{
     platform::{OcrLine, accessibility::Preview},
-    services::{ai, calendar, mcp},
+    services::{ai, calendar, mcp, page},
 };
 use serde::Serialize;
 use uuid::Uuid;
@@ -28,6 +28,9 @@ pub enum Outcome {
         drafts: Vec<calendar::Draft>,
         preferred_calendar: String,
         lines: Vec<OcrLine>,
+        /// The page an assignment deadline was read from, so its name and notes can be edited.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        page: Option<page::PageInfo>,
     },
     /// Text to copy, or to paste over the original selection when `replace`.
     Answer { text: String, replace: bool, original: Option<String> },

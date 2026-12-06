@@ -29,6 +29,9 @@ pub struct Draft {
     pub location: String,
     #[serde(default)]
     pub notes: String,
+    /// Local Windows reminder choice for assignment deadlines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assignment_reminder: Option<bool>,
     #[serde(default, skip_serializing_if = "Assumptions::is_empty")]
     pub assumptions: Assumptions,
 }
@@ -682,7 +685,7 @@ impl Client {
     }
 }
 
-fn overlaps(a: DateTime<Utc>, b: DateTime<Utc>, c: DateTime<Utc>, d: DateTime<Utc>) -> bool {
+pub(crate) fn overlaps(a: DateTime<Utc>, b: DateTime<Utc>, c: DateTime<Utc>, d: DateTime<Utc>) -> bool {
     a < d && c < b
 }
 
@@ -749,6 +752,7 @@ impl Draft {
             self.end = end.with_timezone(&zone).to_rfc3339();
         }
         self.assumptions = Assumptions::default();
+        self.assignment_reminder = None;
         Ok(self)
     }
 }
@@ -774,6 +778,7 @@ mod tests {
             time_zone: "Asia/Singapore".into(),
             location: String::new(),
             notes: String::new(),
+            assignment_reminder: None,
             assumptions: Assumptions::default(),
         }
     }

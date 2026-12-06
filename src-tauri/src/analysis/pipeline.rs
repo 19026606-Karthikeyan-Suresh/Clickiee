@@ -20,6 +20,7 @@ pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>
 
 /// Desktop-facing services an action may need while it runs.
 pub trait JobHost: Send + Sync {
+    fn calendar_progress(&self, outcome: &Outcome, warnings: &[String]);
     /// Streams the answer so far (already scrubbed).
     fn stream(&self, text: &str);
     /// False once the session was dismissed or replaced.

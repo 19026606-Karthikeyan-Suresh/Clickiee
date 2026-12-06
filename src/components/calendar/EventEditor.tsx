@@ -7,8 +7,8 @@ import type { Draft, EditorField, Issue, SaveRow } from "../../ipc/types";
 import { addDays, inputValue, spanLabel } from "./dates";
 import { describe } from "./IssueList";
 
-export function EventEditor({ event, selected, issues, locked, result, titleOf, onEdit, onSelect, onOpen, focus }: {
-  event: Draft; selected: boolean; issues: Issue[]; locked: boolean; result?: SaveRow;
+export function EventEditor({ event, selected, issues, locked, result, titleOf, onEdit, onSelect, onOpen, focus, reminderLabel, remindersOff, practice }: {
+  event: Draft; selected: boolean; reminderLabel: string; remindersOff?: boolean; practice?: boolean; issues: Issue[]; locked: boolean; result?: SaveRow;
   focus?: { field: EditorField; sequence: number };
   titleOf: (index: number) => string;
   onEdit: (fields: Partial<Draft>) => void; onSelect: (selected: boolean) => void; onOpen?: () => void;
@@ -26,6 +26,7 @@ export function EventEditor({ event, selected, issues, locked, result, titleOf, 
     }
   }
   return <div className="event-editor card reveal">
+    {practice && <p className="muted suggested">Suggested practice. Nothing is saved until you add it.</p>}
     <label className="check include">
       <input type="checkbox" checked={selected} disabled={locked} onChange={change => onSelect(change.target.checked)} />
       Add this event
@@ -41,7 +42,15 @@ export function EventEditor({ event, selected, issues, locked, result, titleOf, 
           value={inputValue(event.end, event.all_day)} onChange={change => onEdit({ end: change.target.value })} /></label>
       </div>
       <label className="check"><input type="checkbox" checked={event.all_day} onChange={change => setAllDay(change.target.checked)} /> All day</label>
+      {event.assignment_reminder !== undefined && remindersOff && <label className="check"><input type="checkbox" checked={false} disabled />
+        Reminders are off in Settings → Deadlines</label>}
+      {event.assignment_reminder !== undefined && !remindersOff && <label className="check"><input type="checkbox" checked={event.assignment_reminder}
+        onChange={change => onEdit({ assignment_reminder: change.target.checked })} /> Remind me on this PC {reminderLabel}</label>}
       <label className="field">Place<input name="location" value={event.location} placeholder="Add a place" onChange={change => onEdit({ location: change.target.value })} /></label>
+      {!!event.assumptions?.alternative_venues.length && <div aria-label="Room options">
+        {event.assumptions.alternative_venues.map((venue, i) => <button key={i} className="secondary" type="button"
+          onClick={() => onEdit({ location: venue })}>{venue}</button>)}
+      </div>}
       <label className="field">Notes<textarea rows={3} value={event.notes} onChange={change => onEdit({ notes: change.target.value })} /></label>
     </fieldset>
     <p className="muted">{spanLabel(event.start, event.end, event.all_day)}</p>

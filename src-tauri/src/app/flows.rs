@@ -21,7 +21,7 @@ use crate::{
         accessibility::{Observation, Suggestion},
         win::window::describe,
     },
-    services::{ai, calendar::Draft, settings},
+    services::{ai, calendar::Draft, page, settings},
 };
 use serde::Serialize;
 use std::{
@@ -185,7 +185,7 @@ fn show(app: &AppHandle, session: u64, surface: Surface) {
             state.surfaces.present(app, CARD, Some(anchor), false);
         }
         Surface::Panel => {
-            warm(app);
+            if !view.automatic_calendar || view.mode != Mode::Snip { warm(app); }
             state.surfaces.dismiss(app, CARD);
             let _ = app.emit_to(PANEL, "capture", view);
             state
@@ -249,7 +249,7 @@ fn offers(app: &AppHandle, session: &Session) -> Vec<Offer> {
         replaceable: session.fingerprint.is_some(),
         press: session.view.activation.as_ref(),
         tools: !session.config.servers.is_empty(),
-        highlight: session.view.suggestion == Some(Suggestion::Highlight),
+        highlight: session.view.suggestion == Some(Suggestion::Highlight) || session.view.selection && session.view.mode == Mode::Selection,
     })
 }
 
@@ -296,8 +296,8 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
             };
             match mode {
                 Mode::Selection => {
-                    let (context, hash) = Native::selection(source, &config.blocklist)?;
-                    Ok((context, Some(hash), None))
+                    let (context, hash, editable) = Native::selection(source, &config.blocklist)?;
+                    Ok((context, Some((hash, editable)), None))
                 }
                 Mode::Guide => {
                     let frame = Native::capture_window(source, &config.blocklist)?;
@@ -324,7 +324,7 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
             }
         };
         let probe = if mode == Mode::Selection
-            && let (Some(digest), Some(source)) = (hash, source.as_ref())
+            && let (Some((digest, _)), Some(source)) = (hash, source.as_ref())
             && context.text.chars().any(char::is_alphanumeric)
         {
             Some(calendar_probe(&app, source, digest, &config, Arc::new(context.clone()), None))
@@ -337,7 +337,7 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
             active.view.redactions = context.redactions;
             active.view.ready = true;
             active.context = Arc::new(context);
-            active.fingerprint = hash;
+            active.fingerprint = hash.and_then(|(hash, editable)| editable.then_some(hash));
             active.image = image;
         });
         drop(_serial);
@@ -377,8 +377,23 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
             Native::wait_for_frame();
             state.check(session).and_then(|()| {
                 let (frame, front) = Native::capture_region(rect, &config.blocklist)?;
-                let image = Native::mask(frame, false)?;
                 let mut context = describe(&front);
+                let mut drafts = Vec::new();
+                let mut warnings = Vec::new();
+                let image = crate::platform::win::ocr::scan(frame, false, |row| {
+                    let draft = row.draft(&config.time_zone);
+                    warnings.push(row.warning(&draft));
+                    drafts.push(draft);
+                    if drafts.len() == 1 {
+                        state.with_session(session, |active| {
+                            active.source = Some(front.clone());
+                            active.view.ready = true;
+                            active.context = Arc::new(context.clone());
+                        });
+                    }
+                    let outcome = calendar_action::selection_outcome(&config, &context, drafts.clone());
+                    publish_calendar(&app, session, 0, &outcome, &warnings, true)
+                })?;
                 // Tables keep their rows and columns, so each event's date stays with it.
                 context
                     .text
@@ -397,6 +412,17 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
                 return;
             }
         };
+        let scanned = !image.schedule.is_empty();
+        let found = if scanned { None } else {
+            config.time_zone.parse().ok().and_then(|zone|
+                crate::services::deadline::from_page(&image.text, zone, chrono::Utc::now()))
+        };
+        let deadline = found.as_ref().map(|found| {
+            let page = page::suggest(&config, &context);
+            let mut outcome = calendar_action::selection_outcome(&config, &context, vec![page::decorate(found, &page)]);
+            if let Outcome::Calendar { page: slot, .. } = &mut outcome { *slot = Some(page); }
+            outcome
+        });
         let top = state.with_session(session, |active| {
             active.view.ready = true;
             active.view.redactions = context.redactions;
@@ -405,10 +431,27 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
             active.source = Some(front);
             active.context = Arc::new(context);
             active.image = Some(Arc::new(image));
+            active.deadline = found;
             let offers = offers(&app, active);
             active.view.offers = offers.clone();
+            if scanned && active.model_job == 0 {
+                active.view.calendar_pending = false;
+                if let Some(Outcome::Calendar { lines, .. }) = &mut active.view.outcome {
+                    *lines = active.image.as_ref().unwrap().lines.clone();
+                }
+            }
             offers.first().map(|offer| offer.action)
         });
+        if let Some(outcome) = deadline {
+            publish_calendar(&app, session, 0, &outcome, &[], false);
+            return;
+        }
+        if scanned {
+            if let Some(view) = state.with_session(session, |active| active.view.clone()) {
+                let _ = app.emit_to(PANEL, "capture", view);
+            }
+            return;
+        }
         let Some(top) = top else {
             return;
         };
@@ -625,6 +668,9 @@ fn start_card(app: &AppHandle, session: u64, action: ActionId) {
         active.card.status = CardStatus::Working;
         active.card.outcome = None;
         active.card.message.clear();
+        active.view.calendar_pending = false;
+        active.view.automatic_calendar = false;
+        active.view.scan_warnings.clear();
         active.view.chosen = Some(action);
     });
 }
@@ -654,10 +700,15 @@ pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId) {
         let result = run_action(&app, session, job, action, String::new(), CARD, None).await;
         let state = app.state::<AppState>();
         let updated = state.with_session(session, |active| {
-            if active.model_job != job {
-                return false;
+            if active.model_job != job || active.cancellation.load(Ordering::Acquire) {
+                return None;
             }
+            active.view.calendar_pending = false;
             match result {
+                Ok(Outcome::Calendar { ref drafts, .. }) if drafts.is_empty() => {
+                    active.card.status = CardStatus::Failed;
+                    active.card.message = "No scheduled events were found in this selection.".into();
+                }
                 Ok(outcome) => {
                     active.card.status = CardStatus::Ready;
                     active.card.outcome = Some(outcome.clone());
@@ -665,13 +716,18 @@ pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId) {
                 }
                 Err(error) => {
                     active.card.status = CardStatus::Failed;
+                    if active.view.automatic_calendar { active.view.message.clone_from(&error); }
                     active.card.message = error;
                 }
             }
-            true
+            Some(active.view.clone())
         });
-        if updated == Some(true) {
-            emit_card(&app, session);
+        if let Some(Some(view)) = updated {
+            if view.automatic_calendar {
+                let _ = app.emit_to(PANEL, "capture", view);
+            } else {
+                emit_card(&app, session);
+            }
         }
     });
 }
@@ -694,7 +750,52 @@ struct ActionHost {
     sent: Mutex<usize>,
 }
 
+fn publish_calendar(
+    app: &AppHandle,
+    session: u64,
+    job: u64,
+    outcome: &Outcome,
+    warnings: &[String],
+    extracting: bool,
+) -> bool {
+    let state = app.state::<AppState>();
+    let updated = state
+        .with_session(session, |active| {
+            if active.model_job != job || active.cancellation.load(Ordering::Acquire) {
+                return None;
+            }
+            let first = !active.view.automatic_calendar;
+            active.view.chosen = Some(ActionId::Calendar);
+            active.view.automatic_calendar = true;
+            active.view.calendar_pending = extracting;
+            active.view.outcome = Some(outcome.clone());
+            active.view.scan_warnings = warnings.to_vec();
+            Some((first, active.view.clone()))
+        })
+        .flatten();
+    if let Some((first, view)) = updated {
+        if first {
+            dispatch(
+                app,
+                Event::Ready {
+                    session,
+                    surface: Surface::Panel,
+                },
+            );
+        } else {
+            let _ = app.emit_to(PANEL, "capture", view);
+        }
+        return true;
+    }
+    false
+}
+
 impl JobHost for ActionHost {
+    fn calendar_progress(&self, outcome: &Outcome, warnings: &[String]) {
+        if self.target == CARD {
+            publish_calendar(&self.app, self.session, self.job, outcome, warnings, true);
+        }
+    }
     fn stream(&self, text: &str) {
         let current = self
             .app
@@ -725,7 +826,9 @@ impl JobHost for ActionHost {
     }
 
     fn current(&self) -> bool {
-        self.app.state::<AppState>().check(self.session).is_ok()
+        self.app.state::<AppState>().with_session(self.session, |active| {
+            active.model_job == self.job && !active.cancellation.load(Ordering::Acquire)
+        }).unwrap_or(false)
     }
 
     fn recapture(&self) -> Recapture<'_> {

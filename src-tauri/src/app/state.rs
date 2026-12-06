@@ -9,7 +9,7 @@ use crate::{
         Context, Masked, Point, Rect, Source,
         accessibility::{Observation, Preview, Suggestion},
     },
-    services::{ai, booking, mcp, settings},
+    services::{ai, booking, deadline, mcp, settings},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{
@@ -29,6 +29,8 @@ pub struct View {
     pub ready: bool,
     pub calendar_pending: bool,
     pub automatic_calendar: bool,
+    /// OCR findings in the same source order as the scanned drafts.
+    pub scan_warnings: Vec<String>,
     pub message: String,
     pub time_zone: String,
     pub suggestion: Option<Suggestion>,
@@ -125,6 +127,8 @@ pub struct Session {
     pub context: Arc<Context>,
     pub fingerprint: Option<[u8; 32]>,
     pub image: Option<Arc<Masked>>,
+    /// The assignment deadline read from a snip, so its page context can be edited.
+    pub deadline: Option<deadline::Deadline>,
     pub guide: Vec<ai::Step>,
     pub index: usize,
     pub last_answer: String,
@@ -150,6 +154,7 @@ impl Session {
                 ready: false,
                 calendar_pending: false,
                 automatic_calendar: false,
+                scan_warnings: Vec::new(),
                 message: String::new(),
                 time_zone: config.time_zone.clone(),
                 suggestion: None,
@@ -163,6 +168,7 @@ impl Session {
             context: Arc::new(Context::default()),
             fingerprint: None,
             image: None,
+            deadline: None,
             guide: Vec::new(),
             index: 0,
             last_answer: String::new(),
@@ -189,7 +195,7 @@ impl Session {
     pub fn from_observation(id: u64, observation: Observation, config: settings::Settings) -> Self {
         let mut session = Self::new(id, Mode::Cursor, config, observation.source.cursor);
         session.view.redactions = observation.context.redactions;
-        session.view.selection = observation.fingerprint.is_some();
+        session.view.selection = observation.fingerprint.is_some() || observation.selection_digest.is_some();
         session.view.ready = true;
         session.view.suggestion = Some(observation.kind);
         session.view.activation = observation.preview;

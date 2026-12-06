@@ -6,9 +6,95 @@
 //! from where cells start, merges wrapped lines into their record, and writes
 //! the result as a pipe table a model can read row by row. Pure, so tested.
 
-use super::Rect;
+use super::{Frame, Rect};
+
+pub struct GridCell {
+    pub area: Rect,
+    pub text: String,
+}
+
+/// Long horizontal and vertical rules give physical cell boundaries even when
+/// the text in adjacent columns has different baselines.
+pub fn ruled_grid(frame: &Frame, words: &[Word]) -> Option<Vec<Vec<GridCell>>> {
+    fn rules(counts: &[usize], length: usize) -> Vec<i32> {
+        let mut result = Vec::new();
+        let mut start = None;
+        for (i, count) in counts.iter().copied().chain([0]).enumerate() {
+            if count * 4 >= length * 3 {
+                start.get_or_insert(i);
+            } else if let Some(first) = start.take() {
+                // A filled band is not a border.
+                if i - first <= 8 {
+                    result.push(((first + i - 1) / 2) as i32);
+                }
+            }
+        }
+        result
+    }
+    let width = frame.rect.w as usize;
+    let height = frame.rect.h as usize;
+    let mut horizontal = vec![0; height];
+    let mut vertical = vec![0; width];
+    for (y, row) in frame.pixels.chunks_exact(width * 4).enumerate() {
+        for (x, pixel) in row.chunks_exact(4).enumerate() {
+            if pixel[..3].iter().all(|&channel| channel < 120) {
+                horizontal[y] += 1;
+                vertical[x] += 1;
+            }
+        }
+    }
+    let xs = rules(&vertical, height);
+    let ys = rules(&horizontal, width);
+    if !(3..=20).contains(&xs.len()) || !(2..=128).contains(&ys.len()) {
+        return None;
+    }
+    let mut grid = Vec::new();
+    for y in ys.windows(2) {
+        let mut cells = Vec::new();
+        for x in xs.windows(2) {
+            let area = Rect::new(x[0] + 2, y[0] + 2, x[1] - x[0] - 3, y[1] - y[0] - 3);
+            if area.w < 5 || area.h < 5 {
+                return None;
+            }
+            cells.push(GridCell {
+                area,
+                text: String::new(),
+            });
+        }
+        grid.push(cells);
+    }
+    let mut assigned = vec![vec![Vec::new(); xs.len() - 1]; ys.len() - 1];
+    for word in words {
+        let (x, y) = word.rect.center();
+        let col = xs.partition_point(|&edge| edge <= x).checked_sub(1);
+        let row = ys.partition_point(|&edge| edge <= y).checked_sub(1);
+        if let (Some(c), Some(r)) = (col, row)
+            && let Some(cell) = assigned.get_mut(r).and_then(|cells| cells.get_mut(c))
+        {
+            cell.push(Word {
+                text: word.text,
+                rect: word.rect,
+            });
+        } else if word.text.chars().any(char::is_alphanumeric) {
+            // A partial grid would discard part of the capture. Use ordinary layout.
+            return None;
+        }
+    }
+    for (row, members) in grid.iter_mut().zip(assigned) {
+        for (cell, words) in row.iter_mut().zip(members) {
+            let h = median(words.iter().map(|w| w.rect.h).collect()).max(1);
+            cell.text = rows(&words, h)
+                .into_iter()
+                .flat_map(|r| r.cells.into_iter().map(|c| c.text))
+                .collect::<Vec<_>>()
+                .join(" ");
+        }
+    }
+    Some(grid)
+}
 
 /// One recognised word and its bounds (any consistent coordinate space).
+#[derive(Clone, Copy)]
 pub struct Word<'a> {
     pub text: &'a str,
     pub rect: Rect,

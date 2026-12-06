@@ -113,6 +113,7 @@ pub struct Masked {
     pub text: String,
     /// The text rebuilt as a pipe table when the words form one (scrubbed).
     pub layout: Option<String>,
+    pub schedule: Vec<crate::services::schedule::ScheduleRow>,
     pub lines: Vec<OcrLine>,
     pub redactions: usize,
     pub png: Vec<u8>,
@@ -173,7 +174,7 @@ pub trait TextRecognition {
 pub trait TextAccess {
     /// Reads the guarded selection of `source`, returning scrubbed context and
     /// a SHA-256 fingerprint of the raw selection for later re-verification.
-    fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32]), String>;
+    fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32], bool), String>;
     fn copy(text: &str, owner: isize) -> Result<(), String>;
     /// Pastes `text` over the selection after `verify` confirms it is unchanged,
     /// preserving and restoring the user's clipboard.

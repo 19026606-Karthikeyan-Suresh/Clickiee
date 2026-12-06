@@ -104,6 +104,7 @@ pub fn choose_offer(
     if !current {
         return Err("Those suggestions are out of date.".into());
     }
+    state.pending_highlight.lock().unwrap().take();
     *state.chosen.lock().unwrap() = action;
     dispatch(&app, Event::ActionChosen);
     Ok(())

@@ -186,7 +186,7 @@ mod tests {
         highlight.highlight = true;
         assert_eq!(
             labels(&Registry::builtin().offers(&highlight)),
-            vec![(ActionId::Explain, "What is \u{201c}Barbarian\u{201d} here?")]
+            vec![(ActionId::Explain, "What is \u{201c}Barbarian\u{201d} here?"), (ActionId::Rewrite, "Paraphrase")]
         );
         let sentence =
             context("A fierce warrior of primal background who can enter a battle rage.");
@@ -197,7 +197,7 @@ mod tests {
             labels(&Registry::builtin().offers(&editable)),
             vec![
                 (ActionId::Explain, "Explain this in plain words"),
-                (ActionId::Rewrite, "Make this clearer"),
+                (ActionId::Rewrite, "Paraphrase"),
             ]
         );
         let long = context(&"The barbarian rages in battle. ".repeat(9));

@@ -1,7 +1,7 @@
-//! "Make this clearer": rewrite a selection Clickiee can paste back.
+//! Preview a paraphrase of highlighted text for copying or verified replacement.
 
-use crate::analysis::Outcome;
 use super::{answer, readable, scaled};
+use crate::analysis::Outcome;
 use crate::analysis::{Action, ActionId, Offer, Payload, pipeline::Job, registry::Running};
 
 pub struct Rewrite;
@@ -12,11 +12,18 @@ impl Action for Rewrite {
     }
 
     fn offer(&self, payload: &Payload) -> Option<Offer> {
-        (payload.replaceable && readable(&payload.context.text)).then(|| Offer {
-            action: ActionId::Rewrite,
-            label: "Make this clearer".into(),
-            detail: "You'll see the new wording before it replaces yours.".into(),
-            rank: 70,
+        ((payload.highlight || payload.replaceable) && readable(&payload.context.text)).then(|| {
+            Offer {
+                action: ActionId::Rewrite,
+                label: "Paraphrase".into(),
+                detail: if payload.replaceable {
+                    "Preview the wording, then copy it or replace the selection."
+                } else {
+                    "Preview and copy another way to say this."
+                }
+                .into(),
+                rank: 70,
+            }
         })
     }
 

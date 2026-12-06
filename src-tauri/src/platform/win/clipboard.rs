@@ -23,13 +23,13 @@ const CF_PALETTE: u32 = 9;
 const CF_ENHMETAFILE: u32 = 14;
 const SELECTION_LIMIT: usize = 16000;
 
-pub fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32]), String> {
+pub fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32], bool), String> {
     source.guard(blocklist)?;
     if source.password_focused() {
         return Err(BLOCKED.into());
     }
-    let (selected, paragraph) = uia_selection(source)
-        .or_else(|| clipboard_selection(source).map(|text| (text, String::new())))
+    let (selected, paragraph, editable) = uia_selection(source)
+        .or_else(|| clipboard_selection(source).map(|text| (text, String::new(), false)))
         .ok_or("No selected text was found. Highlight text and try again.")?;
     if !source.context_unchanged() || selected.len() > SELECTION_LIMIT {
         return Err("The selection changed or exceeds 16 KB.".into());
@@ -41,10 +41,10 @@ pub fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8;
     context.text = text;
     context.paragraph = paragraph;
     context.redactions += text_count + paragraph_count;
-    Ok((context, fingerprint))
+    Ok((context, fingerprint, editable))
 }
 
-fn uia_selection(source: &Source) -> Option<(String, String)> {
+fn uia_selection(source: &Source) -> Option<(String, String, bool)> {
     with_uia(|uia| unsafe {
         let focus = uia.GetFocusedElement().ok()?;
         if focus.CurrentProcessId().ok()? as u32 != source.pid()
@@ -69,7 +69,8 @@ fn uia_selection(source: &Source) -> Option<(String, String)> {
                 paragraph.GetText(4000).ok().map(|text| text.to_string())
             })
             .unwrap_or_default();
-        (!selected.trim().is_empty()).then_some((selected, paragraph))
+        let editable = super::uia::editable(&focus, &range);
+        (!selected.trim().is_empty()).then_some((selected, paragraph, editable))
     })
 }
 

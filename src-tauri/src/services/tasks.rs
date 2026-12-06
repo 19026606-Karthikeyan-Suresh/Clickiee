@@ -283,6 +283,7 @@ mod tests {
             event: Draft {
                 title: "Design review".into(), start: start.into(), end: end.into(), all_day: false,
                 time_zone: "Asia/Singapore".into(), location: String::new(), notes: String::new(),
+                assignment_reminder: None,
                 assumptions: Assumptions::default(),
             },
             selected: true,
