@@ -133,7 +133,7 @@ fn read_enlarged(
 }
 
 /// Vision masking for a walkthrough: OCR and secret blackout run on the
-/// full-resolution pixels, and only the PNG sent to the model is downscaled.
+/// full-resolution pixels, and only the PNG sent to the model is resized.
 pub fn mask_scaled(frame: Frame, max_edge: u32) -> Result<Masked, String> {
     scan_scaled(frame, true, max_edge, |_| true)
 }
@@ -237,9 +237,9 @@ fn scan_scaled(
                 frame.black_out(area.translated(rect.x, rect.y));
             }
         }
-        // Secrets are already black; only now is it safe to shrink the pixels.
+        // Secrets are already black; only now is it safe to resize the pixels.
         let (mut shrunk, width, height) =
-            super::super::frame::downscale_rgba(&frame.pixels, rect.w as u32, rect.h as u32, max_edge);
+            super::super::frame::for_vision(&frame.pixels, rect.w as u32, rect.h as u32, max_edge);
         png_size = (width, height);
         for pixel in shrunk.chunks_exact_mut(4) {
             pixel.swap(0, 2);
@@ -541,8 +541,8 @@ mod tests {
             None => mask_scaled(frame, u32::MAX).unwrap(),
         };
         if let Some(edge) = scaled {
-            assert!(masked.png_size.0 <= edge && masked.png_size.1 <= edge);
-            assert!(masked.png_size.0 < 760);
+            // A small region is sent at the size the model will work on, which is larger.
+            assert_eq!(masked.png_size, super::super::frame::vision_size(760, 200, edge));
         } else {
             assert_eq!(masked.png_size, (760, 200));
         }

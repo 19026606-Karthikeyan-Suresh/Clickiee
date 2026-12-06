@@ -60,7 +60,6 @@ const MIN_PIXELS: f64 = 1024. * 784.;
 /// The size to send so the model works on the picture as it is: both sides
 /// multiples of 28, at least `MIN_PIXELS` in all, and no longer than `max_edge`
 /// unless the minimum forces it.
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn vision_size(w: u32, h: u32, max_edge: u32) -> (u32, u32) {
     let patch = f64::from(PATCH);
     let scale = (f64::from(max_edge) / f64::from(w.max(h).max(1))).min(1.);
@@ -75,45 +74,71 @@ pub fn vision_size(w: u32, h: u32, max_edge: u32) -> (u32, u32) {
     (up(fw) as u32, up(fh) as u32)
 }
 
-/// Box-filters 32-bit pixels down so the longest edge is at most `max_edge`,
-/// with both output sides rounded down to a multiple of 28 (never below one
-/// pixel). Returns the input unchanged when it already fits. Every channel,
-/// alpha included, is averaged, so black-out regions stay black.
-pub fn downscale_rgba(px: &[u8], w: u32, h: u32, max_edge: u32) -> (Vec<u8>, u32, u32) {
-    if w == 0 || h == 0 || w.max(h) <= max_edge || px.len() != (w as usize) * (h as usize) * 4 {
-        return (px.to_vec(), w, h);
+/// Resizes 32-bit pixels to exactly `nw` x `nh`. Shrinking on both axes
+/// box-filters; anything else samples bilinearly at `(d + 0.5) * from / to - 0.5`,
+/// clamped to the edges. Every channel, alpha included, is blended, so
+/// black-out regions stay black away from their edge.
+pub fn resize_rgba(px: &[u8], w: u32, h: u32, nw: u32, nh: u32) -> Vec<u8> {
+    if w == 0 || h == 0 || nw == 0 || nh == 0 || px.len() != (w as usize) * (h as usize) * 4 {
+        return px.to_vec();
     }
-    let scale = f64::from(max_edge) / f64::from(w.max(h));
-    let side = |extent: u32| {
-        let scaled = (f64::from(extent) * scale).floor() as u32;
-        match scaled / PATCH * PATCH {
-            0 => scaled.max(1),
-            rounded => rounded,
-        }
-    };
-    let (nw, nh) = (side(w), side(h));
     let mut out = Vec::with_capacity(nw as usize * nh as usize * 4);
-    for dy in 0..nh {
-        let y0 = (u64::from(dy) * u64::from(h) / u64::from(nh)) as u32;
-        let y1 = ((u64::from(dy + 1) * u64::from(h) / u64::from(nh)) as u32).max(y0 + 1);
-        for dx in 0..nw {
-            let x0 = (u64::from(dx) * u64::from(w) / u64::from(nw)) as u32;
-            let x1 = ((u64::from(dx + 1) * u64::from(w) / u64::from(nw)) as u32).max(x0 + 1);
-            let mut sum = [0u32; 4];
-            for y in y0..y1.min(h) {
-                let row = y as usize * w as usize * 4;
-                for x in x0..x1.min(w) {
-                    let at = row + x as usize * 4;
-                    for (channel, total) in sum.iter_mut().enumerate() {
-                        *total += u32::from(px[at + channel]);
+    if nw <= w && nh <= h {
+        for dy in 0..nh {
+            let y0 = (u64::from(dy) * u64::from(h) / u64::from(nh)) as u32;
+            let y1 = ((u64::from(dy + 1) * u64::from(h) / u64::from(nh)) as u32).max(y0 + 1);
+            for dx in 0..nw {
+                let x0 = (u64::from(dx) * u64::from(w) / u64::from(nw)) as u32;
+                let x1 = ((u64::from(dx + 1) * u64::from(w) / u64::from(nw)) as u32).max(x0 + 1);
+                let mut sum = [0u32; 4];
+                for y in y0..y1.min(h) {
+                    let row = y as usize * w as usize * 4;
+                    for x in x0..x1.min(w) {
+                        let at = row + x as usize * 4;
+                        for (channel, total) in sum.iter_mut().enumerate() {
+                            *total += u32::from(px[at + channel]);
+                        }
                     }
                 }
+                let count = (y1.min(h) - y0) * (x1.min(w) - x0);
+                out.extend(sum.map(|total| ((total + count / 2) / count) as u8));
             }
-            let count = (y1.min(h) - y0) * (x1.min(w) - x0);
-            out.extend(sum.map(|total| ((total + count / 2) / count) as u8));
+        }
+        return out;
+    }
+    // For each output column or row: the two source indices and the weight of the second.
+    let taps = |from: u32, to: u32| {
+        (0..to)
+            .map(|d| {
+                let at = ((f64::from(d) + 0.5) * f64::from(from) / f64::from(to) - 0.5).clamp(0., f64::from(from - 1));
+                let first = at.floor() as u32;
+                (first, (first + 1).min(from - 1), at - f64::from(first))
+            })
+            .collect::<Vec<_>>()
+    };
+    let (columns, rows) = (taps(w, nw), taps(h, nh));
+    for &(y0, y1, fy) in &rows {
+        for &(x0, x1, fx) in &columns {
+            let at = |x: u32, y: u32, channel: usize| f64::from(px[(y as usize * w as usize + x as usize) * 4 + channel]);
+            for channel in 0..4 {
+                let top = at(x0, y0, channel) * (1. - fx) + at(x1, y0, channel) * fx;
+                let bottom = at(x0, y1, channel) * (1. - fx) + at(x1, y1, channel) * fx;
+                out.push((top * (1. - fy) + bottom * fy).round() as u8);
+            }
         }
     }
-    (out, nw, nh)
+    out
+}
+
+/// The picture to send a vision model: resized to the size the model will
+/// work on (see [`vision_size`]), so the boxes it gives are in the pixels we
+/// know. `max_edge == u32::MAX` leaves the pixels alone (the normal scan path).
+pub fn for_vision(px: &[u8], w: u32, h: u32, max_edge: u32) -> (Vec<u8>, u32, u32) {
+    if max_edge == u32::MAX || w == 0 || h == 0 || px.len() != (w as usize) * (h as usize) * 4 {
+        return (px.to_vec(), w, h);
+    }
+    let (nw, nh) = vision_size(w, h, max_edge);
+    (resize_rgba(px, w, h, nw, nh), nw, nh)
 }
 
 #[cfg(test)]
@@ -121,7 +146,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn downscale_averages_blocks_and_keeps_alpha() {
+    fn shrinking_averages_blocks_and_keeps_alpha() {
         // 2x2 down to 1x1 averages every channel.
         let px = [
             0, 0, 0, 255, //
@@ -129,33 +154,46 @@ mod tests {
             200, 200, 200, 255, //
             100, 0, 100, 255,
         ];
-        let (out, w, h) = downscale_rgba(&px, 2, 2, 1);
-        assert_eq!((w, h), (1, 1));
-        assert_eq!(out, vec![100, 75, 100, 255]);
+        assert_eq!(resize_rgba(&px, 2, 2, 1, 1), vec![100, 75, 100, 255]);
     }
 
     #[test]
-    fn downscale_is_a_no_op_when_the_image_fits() {
-        let px = vec![7u8; 4 * 3 * 4];
-        let (out, w, h) = downscale_rgba(&px, 4, 3, 4);
+    fn the_same_size_is_left_alone() {
+        let px: Vec<u8> = (0..4 * 3 * 4).map(|n| n as u8).collect();
+        assert_eq!(resize_rgba(&px, 4, 3, 4, 3), px);
+        let (out, w, h) = for_vision(&px, 4, 3, u32::MAX);
         assert_eq!((w, h), (4, 3));
         assert_eq!(out, px);
     }
 
     #[test]
-    fn downscaled_sides_are_multiples_of_the_patch_size() {
+    fn enlarging_blends_neighbours_and_holds_the_edges() {
+        // 2x1: black then white, enlarged to 4x1: the ends stay, the middle blends.
+        let px = [0, 0, 0, 255, 255, 255, 255, 255];
+        let out = resize_rgba(&px, 2, 1, 4, 1);
+        let reds: Vec<u8> = out.chunks_exact(4).map(|p| p[0]).collect();
+        assert_eq!(reds, vec![0, 64, 191, 255]);
+        assert!(out.chunks_exact(4).all(|p| p[3] == 255));
+    }
+
+    #[test]
+    fn vision_pictures_have_the_size_the_model_will_use() {
         let px = vec![255u8; 1366 * 768 * 4];
-        let (out, w, h) = downscale_rgba(&px, 1366, 768, 1344);
-        assert!(w <= 1344 && w % 28 == 0);
-        assert_eq!(h, 728);
+        let (out, w, h) = for_vision(&px, 1366, 768, 1344);
+        assert_eq!((w, h), vision_size(1366, 768, 1344));
+        assert_eq!((w, h), (1344, 756));
         assert_eq!(out.len(), w as usize * h as usize * 4);
         assert!(out.iter().all(|byte| *byte == 255));
+        // A small window is enlarged to the size the model would enlarge it to.
+        let small = vec![9u8; 420 * 300 * 4];
+        let (out, w, h) = for_vision(&small, 420, 300, 1344);
+        assert_eq!((w, h), (1064, 784));
+        assert_eq!(out.len(), w as usize * h as usize * 4);
         // A thin strip keeps a positive height.
         let strip = vec![0u8; 4000 * 10 * 4];
-        let (out, w, h) = downscale_rgba(&strip, 4000, 10, 1344);
-        assert!(w <= 1344 && w % 28 == 0);
-        assert_eq!(h, 3);
-        assert_eq!(out.len(), w as usize * 3 * 4);
+        let (out, w, h) = for_vision(&strip, 4000, 10, 1344);
+        assert!(w % 28 == 0 && h >= 1);
+        assert_eq!(out.len(), w as usize * h as usize * 4);
     }
 
     #[test]
@@ -174,10 +212,29 @@ mod tests {
 
     #[test]
     fn a_black_out_survives_downscaling() {
-        let mut frame = Frame::new(Rect::new(0, 0, 100, 56), vec![255; 100 * 56 * 4]).unwrap();
-        frame.black_out(Rect::new(0, 0, 100, 56));
-        let (out, ..) = downscale_rgba(&frame.pixels, 100, 56, 28);
+        let mut frame = Frame::new(Rect::new(0, 0, 2800, 1960), vec![255; 2800 * 1960 * 4]).unwrap();
+        frame.black_out(Rect::new(0, 0, 2800, 1960));
+        let (out, ..) = for_vision(&frame.pixels, 2800, 1960, 1344);
         assert!(out.chunks_exact(4).all(|px| px == [0, 0, 0, 255]));
+    }
+
+    #[test]
+    fn a_black_out_survives_enlarging() {
+        let (w, h) = (420u32, 300u32);
+        let mut frame = Frame::new(Rect::new(0, 0, w as i32, h as i32), vec![255; (w * h * 4) as usize]).unwrap();
+        let hidden = Rect::new(100, 80, 120, 40);
+        frame.black_out(hidden);
+        let (out, nw, nh) = for_vision(&frame.pixels, w, h, 1344);
+        let (sx, sy) = (f64::from(nw) / f64::from(w), f64::from(nh) / f64::from(h));
+        // Ignore one source pixel at the edge, where blending with the page is expected.
+        let (x0, x1) = (((hidden.x + 1) as f64 * sx).ceil() as u32, ((hidden.right() - 1) as f64 * sx).floor() as u32);
+        let (y0, y1) = (((hidden.y + 1) as f64 * sy).ceil() as u32, ((hidden.bottom() - 1) as f64 * sy).floor() as u32);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let at = (y * nw + x) as usize * 4;
+                assert_eq!(out[at..at + 4], [0, 0, 0, 255], "({x}, {y})");
+            }
+        }
     }
 
     fn white(rect: Rect) -> Frame {

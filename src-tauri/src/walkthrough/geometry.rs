@@ -13,19 +13,14 @@ use std::time::{Duration, Instant};
 /// desktop pixels. `origin` is the captured region's desktop rect and `png` is
 /// the size of the image that was sent to the model.
 ///
-/// Boxes with every value at most 1.0 are read as fractions of the image,
-/// since some models normalize. Values past the image by more than 2 px
-/// reject the box; smaller overshoots are clamped.
+/// Values past the image by more than 2 px reject the box; smaller
+/// overshoots are clamped.
 pub fn image_to_desktop(b: [f64; 4], origin: Rect, png: (u32, u32)) -> Option<Rect> {
     let (pw, ph) = (f64::from(png.0), f64::from(png.1));
     if png.0 == 0 || png.1 == 0 || origin.w <= 0 || origin.h <= 0 || !b.iter().all(|v| v.is_finite()) {
         return None;
     }
-    let [mut x1, mut y1, mut x2, mut y2] = b;
-    if b.iter().all(|v| *v <= 1.0) {
-        (x1, x2) = (x1 * pw, x2 * pw);
-        (y1, y2) = (y1 * ph, y2 * ph);
-    }
+    let [x1, y1, x2, y2] = b;
     if x2 <= x1 || y2 <= y1 {
         return None;
     }
@@ -334,13 +329,6 @@ mod tests {
         // Fractional edges grow outward: the floor of the start and the ceil of the size.
         let rect = image_to_desktop([10.5, 20.5, 11.5, 21.5], origin, (960, 540)).unwrap();
         assert_eq!(rect, Rect::new(-1899, 141, 2, 2));
-    }
-
-    #[test]
-    fn normalized_boxes_are_read_as_fractions_of_the_image() {
-        let origin = Rect::new(-1920, 100, 1920, 1080);
-        let rect = image_to_desktop([0.25, 0.25, 0.5, 0.75], origin, (960, 540)).unwrap();
-        assert_eq!(rect, Rect::new(-1440, 370, 480, 540));
     }
 
     #[test]

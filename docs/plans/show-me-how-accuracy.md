@@ -691,6 +691,10 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored windows_oc
 
 **Risk:** bilinear enlarging blends the edge of a masked word with its neighbours. The mask is already 2 px wider than the word on each side, so no secret pixel is blended back in.
 
+**Done (1.5).** TEST: 338 passed, 0 failed, 27 ignored. BUILD exit 0. `resize_rgba` and `for_vision` replace `downscale_rgba`; `vision_size` is no longer dead code; `parse_locate` returns the raw box (it no longer takes the image size); `image_to_desktop` no longer reads small values as fractions; `gives_pixel_boxes` gates `locate` (a model that isn't Qwen2.5-VL gets `Ok(None)`). Tests: the `downscale_*` tests became `shrinking_averages_blocks_and_keeps_alpha`, `the_same_size_is_left_alone`, `enlarging_blends_neighbours_and_holds_the_edges` and `vision_pictures_have_the_size_the_model_will_use`; `a_black_out_survives_downscaling` now runs a 2800x1960 frame through `for_vision`; new `a_black_out_survives_enlarging` and `only_qwen_vl_models_give_pixel_boxes`; removed `normalized_boxes_are_read_as_fractions_of_the_image`; updated `a_located_box_is_read_in_image_pixels`. The ignored `windows_ocr_masks_secret_pixels_before_downscaling` asserted that the picture fits inside the edge; it now asserts the picture has `vision_size` (a small region is enlarged on purpose).
+
+`walk_vision_live` (`qwen2.5vl:7b`): **hits 11 of 12, absent 4 of 4** (before: 3 of 12, 4 of 4). Only the 420x300 "Word wrap" box missed. `windows_ocr`: 4 of 4 pass.
+
 ### Phase 2: Better routes
 
 #### 2.1 Know the app
@@ -1304,7 +1308,8 @@ Fill this in as the phases finish.
 | Investigation, 2026-12-07 | `qwen2.5vl:7b` at 8,192 | | | | | | | | 86% | 3 of 12 |
 | Phase 0 | `qwen3:8b` | 5 of 12 | 7 | 0 | 1.3 | 6.5 s | 26.3 s | 0 (first call after warm-up: 9.0 s load) | 100% 3 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
 | Phase 0 | `qwen2.5:7b` | 3 of 12 | 5 | 4 | 1.6 | 3.5 s | 26.7 s | 0 (first call after warm-up: 8.8 s load) | 100% | |
-| Phase 1 | `qwen3:8b` | | | | | | | | | |
+| Phase 1 | `qwen3:8b` | 2 to 3 of 12 (two runs) | 7 to 9 | 1 to 2 | 1.2 | 12.6 to 14.1 s | 12.2 to 18.1 s | 0 | 100% | 11 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
+| Phase 1 | `qwen2.5:7b` | 1 of 12 | 4 | 7 | 1.5 | 2.3 s | 19.1 s | 0 | 100% | |
 | Phase 2 | `qwen3:8b` | | | | | | | | | |
 | Phase 2 | `qwen2.5:7b` | | | | | | | | | |
 | Phase 3 | `qwen3:8b` | | | | | | | | | |
@@ -1375,3 +1380,9 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **D4 (1.1). "Warm first step at most 7 s with either model" is missed for `qwen3:8b`: 7.3 s and 9.1 s medians.** The cause is not the reload any more (`load_ms` is 24 to 30 ms, `reloads 0`, context 4096 throughout). It is output length: with the old outline prompt `qwen3:8b` writes up to 10 steps and hits the 900-token cap on 6 of 12 fixtures (13 to 29 s), while short plans take 3.5 to 5 s. The median of the 12 therefore sits at the boundary. Cutting the answer to a short route is task 2.4 (`num_predict` 300, a route of at most 7 controls), so I did not shorten the old prompt or lower the 7 s threshold. The phase 1 row in section 7 will carry the final number. **To tell the user before phase 2 starts.**
 
 **D5 (1.3). The live acceptance checks for 1.3 are not done.** They need someone to open the panel in front of real apps: the "send an email to Sam" error staying visible in Notepad, the administrator message appearing before any model call, no `capture_ocr` log line for Notepad, and the ring appearing on the first try in Notepad, Word and Edge now that the panel stays open during planning and `focus_app` returns focus afterwards. Unit tests cover the control flow only. **Still to do by the user**, in `npm run tauri dev`, before trusting this change.
+
+**D6 (Phase 1 gate). Phase 1 targets: vision and reloads met, warm first step met for `qwen2.5:7b` only; the task count fell.**
+- Met: vision hits 11 of 12 (target 10), reloads 0, `qwen2.5:7b` warm first step 2.3 s (target 7 s).
+- Missed: `qwen3:8b` warm first step is 12.6 to 14.1 s (target 7 s). It is 3 to 6 s for walkthroughs whose plan is short, and 12 to 15 s on the fixtures where the model lists ten toolbar buttons (`notepad11-font-size`, `-font-family`, `-two-windows`, `-word-wrap`, `-text-bigger`). Output length, not loading, sets the time; section 4 task 2.4 (route planner with a short answer) is the planned fix.
+- The task counts moved from 5 of 12 (`qwen3:8b`) and 3 of 12 (`qwen2.5:7b`) at Phase 0 to 2 to 3 and 1. I checked where: the commit for 1.2 (`004b535`) still scores 5 of 12 on `qwen3:8b`. The only text the planner sees that changed since is the line `Image size: WxH`, which 1.3 drops when no picture is sent. The eval used to send that line with a placeholder picture; production never will with 5 or more controls, so the eval now matches what the app sends. I did not tune the prompt to the fixtures. Run-to-run spread on 12 fixtures is 1 to 2 tasks, so the Phase 0 baseline of 5 is better read as 3 to 5. Phase 2 replaces this prompt and list, so the Phase 2 target (80%) is the number that matters.
+- **Telling the user before Phase 2, as section 3 asks:** these misses are recorded here and I am going on to Phase 2, because nothing in Phase 2 depends on the missed first-step time.
