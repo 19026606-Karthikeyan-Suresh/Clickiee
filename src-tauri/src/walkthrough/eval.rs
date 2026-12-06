@@ -15,12 +15,12 @@
 //! tree. The real start-to-ring time comes from the `first_step` debug log.
 
 use super::{
-    Expectation, ExpectedAction, PlannedStep, Role, TargetSpec,
+    AppInfo, Expectation, ExpectedAction, PlannedStep, Role, TargetSpec,
     fixture::{Fixture, Hop, Screen, TEXT_HOP},
     matching::{self, Candidate},
 };
 use crate::{
-    platform::{Context, Frame, Native, Rect, TextRecognition},
+    platform::{Frame, Native, Rect, TextRecognition},
     services::{ai, settings::Settings},
     walkthrough::{VISION_MAX_EDGE, geometry},
 };
@@ -116,32 +116,35 @@ fn inside(point: (i32, i32), rect: Rect) -> bool {
     point.0 >= rect.x && point.0 < rect.right() && point.1 >= rect.y && point.1 < rect.bottom()
 }
 
-fn context(fixture: &Fixture, screen: &Screen) -> Context {
-    Context { title: screen.title.clone(), exe: fixture.app.exe.clone(), ..Context::default() }
-}
-
 /// Plans a fixture's first screen. An empty plan is `Ok(vec![])`.
 async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>, String> {
     let screen = &fixture.screens[0];
     let controls = controls_of(&visible(fixture, screen), &screen.title);
-    match ai::outline(settings, &context(fixture, screen), None, &fixture.goal, &controls).await {
-        Err(message) if message.starts_with("No steps match") => Ok(Vec::new()),
-        other => other,
-    }
+    let app = app_info(fixture);
+    let input = ai::PlanInput { goal: &fixture.goal, app: &app, controls: &controls, done: &[] };
+    // The same step the app takes before it shows the first step.
+    ai::route(settings, &input).await.map(|steps| ai::with_selection_first(steps, &fixture.goal))
 }
 
-/// Re-plans once from `screen` after `failed` could not be found. Nothing, or an error, is `[]`.
+/// The app a fixture was recorded from, as the planner is told it.
+fn app_info(fixture: &Fixture) -> AppInfo {
+    let app = &fixture.app;
+    AppInfo { exe: app.exe.clone(), name: app.name.clone(), version: app.version.clone(), store: app.store }
+}
+
+/// Re-plans once from `screen` after a step could not be found. Nothing, or an error, is `[]`.
 async fn replan(
     settings: &Settings,
     fixture: &Fixture,
     screen: &Screen,
     done: &[String],
-    failed: &PlannedStep,
 ) -> Vec<PlannedStep> {
-    let controls = controls_of(&visible(fixture, screen), &screen.title);
-    ai::replan(settings, &context(fixture, screen), None, &fixture.goal, done, Some(failed), &controls)
-        .await
-        .unwrap_or_default()
+    let finished: Vec<String> = done.iter().map(|label| matching::normalize(label)).collect();
+    let mut controls = controls_of(&visible(fixture, screen), &screen.title);
+    controls.retain(|control| control.kind == "drop-down" || !finished.contains(&matching::normalize(&control.name)));
+    let app = app_info(fixture);
+    let input = ai::PlanInput { goal: &fixture.goal, app: &app, controls: &controls, done };
+    ai::route(settings, &input).await.unwrap_or_default()
 }
 
 async fn run_fixture(settings: &Settings, fixture: &Fixture) -> Run {
@@ -218,8 +221,8 @@ async fn run_fixture(settings: &Settings, fixture: &Fixture) -> Run {
                 break Outcome::CantFind;
             }
             replanned_at = Some(index);
-            let done: Vec<String> = steps[..index].iter().map(|step| step.instruction.clone()).collect();
-            let fresh = replan(settings, fixture, &fixture.screens[screen_for_replan], &done, &step).await;
+            let done: Vec<String> = steps[..index].iter().map(|step| step.target.label.clone()).collect();
+            let fresh = replan(settings, fixture, &fixture.screens[screen_for_replan], &done).await;
             if fresh.is_empty() {
                 break Outcome::CantFind;
             }

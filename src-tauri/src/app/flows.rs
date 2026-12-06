@@ -12,7 +12,7 @@ use crate::{
     analysis::{
         ActionId, Job, JobHost, Offer, Outcome, Payload, Style,
         actions::calendar as calendar_action,
-        pipeline::{self, Controls, FocusApp, Recapture},
+        pipeline::{self, AppFuture, Controls, FocusApp, Recapture},
     },
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
     platform::{
@@ -22,7 +22,7 @@ use crate::{
         win::window::describe,
     },
     services::{ai, calendar::Draft, page, settings},
-    walkthrough::PlannedStep,
+    walkthrough::{AppInfo, PlannedStep},
 };
 use serde::Serialize;
 use std::{
@@ -913,6 +913,20 @@ impl JobHost for ActionHost {
             }
             let masked = captured.map_err(|_| "The guide capture did not complete.")?;
             Ok(Arc::new(masked?))
+        })
+    }
+
+    fn app(&self) -> AppFuture<'_> {
+        Box::pin(async move {
+            let source = self
+                .app
+                .state::<AppState>()
+                .with_session(self.session, |active| active.source.clone())
+                .flatten();
+            let Some(source) = source else {
+                return AppInfo::default();
+            };
+            tauri::async_runtime::spawn_blocking(move || source.app_info()).await.unwrap_or_default()
         })
     }
 

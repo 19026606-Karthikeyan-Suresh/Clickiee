@@ -6,7 +6,7 @@ use super::{ActionId, Outcome, Registry, Style};
 use crate::{
     platform::{Context, Masked, accessibility::Preview},
     services::{ai, settings::Settings},
-    walkthrough::{PlannedStep, matching::Control},
+    walkthrough::{AppInfo, PlannedStep, matching::Control},
 };
 use std::{
     collections::VecDeque,
@@ -19,6 +19,7 @@ use std::{
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
 pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<Vec<Control>, String>> + Send + 'a>>;
+pub type AppFuture<'a> = Pin<Box<dyn Future<Output = AppInfo> + Send + 'a>>;
 pub type FocusApp<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
 /// Desktop-facing services an action may need while it runs.
@@ -35,6 +36,8 @@ pub trait JobHost: Send + Sync {
     /// planning a walkthrough; empty when UI Automation can't read them. An
     /// error means the app can't be guided at all (administrator, private window).
     fn controls(&self) -> Controls<'_>;
+    /// Which app is being guided, by name and version.
+    fn app(&self) -> AppFuture<'_>;
     /// Hides the panel and brings the original app back to the front, so the
     /// first step can be shown on it.
     fn focus_app(&self) -> FocusApp<'_>;
@@ -236,6 +239,9 @@ mod tests {
         }
         fn controls(&self) -> Controls<'_> {
             Box::pin(async { Ok(Vec::new()) })
+        }
+        fn app(&self) -> AppFuture<'_> {
+            Box::pin(async { AppInfo::default() })
         }
         fn focus_app(&self) -> FocusApp<'_> {
             Box::pin(async { Ok(()) })

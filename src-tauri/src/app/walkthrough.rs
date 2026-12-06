@@ -21,17 +21,18 @@ use crate::{
     analysis::ActionId,
     interaction::Event,
     platform::{
-        BLOCKED, Context, Displays, ForegroundScope, InputEvent, InputKind, Masked, Native,
+        BLOCKED, Displays, ForegroundScope, InputEvent, InputKind, Masked, Native,
         Rect, ScreenCapture, Source, TextRecognition, WindowState,
         accessibility::{FindResult, Request, TargetState},
     },
     services::{ai, settings::Settings},
     walkthrough::{
-        CoachPayload, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction, Expectation,
+        AppInfo, CoachPayload, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction, Expectation,
         ForegroundState, GroundError, GroundMode, Grounding, MIN_CAPTURE_GAP, POLL, PlannedStep,
         SETTLE, Target, UIA_FIND_BUDGET, VERIFY_POLLS, VISION_MAX_EDGE, Verification, Walk,
         WalkCommand, WalkEffect, WalkEvent, WalkPhase,
         geometry::{self, InputFacts, InputTracker, InputVerdict},
+        matching,
     },
 };
 use std::{
@@ -108,7 +109,7 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
         .with_session(session, |active| {
             let steps = active.walk_steps.take()?;
             let source = active.source.clone()?;
-            Some((steps, source, active.config.clone(), Arc::clone(&active.context)))
+            Some((steps, source, active.config.clone()))
         })
         .flatten();
     if cfg!(debug_assertions) {
@@ -120,7 +121,7 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
             None => eprintln!("[clickiee walk] session {session}: no steps or no source app"),
         }
     }
-    let Some((steps, source, settings, context)) = taken else {
+    let Some((steps, source, settings)) = taken else {
         state.surfaces.notice(app, "Could not start the walkthrough.");
         dispatch(app, Event::Dismissed { session });
         return;
@@ -145,12 +146,14 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
         state.surfaces.notice(app, "Clickiee can't watch your clicks right now. Use Next on the card to move on.");
     }
     let revision = Arc::new(AtomicU32::new(0));
+    // Read once: the planner is told which app and version this is.
+    let info = Arc::new(source.app_info());
     let job = Job {
         app: app.clone(),
+        info,
         goal: goal.into(),
         blocklist: Arc::new(settings.blocklist.clone()),
         settings: Arc::new(settings),
-        context,
         source,
         revision,
         last_capture: Arc::new(Mutex::new(Instant::now() - MIN_CAPTURE_GAP)),
@@ -210,10 +213,11 @@ fn send_to(app: &AppHandle, walk: u64, message: Inbound) {
 #[derive(Clone)]
 struct Job {
     app: AppHandle,
+    /// The app being guided, by name and version.
+    info: Arc<AppInfo>,
     goal: Arc<str>,
     settings: Arc<Settings>,
     blocklist: Arc<Vec<String>>,
-    context: Arc<Context>,
     source: Source,
     /// The machine's current revision. A job quits as soon as it differs from
     /// the one it was started for, so Back, Pause and Stop cancel cheaply.
@@ -391,17 +395,12 @@ impl Actor {
                     tauri::async_runtime::spawn(ground(job, revision, step, mode, after));
                 }
             }
-            WalkEffect::Replan { revision, index, check } => {
+            WalkEffect::Replan { revision, index } => {
                 let steps = self.walk.steps();
-                if let Some(step) = steps.get(index).cloned() {
-                    // A check follows a finished last step; a replan, one not found.
-                    let (done, failed) = if check {
-                        (steps[..=index].iter().map(|step| step.instruction.clone()).collect(), None)
-                    } else {
-                        (steps[..index].iter().map(|step| step.instruction.clone()).collect(), Some(step))
-                    };
+                if index < steps.len() {
+                    let done = steps[..index].iter().map(|step| step.target.label.clone()).collect();
                     let job = self.job.clone();
-                    tauri::async_runtime::spawn(replan(job, revision, failed, done));
+                    tauri::async_runtime::spawn(replan(job, revision, done));
                 }
             }
             WalkEffect::Present { revision, index, target, pulse } => {
@@ -1029,11 +1028,11 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
     }
 }
 
-async fn replan(job: Job, revision: u32, failed: Option<PlannedStep>, done: Vec<String>) {
+async fn replan(job: Job, revision: u32, done: Vec<String>) {
     if job.stale(revision) {
         return;
     }
-    let event = try_replan(&job, revision, failed.as_ref(), &done).await;
+    let event = try_replan(&job, revision, &done).await;
     if let Some(event) = event
         && !job.stale(revision)
     {
@@ -1041,7 +1040,7 @@ async fn replan(job: Job, revision: u32, failed: Option<PlannedStep>, done: Vec<
     }
 }
 
-async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done: &[String]) -> Option<WalkEvent> {
+async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEvent> {
     let gated = {
         let job = job.clone();
         tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
@@ -1052,7 +1051,7 @@ async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done
         Err(WalkEvent::GroundFailed { error: GroundError::Fatal(text), .. }) => return Some(message(text)),
         Err(event) => return Some(event),
     };
-    let controls = match job
+    let mut controls = match job
         .ask(
             |reply| Request::Controls {
                 pid: source.pid(),
@@ -1064,30 +1063,35 @@ async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done
         )
         .await
     {
-        Some(Ok(labels)) => labels,
+        Some(Ok(controls)) => controls,
         _ => Vec::new(),
     };
+    // What is done stays done: leave it off the list, except a combo box, which is set again.
+    let finished: Vec<String> = done.iter().map(|label| matching::normalize(label)).collect();
+    controls.retain(|control| control.kind == "drop-down" || !finished.contains(&matching::normalize(&control.name)));
     job.pace().await;
     if job.stale(revision) {
         return None;
     }
     let _working = status::begin(&job.app, Some(ActionId::Guide));
-    // With enough readable controls the plan needs no picture.
-    let masked = if controls.len() >= ai::PLAN_FROM_CONTROLS {
-        None
-    } else {
+    // With too few readable controls, the text of the screen stands in for the rest.
+    if controls.len() < ai::PLAN_FROM_CONTROLS {
         match look(job, source).await {
-            Ok(masked) => Some(masked),
+            Ok(masked) => {
+                let text = ai::text_controls(&masked.lines, &controls, REPLAN_CONTROLS);
+                controls.extend(text);
+            }
             Err(text) if text == BLOCKED => {
                 return Some(WalkEvent::Foreground(ForegroundState::Blocked));
             }
             Err(text) => return Some(message(text)),
         }
-    };
+    }
     if job.stale(revision) {
         return None;
     }
-    match ai::replan(&job.settings, &job.context, masked.as_ref(), &job.goal, done, failed, &controls).await {
+    let input = ai::PlanInput { goal: &job.goal, app: &job.info, controls: &controls, done };
+    match ai::route(&job.settings, &input).await {
         Ok(steps) => {
             if cfg!(debug_assertions) {
                 let plan: Vec<_> = steps.iter().map(|step| step.instruction.as_str()).collect();
@@ -1098,6 +1102,9 @@ async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done
         Err(text) => Some(message(text)),
     }
 }
+
+/// Most controls a re-plan is told about.
+const REPLAN_CONTROLS: usize = 60;
 
 /// Waits for the person's action to take effect, then checks the step's
 /// expectation. An expectation a small model guessed wrong must never block

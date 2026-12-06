@@ -24,7 +24,7 @@ export function CoachCard({ payload, onCommand }: { payload: CoachPayload; onCom
         onClick={() => onCommand("stop")}><X size={15} /></button>}
     </header>
     {!done && <p key={state.index} className="coach-instruction reveal">{state.instruction || "Getting ready…"}</p>}
-    {done && <p className="coach-instruction reveal">That’s every step.</p>}
+    {done && <p className="coach-instruction reveal">That was the last step.</p>}
     {state.hint && !done && <p className="coach-hint">{state.hint}</p>}
     <p className="coach-status muted" role="status" aria-live="polite" data-working={working || undefined}>
       {done ? "Replay it any time while the app is open." : message}

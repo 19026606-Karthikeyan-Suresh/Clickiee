@@ -144,9 +144,8 @@ pub enum GroundMode {
 #[derive(Clone, Debug, PartialEq)]
 pub enum WalkEffect {
     Ground { revision: u32, index: usize, mode: GroundMode, after: Duration },
-    /// Plan again from the screen: after step `index` couldn't be found, or
-    /// (`check`) after the last step when nothing proved it worked.
-    Replan { revision: u32, index: usize, check: bool },
+    /// Plan again from the screen after step `index` couldn't be found.
+    Replan { revision: u32, index: usize },
     Present { revision: u32, index: usize, target: Target, pulse: bool },
     /// Clear the highlight now, without a fade.
     Hide,
@@ -204,8 +203,6 @@ pub struct Walk {
     fatal: bool,
     /// A replan is in flight (for the status text).
     replanning: bool,
-    /// After the last step, the screen is being checked for anything left.
-    checking: bool,
 }
 
 impl Walk {
@@ -230,7 +227,6 @@ impl Walk {
             transients: 0,
             fatal: false,
             replanning: false,
-            checking: false,
         }
     }
 
@@ -273,7 +269,6 @@ impl Walk {
             .filter(|_| !matches!(self.phase, WalkPhase::Idle | WalkPhase::Completed));
         let status = match self.phase {
             WalkPhase::Idle | WalkPhase::StepActive | WalkPhase::WaitingForUserAction => None,
-            WalkPhase::CapturingOrAnalyzing if self.checking => Some("Checking it worked…"),
             WalkPhase::CapturingOrAnalyzing if self.replanning => Some("Looking again…"),
             WalkPhase::CapturingOrAnalyzing => Some("Finding it…"),
             WalkPhase::Advancing => Some("Checking…"),
@@ -343,36 +338,19 @@ impl Walk {
                     return vec![];
                 }
                 self.replans += 1;
-                if self.checking {
-                    // Steps 0..=index are done; whatever the model saw left comes next.
-                    self.checking = false;
-                    self.steps.truncate(self.index + 1);
-                    self.steps.extend(steps);
-                    self.steps.truncate(MAX_STEPS);
-                    return self.advance(now);
-                }
-                // Nothing done and nothing left means the first step was
-                // never there, not that the task is finished; keep the plan
-                // so Retry and Skip still work.
-                if steps.is_empty() && self.index == 0 {
+                // The step could not be found, so nothing left to do is not
+                // "done": say so, and keep the plan so Retry and Skip still work.
+                if steps.is_empty() {
                     return self.fail(Recovery::NotFound);
                 }
                 self.steps.truncate(self.index);
                 self.steps.extend(steps);
                 self.steps.truncate(MAX_STEPS);
-                if self.index >= self.steps.len() {
-                    self.complete()
-                } else {
-                    self.ground(Duration::ZERO, false, now)
-                }
+                self.ground(Duration::ZERO, false, now)
             }
             E::ReplanFailed { revision, .. } => {
                 if self.stale(revision) || self.phase != WalkPhase::CapturingOrAnalyzing {
                     return vec![];
-                }
-                // The check after the last step is a courtesy; without it, finish as before.
-                if self.checking {
-                    return self.complete();
                 }
                 self.fail(Recovery::NotFound)
             }
@@ -426,14 +404,6 @@ impl Walk {
                 if selecting && verification == Verification::Unverified {
                     self.hinted = true;
                     return self.waiting(now);
-                }
-                // "Done" needs proof: after the last step, unless its own check
-                // passed, look at the screen for anything left first.
-                let last = self.index + 1 >= self.steps.len();
-                let proven = verification == Verification::Verified
-                    && self.current().is_some_and(|step| step.expect != Expectation::None);
-                if last && !proven && self.replans < MAX_REPLANS && self.model_calls < MAX_MODEL_CALLS {
-                    return self.check_done(now);
                 }
                 self.advance(now)
             }
@@ -529,7 +499,6 @@ impl Walk {
         self.pause = None;
         self.transients = 0;
         self.replanning = false;
-        self.checking = false;
         self.mode = if !uia_only
             && self.model_calls < MAX_MODEL_CALLS
             && self.vision_this_step < MAX_VISION_PER_STEP
@@ -569,7 +538,7 @@ impl Walk {
                     self.model_calls += 1;
                     self.replanning = true;
                     vec![
-                        WalkEffect::Replan { revision: self.revision, index: self.index, check: false },
+                        WalkEffect::Replan { revision: self.revision, index: self.index },
                         WalkEffect::Coach(self.coach()),
                     ]
                 } else if out_of_calls {
@@ -603,7 +572,6 @@ impl Walk {
         self.recovery = Some(recovery);
         self.target = None;
         self.replanning = false;
-        self.checking = false;
         vec![
             WalkEffect::Hide,
             WalkEffect::Track(false),
@@ -615,22 +583,6 @@ impl Walk {
         self.phase = WalkPhase::WaitingForUserAction;
         self.last_input = now;
         vec![WalkEffect::Coach(self.coach())]
-    }
-
-    /// Asks the model, from the current screen, whether anything is left.
-    fn check_done(&mut self, now: Instant) -> Vec<WalkEffect> {
-        self.revision += 1;
-        self.model_calls += 1;
-        self.phase = WalkPhase::CapturingOrAnalyzing;
-        self.entered = now;
-        self.target = None;
-        self.checking = true;
-        vec![
-            WalkEffect::Hide,
-            WalkEffect::Track(false),
-            WalkEffect::Replan { revision: self.revision, index: self.index, check: true },
-            WalkEffect::Coach(self.coach()),
-        ]
     }
 
     fn reset_step(&mut self) {
@@ -656,7 +608,6 @@ impl Walk {
         self.target = None;
         self.recovery = None;
         self.replanning = false;
-        self.checking = false;
         vec![
             WalkEffect::Hide,
             WalkEffect::Track(false),
@@ -679,7 +630,6 @@ impl Walk {
         self.entered = now;
         self.target = None;
         self.replanning = false;
-        self.checking = false;
         vec![
             WalkEffect::Hide,
             WalkEffect::Track(false),
@@ -974,68 +924,6 @@ mod tests {
         assert_eq!(grounds(&effects)[0].1, 1);
     }
 
-    fn settle_last(walk: &mut Walk, verification: Verification, now: Instant) -> Vec<WalkEffect> {
-        walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
-        walk.step(WalkEvent::Settled { revision: walk.revision(), verification }, now)
-    }
-
-    fn checks(effects: &[WalkEffect]) -> bool {
-        has(effects, |e| matches!(e, WalkEffect::Replan { check: true, .. }))
-    }
-
-    #[test]
-    fn an_unproven_last_step_checks_the_screen_before_done() {
-        let (mut walk, now) = waiting(1, Grounding::Uia);
-        let effects = settle_last(&mut walk, Verification::Unverified, now);
-        assert!(checks(&effects));
-        assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
-        assert_eq!(walk.coach().status, Some("Checking it worked…"));
-        // Nothing left: done.
-        let effects = walk.step(WalkEvent::Replanned { revision: walk.revision(), steps: vec![] }, now);
-        assert_eq!(walk.phase(), WalkPhase::Completed);
-        assert!(has(&effects, |e| matches!(e, WalkEffect::Finish)));
-    }
-
-    #[test]
-    fn a_last_step_without_a_check_also_looks_again() {
-        let now = Instant::now();
-        let mut walk = Walk::new(now, 1);
-        let mut step = planned("Format");
-        step.expect = Expectation::None;
-        walk.step(WalkEvent::Start { steps: vec![step] }, now);
-        ground_with(&mut walk, Grounding::Uia, now);
-        walk.step(WalkEvent::Presented { revision: walk.revision() }, now);
-        assert!(checks(&settle_last(&mut walk, Verification::Verified, now)));
-    }
-
-    #[test]
-    fn steps_found_by_the_check_continue_the_walkthrough() {
-        let (mut walk, now) = waiting(1, Grounding::Uia);
-        settle_last(&mut walk, Verification::Unverified, now);
-        let effects = walk.step(WalkEvent::Replanned { revision: walk.revision(), steps: plan(2) }, now);
-        assert_eq!(walk.steps().len(), 3);
-        assert_eq!(walk.coach().index, 1);
-        assert_eq!(grounds(&effects)[0].1, 1);
-        assert_ne!(walk.coach().status, Some("Checking it worked…"));
-    }
-
-    #[test]
-    fn a_failed_check_still_finishes() {
-        let (mut walk, now) = waiting(1, Grounding::Uia);
-        settle_last(&mut walk, Verification::Unverified, now);
-        walk.step(WalkEvent::ReplanFailed { revision: walk.revision(), message: "model".into() }, now);
-        assert_eq!(walk.phase(), WalkPhase::Completed);
-    }
-
-    #[test]
-    fn without_replans_left_an_unproven_last_step_finishes() {
-        let (mut walk, now) = waiting(1, Grounding::Uia);
-        walk.replans = MAX_REPLANS;
-        let effects = settle_last(&mut walk, Verification::Unverified, now);
-        assert!(!checks(&effects));
-        assert_eq!(walk.phase(), WalkPhase::Completed);
-    }
-
     #[test]
     fn last_step_completes_and_replay_restarts_from_zero() {
         let (mut walk, now) = waiting(1, Grounding::Uia);
@@ -1277,14 +1165,15 @@ mod tests {
     }
 
     #[test]
-    fn a_replan_that_finds_nothing_left_completes() {
+    fn a_replan_that_finds_nothing_says_so() {
         let (mut walk, now) = waiting(3, Grounding::Uia);
         walk.step(WalkEvent::Command(WalkCommand::Next), now);
         fail(&mut walk, true, now);
         let revision = walk.revision();
         let effects = walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
-        assert_eq!(walk.phase(), WalkPhase::Completed);
-        assert!(has(&effects, |e| matches!(e, WalkEffect::Finish)));
+        assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish)));
     }
 
     #[test]

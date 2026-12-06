@@ -898,6 +898,17 @@ fn route_steps(reply: &RawRoute, input: &PlanInput<'_>) -> Vec<PlannedStep>
 
 **Risk:** accuracy depends on the model. The user now runs `qwen3:8b`.
 
+**Done (2.4).** TEST: 346 passed, 0 failed, 27 ignored. BUILD exit 0. `ai::route`, `PlanInput`, `RawRoute`, `route_steps`, `route_schema` and `route_content` replace the old outline and re-plan code (`OUTLINE_PROMPT`, `parse_outline`, `without_settled_checks`, `without_idle_steps`, `plan_call`, `outline`, `replan`, `action_from` are gone). `Call` has `temperature` (default 0.1) and `seed`; `route` uses temperature 0 and one retry at 0.2 with seed 1. The prompt is the plan's text verbatim. Fewer than 5 readable controls: the OCR lines of a fresh masked picture are added as controls of kind `text` (`ai::text_controls`); the vision model no longer plans. An empty route in `guide.rs` returns "I can't see a way to do that in {app}. ..."; `with_selection_first` still runs there and in the eval runner. `JobHost` gained `app()`; the walkthrough `Job` holds `info: Arc<AppInfo>` (named `info` because `app` is the Tauri handle) and no longer holds `context`; the re-plan drops finished controls except combo boxes. Machine: `checking`, `check_done`, the `check` field and the "Checking it worked…" status are gone; the last step goes straight to `complete()`; an empty re-plan is always `NotFound`. `CoachCard.tsx` now says "That was the last step." Tests: one per `route_steps` rule (`none_of_these_is_an_empty_plan`, `a_route_is_the_first_control_then_the_rest_with_their_roles`, `repeats_and_steps_already_done_are_dropped`, `nothing_follows_a_switch`, `a_bare_number_is_left_to_the_person_unless_the_task_names_it`, `closing_or_deleting_is_cut_unless_the_task_asks_for_it`, `steps_say_what_to_do_and_expect_a_toggle_only_for_a_known_one`, `secrets_in_a_route_are_scrubbed_and_it_is_capped`), `the_schema_lists_every_offered_control`, `the_prompt_names_the_app_the_steps_done_and_escapes_the_controls`, `the_text_of_a_picture_stands_in_for_unreadable_controls`; the five listed machine tests are deleted and `a_replan_that_finds_nothing_says_so` replaces the old one.
+
+EVAL after 2.4 (route planner, no known routes yet):
+
+| Model | Tasks right | Wrong points | Can't find | Calls per walk | First step, warm | First step, cold | Reloads |
+|---|---|---|---|---|---|---|---|
+| `qwen3:8b` | 5 of 12 | 6 | 1 | 1.2 | 0.7 s | 9.5 s | 0 |
+| `qwen2.5:7b` | 3 of 12 | 8 | 1 | 1.2 | 0.66 s | 11.7 s | 0 |
+
+The warm first step target (2 s) is met by a wide margin (it was 12.6 to 14.1 s on `qwen3:8b`, so D6's miss is fixed). The task count has not moved, because the route planner still plans from a prose goal and the model picks plausible but wrong controls (`View > Font size` on a Windows 11 tree with no such control; `Edit` menus). The accuracy targets belong to the end of Phase 2 (2.5 adds the known routes).
+
 #### 2.5 Known routes
 
 **Why:** P2 must work even with a weak model, and it makes these tasks need no model call.

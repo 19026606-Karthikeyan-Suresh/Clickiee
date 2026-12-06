@@ -116,13 +116,14 @@ pub struct AppInfo {
 }
 
 impl AppInfo {
+    /// What to call the app to the person: its name, or the program's file name.
+    pub fn name(&self) -> &str {
+        if self.name.trim().is_empty() { self.exe.trim_end_matches(".exe") } else { self.name.trim() }
+    }
+
     /// "Notepad 11.2609 (Windows 11 version)", "Microsoft Word 16.0", "Notepad".
     pub fn describe(&self) -> String {
-        let name = if self.name.trim().is_empty() {
-            self.exe.trim_end_matches(".exe")
-        } else {
-            self.name.trim()
-        };
+        let name = self.name();
         let version = self.version.split('.').take(2).collect::<Vec<_>>().join(".");
         let mut text = name.to_owned();
         if !version.is_empty() {
