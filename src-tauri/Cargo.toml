@@ -32,6 +32,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 minisign-verify = "0.3.0"
 semver = "1.0.28"
 cpal = "0.18.2"
+whisper-rs = "0.16"
 
 [profile.release]
 strip = true

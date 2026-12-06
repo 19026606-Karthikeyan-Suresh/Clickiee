@@ -13,6 +13,14 @@ npm run tauri dev
 
 Install Ollama and at least one local model, for example `ollama pull qwen3:8b` (add `qwen2.5vl:7b` for on-screen walkthroughs). If Ollama isn't running, Clickiee starts `ollama serve` itself with cloud features turned off (`OLLAMA_NO_CLOUD=1`).
 
+Voice questions use whisper.cpp, which also needs CMake and LLVM (libclang) to build. The Visual Studio 2022 C++ workload includes both (add "C++ Clang tools for Windows" in the Visual Studio Installer if `VC\Tools\Llvm` is missing). Point the build at them once per shell, adjusting the edition folder if yours isn't Community:
+
+```powershell
+$vs = "C:\Program Files\Microsoft Visual Studio\2022\Community"
+$env:CMAKE = "$vs\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
+$env:LIBCLANG_PATH = "$vs\VC\Tools\Llvm\x64\bin"
+```
+
 Use `npm run tauri build` to build the Windows installer. See [Updates](#updates) for signed local builds and GitHub releases.
 
 ### Fast answers
@@ -168,9 +176,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and how to add new 
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored windows_ocr
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored voice_
 python scripts/test_scheduley.py C:\dev\Scheduley
 ```
 
-The OCR test needs an installed Windows OCR language pack. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
+The OCR test needs an installed Windows OCR language pack. The `voice_` tests need a microphone, speakers, and `CLICKIEE_VOICE_MODEL_DIR` set to a folder holding `ggml-tiny.en.bin` or `ggml-base.en.bin`; `voice_model_download_live` downloads tiny.en (about 78 MB) into that folder. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
 
 The contract test uses Scheduley’s Python cloud dependencies and a disposable demo database. Pass `--site-packages` if the packages live in a separate environment.
