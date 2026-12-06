@@ -421,6 +421,42 @@ mod tests {
     }
 
     #[test]
+    fn a_small_window_box_maps_back() {
+        // A 1000x700 window at a negative origin is sent as 1092x756, and the
+        // model answers in the sent picture's pixels.
+        let window = Rect::new(-1500, 200, 1000, 700);
+        let sent = crate::platform::frame::vision_size(1000, 700, 1344);
+        assert_eq!(sent, (1092, 756));
+        let rect = image_to_desktop([984., 58., 1046., 80.], window, sent).unwrap();
+        let center = rect.center();
+        assert!((center.0 + 570).abs() <= 4 && (center.1 - 264).abs() <= 4, "{center:?}");
+    }
+
+    #[test]
+    fn frames_stay_physical_on_mixed_scales() {
+        let monitors = [
+            Monitor { bounds: Rect::new(-1920, 0, 1920, 1080), work: Rect::new(-1920, 0, 1920, 1080), scale: 1.0 },
+            Monitor { bounds: Rect::new(0, 0, 2560, 1600), work: Rect::new(0, 0, 2560, 1600), scale: 1.5 },
+            Monitor { bounds: Rect::new(0, -1080, 1920, 1080), work: Rect::new(0, -1080, 1920, 1080), scale: 1.25 },
+        ];
+        for (target, monitor, local) in [
+            (Rect::new(-1800, 100, 200, 40), 0, Rect::new(120, 100, 200, 40)),
+            (Rect::new(1000, 500, 300, 50), 1, Rect::new(1000, 500, 300, 50)),
+            (Rect::new(100, -900, 80, 30), 2, Rect::new(100, 180, 80, 30)),
+        ] {
+            let out = frames(&monitors, Some(target), None, 0, false, 1, 1, 1);
+            assert_eq!(out.len(), 3);
+            for (index, frame) in &out {
+                if *index == monitor {
+                    assert_eq!(frame.highlight.unwrap().rect, local, "monitor {index}");
+                } else {
+                    assert!(!frame.visible && frame.highlight.is_none(), "monitor {index}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_target_spanning_the_seam_draws_on_both_monitors_with_one_beacon() {
         let monitors = two_monitors();
         let target = Rect::new(-100, 100, 300, 50);

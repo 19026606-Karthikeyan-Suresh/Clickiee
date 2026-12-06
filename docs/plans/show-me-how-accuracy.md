@@ -507,6 +507,8 @@ foreach ($size in @(1344,952), @(1000,700), @(815,610), @(420,300)) {
 
 **Accept:** TEST passes. `walk_vision_live` shows about 3 of 12 before 1.5. Record the number.
 
+**Done (0.6):** `walk_vision_live` before 1.5: 1344x952 hit 3 of 3, and 1000x700, 815x610 and 420x300 hit 0 of 3 each, so **3 of 12 hits, 4 of 4 absent labels reported absent**. That matches the investigation. The four pictures are committed in `src-tauri/tests/fixtures/walk-vision/`, made by the plan's script. `vision_size` has `allow(dead_code)` until 1.5. The old image path still sends 1000x700 as 1000x700, which is the bug.
+
 ### Phase 1: Quick fixes
 
 #### 1.1 One context size
@@ -1276,7 +1278,7 @@ Fill this in as the phases finish.
 | Investigation, 2026-12-07 | `qwen2.5:7b` | Font size 0 of 6 | | | | 12.3 s (plan only) | | 1 per plan | 100% | |
 | Investigation, 2026-12-07 | `qwen3:8b` | Font size 0 of 6 | | | | 17.4 s (plan only) | | 1 per plan | 100% | |
 | Investigation, 2026-12-07 | `qwen2.5vl:7b` at 8,192 | | | | | | | | 86% | 3 of 12 |
-| Phase 0 | `qwen3:8b` | 5 of 12 | 7 | 0 | 1.3 | 6.5 s | 26.3 s | 0 (first call after warm-up: 9.0 s load) | 100% | |
+| Phase 0 | `qwen3:8b` | 5 of 12 | 7 | 0 | 1.3 | 6.5 s | 26.3 s | 0 (first call after warm-up: 9.0 s load) | 100% 3 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
 | Phase 0 | `qwen2.5:7b` | 3 of 12 | 5 | 4 | 1.6 | 3.5 s | 26.7 s | 0 (first call after warm-up: 8.8 s load) | 100% | |
 | Phase 1 | `qwen3:8b` | | | | | | | | | |
 | Phase 2 | `qwen3:8b` | | | | | | | | | |

@@ -53,6 +53,28 @@ impl Drop for Frame {
 /// Vision models read images in 28-pixel patches (Qwen2.5-VL).
 const PATCH: u32 = 28;
 
+/// The smallest picture Qwen2.5-VL works on. Ollama enlarges anything smaller
+/// and answers in the enlarged picture's coordinates.
+const MIN_PIXELS: f64 = 1024. * 784.;
+
+/// The size to send so the model works on the picture as it is: both sides
+/// multiples of 28, at least `MIN_PIXELS` in all, and no longer than `max_edge`
+/// unless the minimum forces it.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn vision_size(w: u32, h: u32, max_edge: u32) -> (u32, u32) {
+    let patch = f64::from(PATCH);
+    let scale = (f64::from(max_edge) / f64::from(w.max(h).max(1))).min(1.);
+    let (fw, fh) = ((f64::from(w) * scale).max(1.), (f64::from(h) * scale).max(1.));
+    let near = |v: f64| (v / patch).round().max(1.) * patch;
+    let (nw, nh) = (near(fw), near(fh));
+    if nw * nh >= MIN_PIXELS {
+        return (nw as u32, nh as u32);
+    }
+    let grow = (MIN_PIXELS / (fw * fh)).sqrt();
+    let up = |v: f64| (v * grow / patch).ceil() * patch;
+    (up(fw) as u32, up(fh) as u32)
+}
+
 /// Box-filters 32-bit pixels down so the longest edge is at most `max_edge`,
 /// with both output sides rounded down to a multiple of 28 (never below one
 /// pixel). Returns the input unchanged when it already fits. Every channel,
@@ -134,6 +156,20 @@ mod tests {
         assert!(w <= 1344 && w % 28 == 0);
         assert_eq!(h, 3);
         assert_eq!(out.len(), w as usize * 3 * 4);
+    }
+
+    #[test]
+    fn vision_size_matches_what_ollama_does() {
+        for (from, to) in [
+            ((1344, 952), (1344, 952)),
+            ((1000, 700), (1092, 756)),
+            ((815, 610), (1036, 784)),
+            ((420, 300), (1064, 784)),
+            ((2560, 1600), (1344, 840)),
+            ((1920, 1080), (1344, 756)),
+        ] {
+            assert_eq!(vision_size(from.0, from.1, 1344), to, "{from:?}");
+        }
     }
 
     #[test]

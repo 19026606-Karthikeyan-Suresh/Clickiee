@@ -15,13 +15,14 @@
 //! tree. The real start-to-ring time comes from the `first_step` debug log.
 
 use super::{
-    ExpectedAction, PlannedStep, Role,
+    Expectation, ExpectedAction, PlannedStep, Role, TargetSpec,
     fixture::{Fixture, Hop, Screen, TEXT_HOP},
     matching::{self, Candidate},
 };
 use crate::{
-    platform::{Context, Masked, Rect},
+    platform::{Context, Frame, Masked, Native, Rect, TextRecognition},
     services::{ai, settings::Settings},
+    walkthrough::{VISION_MAX_EDGE, geometry},
 };
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
@@ -355,4 +356,75 @@ async fn walk_eval_live() {
     let text = serde_json::to_string_pretty(&report).unwrap();
     std::fs::write(dir.join("latest.json"), &text).unwrap();
     std::fs::write(dir.join(format!("{}.json", model.replace([':', '/'], "-"))), text).unwrap();
+}
+
+/// Decodes a PNG into top-down BGRA, the order captured frames use.
+fn bgra_from_png(path: &std::path::Path) -> (u32, u32, Vec<u8>) {
+    let decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap()));
+    let mut reader = decoder.read_info().unwrap();
+    let mut buffer = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut buffer).unwrap();
+    let mut bgra = Vec::with_capacity(info.width as usize * info.height as usize * 4);
+    match info.color_type {
+        png::ColorType::Rgba => {
+            for px in buffer[..info.buffer_size()].chunks_exact(4) {
+                bgra.extend([px[2], px[1], px[0], px[3]]);
+            }
+        }
+        png::ColorType::Rgb => {
+            for px in buffer[..info.buffer_size()].chunks_exact(3) {
+                bgra.extend([px[2], px[1], px[0], 255]);
+            }
+        }
+        other => panic!("unsupported PNG color type {other:?}"),
+    }
+    (info.width, info.height, bgra)
+}
+
+/// Locates three labelled buttons (and one label that is not there) in
+/// drawn windows of four sizes, through the app's own image preparation and
+/// `ai::locate`. A hit means the centre of the mapped box is inside the button.
+/// The pictures come from the script in the plan (task 0.6).
+#[tokio::test]
+#[ignore = "needs local Ollama and a vision model"]
+async fn walk_vision_live() {
+    let settings = Settings::default();
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("walk-vision");
+    let step = |label: &str| PlannedStep {
+        instruction: format!("Click {label}."),
+        target: TargetSpec { label: label.into(), role: Role::Button, near: String::new() },
+        action: ExpectedAction::Click,
+        expect: Expectation::None,
+        hint: String::new(),
+    };
+    let (mut hits, mut absent_ok, mut tried) = (0, 0, 0);
+    for (w, h) in [(1344, 952), (1000, 700), (815, 610), (420, 300)] {
+        let (width, height, pixels) = bgra_from_png(&dir.join(format!("{w}x{h}.png")));
+        assert_eq!((width, height), (w, h));
+        let frame_rect = Rect::new(0, 0, w as i32, h as i32);
+        let frame = Frame::new(frame_rect, pixels).unwrap();
+        let masked = Native::mask_scaled(frame, VISION_MAX_EDGE).unwrap();
+        let buttons = [
+            ("Settings", Rect::new(w as i32 - 110, 48, 100, 32)),
+            ("Apply", Rect::new(w as i32 - 220, h as i32 - 60, 100, 32)),
+            ("Word wrap", Rect::new(60, (h / 2) as i32, 100, 32)),
+        ];
+        let mut line = format!("{w}x{h} sent as {:?}:", masked.png_size);
+        for (label, button) in buttons {
+            tried += 1;
+            let found = ai::locate(&settings, &masked, &step(label)).await;
+            let hit = match &found {
+                Ok(Some(bbox)) => geometry::image_to_desktop(*bbox, masked.rect, masked.png_size)
+                    .is_some_and(|rect| inside(rect.center(), button)),
+                _ => false,
+            };
+            hits += usize::from(hit);
+            line.push_str(&format!("  {label} {}", if hit { "hit" } else { "MISS" }));
+        }
+        let absent = matches!(ai::locate(&settings, &masked, &step("Bold")).await, Ok(None));
+        absent_ok += usize::from(absent);
+        line.push_str(&format!("  Bold {}", if absent { "absent" } else { "FOUND?" }));
+        println!("{line}");
+    }
+    println!("vision hits {hits}/{tried}  absent labels reported absent {absent_ok}/4");
 }
