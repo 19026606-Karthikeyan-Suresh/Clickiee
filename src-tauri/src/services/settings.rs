@@ -4,7 +4,7 @@
 use super::privacy;
 use crate::platform::{Native, SecretStore};
 use chrono::NaiveTime;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::{fs, path::PathBuf, sync::Mutex};
 use tauri::{AppHandle, Manager};
 
@@ -49,12 +49,25 @@ pub struct SiteProfile {
 #[serde(default)]
 pub struct Practice {
     pub enabled: bool,
+    #[serde(deserialize_with = "sessions_in")]
     pub sessions: u8,
+    #[serde(deserialize_with = "minutes_in")]
     pub minutes: u16,
     pub day_start: String,
     pub day_end: String,
+    #[serde(deserialize_with = "hours_in")]
     pub buffer_hours: u16,
 }
+
+/// Reads any JSON number and clamps it into `min..=max`, so a hand-edited file
+/// or an out-of-range number field cannot make the whole settings object fail.
+fn clamped<'de, D: Deserializer<'de>>(d: D, min: i64, max: i64) -> Result<i64, D::Error> {
+    let value = f64::deserialize(d)?;
+    Ok(if value.is_finite() { (value.round() as i64).clamp(min, max) } else { min })
+}
+fn sessions_in<'de, D: Deserializer<'de>>(d: D) -> Result<u8, D::Error> { clamped(d, 0, 6).map(|v| v as u8) }
+fn minutes_in<'de, D: Deserializer<'de>>(d: D) -> Result<u16, D::Error> { clamped(d, 15, 240).map(|v| v as u16) }
+fn hours_in<'de, D: Deserializer<'de>>(d: D) -> Result<u16, D::Error> { clamped(d, 0, 72).map(|v| v as u16) }
 
 impl Default for Practice {
     fn default() -> Self {
@@ -186,13 +199,19 @@ impl Settings {
             sites.retain(|prior| prior.site != profile.site);
             sites.push(profile);
         }
-        sites.truncate(MAX_SITES);
+        // Keep the newest entries.
+        let excess = sites.len().saturating_sub(MAX_SITES);
+        sites.drain(..excess);
         self.sites = sites;
         self.practice = self.practice.sanitized();
     }
 
     /// Adds or replaces what is remembered for a site, keeping its preferred calendar.
-    pub fn remember_site(&mut self, site: &str, name: &str, about: &str) {
+    pub fn remember_site(&mut self, site: &str, name: &str, about: &str) -> Result<(), String> {
+        let known = self.sites.iter().any(|profile| profile.site == site);
+        if !known && self.sites.len() >= MAX_SITES {
+            return Err(format!("Clickiee remembers up to {MAX_SITES} sites. Remove one in Settings \u{2192} Remembered sites."));
+        }
         let calendar_id = self.sites.iter().find(|profile| profile.site == site)
             .map(|profile| profile.calendar_id.clone()).unwrap_or_default();
         self.sites.retain(|profile| profile.site != site);
@@ -200,6 +219,8 @@ impl Settings {
             site: site.to_owned(), name: name.to_owned(), about: about.to_owned(), calendar_id,
         });
         self.sanitize_deadlines();
+        if self.sites.iter().any(|profile| profile.site == site) { Ok(()) }
+        else { Err("This page\u{2019}s address can\u{2019}t be remembered.".into()) }
     }
 
     /// Clamped hover delay, so a hand-edited file cannot make peeks instant or unreachable.
@@ -318,10 +339,45 @@ mod tests {
     }
 
     #[test]
+    fn out_of_range_practice_numbers_are_clamped() {
+        let config: Settings = serde_json::from_str(r#"{"practice":{"sessions":300,"minutes":-5,"buffer_hours":1000000}}"#).unwrap();
+        assert_eq!((config.practice.sessions, config.practice.minutes, config.practice.buffer_hours), (6, 15, 72));
+        let config: Settings = serde_json::from_str(r#"{"practice":{"sessions":2.4,"minutes":61}}"#).unwrap();
+        assert_eq!((config.practice.sessions, config.practice.minutes), (2, 61));
+    }
+
+    fn full() -> Settings {
+        let mut config = Settings::default();
+        config.sites = (0..MAX_SITES).map(|i| site(&format!("s{i}.test"), "n")).collect();
+        config
+    }
+
+    #[test]
+    fn a_full_list_refuses_a_new_site_but_updates_an_existing_one() {
+        let mut config = full();
+        assert!(config.remember_site("new.test", "New", "").is_err());
+        assert_eq!(config.sites.len(), MAX_SITES);
+        assert!(config.sites.iter().all(|profile| profile.site != "new.test"));
+        config.remember_site("s5.test", "Renamed", "").unwrap();
+        assert_eq!(config.sites.len(), MAX_SITES);
+        assert!(config.sites.iter().any(|profile| profile.site == "s5.test" && profile.name == "Renamed"));
+    }
+
+    #[test]
+    fn sanitize_keeps_the_newest_hundred_sites() {
+        let mut config = Settings::default();
+        config.sites = (0..150).map(|i| site(&format!("s{i}.test"), "n")).collect();
+        config.sanitize_deadlines();
+        assert_eq!(config.sites.len(), MAX_SITES);
+        assert_eq!(config.sites[0].site, "s50.test");
+        assert_eq!(config.sites[MAX_SITES - 1].site, "s149.test");
+    }
+
+    #[test]
     fn remembering_a_site_keeps_its_calendar() {
         let mut config = Settings::default();
         config.sites = vec![SiteProfile { site: "a.test".into(), calendar_id: "cal".into(), ..Default::default() }];
-        config.remember_site("a.test", "Course", "About it");
+        config.remember_site("a.test", "Course", "About it").unwrap();
         assert_eq!(config.sites, [SiteProfile { site: "a.test".into(), name: "Course".into(), about: "About it".into(), calendar_id: "cal".into() }]);
     }
 }

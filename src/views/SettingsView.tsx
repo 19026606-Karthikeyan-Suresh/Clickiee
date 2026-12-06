@@ -4,11 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { useEvent } from "../ipc/events";
-import { errorText, type Calendar } from "../ipc/types";
+import { errorText, type Calendar, type SiteProfile } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
 type Server = { name: string; command?: string; args?: string[]; url?: string; gui?: boolean };
-type Site = { site: string; name: string; about: string; calendar_id: string };
 type Practice = { enabled: boolean; sessions: number; minutes: number; day_start: string; day_end: string; buffer_hours: number };
 const REMINDER_CHOICES: [number, string][] = [[10080, "1 week"], [1440, "1 day"], [180, "3 hours"], [60, "1 hour"]];
 type Config = {
@@ -17,7 +16,7 @@ type Config = {
   peek_enabled: boolean; highlight_peek: boolean; peek_delay_ms: number; snap_on_double_click: boolean;
   keep_model_minutes: number; show_toggle: boolean; open_hotkey: boolean; toggle_position: [number, number] | null;
   auto_update: boolean; update_dir: string;
-  sites: Site[]; deadline_reminders: number[]; practice: Practice;
+  sites: SiteProfile[]; deadline_reminders: number[]; practice: Practice;
 };
 type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; repository: string | null; message: string; enabled: boolean };
 
@@ -64,6 +63,11 @@ export function SettingsView() {
   // the form in step so saving it later doesn't put the old values back.
   useEvent("quick-settings", quick => setConfig(current => current && { ...current, ...quick }));
 
+  // A site remembered from the panel joins the form, so saving it keeps the site.
+  useEvent("site-remembered", profile => setConfig(current => current && {
+    ...current, sites: [...current.sites.filter(site => site.site !== profile.site), profile],
+  }));
+
   function set<K extends keyof Config>(key: K, value: Config[K]) {
     setConfig(current => current && { ...current, [key]: value });
   }
@@ -77,7 +81,7 @@ export function SettingsView() {
       ? [...new Set([...current.deadline_reminders, minutes])] : current.deadline_reminders.filter(value => value !== minutes) });
   }
 
-  function editSite(index: number, changes: Partial<Site>) {
+  function editSite(index: number, changes: Partial<SiteProfile>) {
     setConfig(current => current && { ...current, sites: current.sites.map((site, i) => i === index ? { ...site, ...changes } : site) });
   }
 

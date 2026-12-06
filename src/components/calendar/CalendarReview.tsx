@@ -51,7 +51,6 @@ export function reminderLabel(leads: number[]) {
     const count = minutes / size;
     return count + " " + unit + (count === 1 ? "" : "s");
   });
-  if (!names.length) return "right after I add it";
   return names.length === 1 ? names[0] + " before" : names.slice(0, -1).join(", ") + " and " + names[names.length - 1] + " before";
 }
 
@@ -242,9 +241,9 @@ export function CalendarReview({ drafts, zone, preferred, lines, page, session, 
     setApplying(true);
     setNotice("");
     try {
-      const [next] = await commands.applyPageContext(session, pageName, pageAbout, remember);
+      const [next, saved] = await commands.applyPageContext(session, pageName, pageAbout, remember);
       setRows(current => current.map(row => isDeadline(row) ? mergeKeepingEdits(row, next) : row));
-      setNotice(remember && page.site ? "Applied. Clickiee will remember this for " + page.site + "." : "Applied.");
+      setNotice(saved.remembered ? "Applied. Clickiee will remember this for " + saved.site + "." : "Applied.");
     } catch (error) { setNotice(errorText(error)); }
     finally { setApplying(false); }
   }
@@ -498,7 +497,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, page, session, 
         </label>}
         {showEditor && focused && <EventEditor key={focused.key} event={focused.event} selected={focused.selected} locked={locked}
           issues={fresh ? checkOf(focused.key)?.issues.filter(issue => issue.kind === "invalid" || issue.kind === "assumption" || issue.kind === "past") ?? [] : []}
-          titleOf={titleOf} focus={fieldFocus} reminderLabel={reminderLabel(prefs?.reminders ?? [1440, 60])} practice={!!focused.practiceFor}
+          titleOf={titleOf} focus={fieldFocus} reminderLabel={reminderLabel(prefs?.reminders ?? [1440, 60])} remindersOff={!!prefs && prefs.reminders.length === 0} practice={!!focused.practiceFor}
           result={results?.rows.find(row => row.key === focused.key)}
           onOpen={results ? () => void commands.openEvent(results.id, focused.key).catch(error => setNotice(errorText(error))) : undefined}
           onEdit={changes => edit(focused.key, changes)} onSelect={on => select(focused.key, on)} />}

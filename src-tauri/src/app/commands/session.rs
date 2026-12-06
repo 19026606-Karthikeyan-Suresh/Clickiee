@@ -9,7 +9,7 @@ use crate::{
         flows::{self, dispatch, run_action, update_guide},
         status,
         state::{AppState, Badge, Overlay, OverlayKind, View},
-        surfaces::{CARD, OVERLAY, PANEL},
+        surfaces::{CARD, OVERLAY, PANEL, SETTINGS},
     },
     interaction::Event,
     platform::{Displays, Native, TextAccess, accessibility},
@@ -164,9 +164,13 @@ pub fn apply_page_context(
     let page = PageInfo { site, name: clip(&name, 60), about: clip(&about, 500), remembered: remember };
     if remember {
         let mut config = settings::load(&app)?;
-        config.remember_site(&page.site, &page.name, &page.about);
+        config.remember_site(&page.site, &page.name, &page.about)?;
         settings::save(&app, &config)?;
         state.with_session(session, |active| active.config.sites.clone_from(&config.sites));
+        // Keep an open Settings form in step, so saving it does not drop this site.
+        if let Some(profile) = config.sites.iter().find(|profile| profile.site == page.site) {
+            let _ = app.emit_to(SETTINGS, "site-remembered", profile);
+        }
     }
     let draft = page::decorate(&deadline, &page);
     state.check(session)?;

@@ -3,7 +3,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import type {
-  Capture, Card, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, Snapshot, SnapSignal, SurfaceSignal,
+  Capture, Card, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, SiteProfile, Snapshot, SnapSignal, SurfaceSignal,
 } from "./types";
 
 export type Events = {
@@ -22,6 +22,7 @@ export type Events = {
   "open-hotkey": boolean;
   status: Generation;
   "quick-settings": QuickSettings;
+  "site-remembered": SiteProfile;
   "toggle-menu-close": null;
   "open-launcher-menu": null;
   "task-drag-cancelled": number;

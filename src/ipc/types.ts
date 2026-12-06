@@ -58,6 +58,7 @@ export type Results = { kind: "results"; id: string; rows: SaveRow[]; undo_ms: n
 export type Booking = Results | { kind: "review"; changed: string[] };
 /** The page an assignment deadline was read from (src-tauri/src/services/page.rs). */
 export type PageInfo = { site: string; name: string; about: string; remembered: boolean };
+export type SiteProfile = { site: string; name: string; about: string; calendar_id: string };
 export type PracticePlan = { drafts: Draft[]; notice: string | null };
 export type DeadlinePreferences = {
   reminders: number[];

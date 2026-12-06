@@ -12,19 +12,20 @@ static DUE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         // An icon glyph before the word may be read by OCR as one or two characters.
         r"(?ix)^(?:\W*|\S{1,2}\s+)due(?:\s+date)?\s*:?\s+(?:on\s+)?",
-        r"(?<day>[a-z]+\s+\d{1,2}|\d{1,2}\s+[a-z]+)(?:,?\s+(?<year>\d{4}))?",
-        r"[,\s]+(?:at\s+)?(?<clock>\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})",
-        r"(?:\s*(?:UTC|GMT)?(?<offset>[+-]\d{2}(?::?\d{2})?))?\s*$"
+        // ASCII digits only: the offset is sliced by byte position below.
+        r"(?<day>[a-z]+\s+[0-9]{1,2}|[0-9]{1,2}\s+[a-z]+)(?:,?\s+(?<year>[0-9]{4}))?",
+        r"[,\s]+(?:at\s+)?(?<clock>[0-9]{1,2}(?::[0-9]{2})?\s*(?:am|pm)|[0-9]{1,2}:[0-9]{2})",
+        r"(?:\s*(?:UTC|GMT)?(?<offset>[+-][0-9]{2}(?::?[0-9]{2})?))?\s*$"
     )).unwrap()
 });
 static ICON: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:\W+|\S{1,2}\s+)").unwrap());
 /// Lines that are safe to copy into the event notes, in the order they are listed here.
 static DETAILS: LazyLock<[Regex; 4]> = LazyLock::new(|| {
     [
-        r"(?i)^(?:unlimited|\d{1,2}) attempts?$",
+        r"(?i)^(?:unlimited|[0-9]{1,2}) attempts?$",
         r"(?i)^you must complete this .{0,40} to pass the course\.?$",
-        r"(?i)^(?:time limit:?\s*)?\d{1,3}\s*(?:min|mins|minutes|h|hours?)$",
-        r"(?i)^\d{1,3}(?:\.\d+)?%\s+of\s+(?:your\s+)?(?:final\s+)?grade$",
+        r"(?i)^(?:time limit:?\s*)?[0-9]{1,3}\s*(?:min|mins|minutes|h|hours?)$",
+        r"(?i)^[0-9]{1,3}(?:\.[0-9]+)?%\s+of\s+(?:your\s+)?(?:final\s+)?grade$",
     ].map(|pattern| Regex::new(pattern).unwrap())
 });
 
@@ -73,7 +74,7 @@ pub fn from_page(text: &str, zone: Tz, now: DateTime<Utc>) -> Option<Deadline> {
     if dates.next().is_some() { return None; }
     let offset = if let Some(raw) = date.name("offset") {
         let compact = raw.as_str().replace(':', "");
-        let hours: i32 = compact[1..3].parse().ok()?;
+        let hours: i32 = compact.get(1..3)?.parse().ok()?;
         let minutes: i32 = compact.get(3..).filter(|m| !m.is_empty()).unwrap_or("0").parse().ok()?;
         if minutes >= 60 || hours > 14 { return None; }
         let sign = if compact.starts_with('-') { -1 } else { 1 };
@@ -181,6 +182,14 @@ mod tests {
     fn rejects_a_nonexistent_local_time() {
         let text = "Quiz\nWeek 1\nDue Mar 29, 1:30 AM";
         assert!(from_page(text, chrono_tz::Europe::London, now("2026-03-01T00:00:00Z")).is_none());
+    }
+
+    #[test]
+    fn non_ascii_digits_are_rejected_without_panicking() {
+        let offset = CARD.replace("+08", "+0\u{0668}");
+        assert!(from_page(&offset, SINGAPORE, now("2026-12-06T00:00:00Z")).is_none());
+        let day = CARD.replace("Dec 14", "Dec \u{0661}\u{0664}");
+        assert!(from_page(&day, SINGAPORE, now("2026-12-06T00:00:00Z")).is_none());
     }
 
     #[test]

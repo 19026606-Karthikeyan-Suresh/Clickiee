@@ -413,6 +413,10 @@ fn schedule_reminder(entry: &mut Entry, app_id: &str, leads: &[u32]) {
     let event = entry.mutation.event.as_ref().expect("create mutation");
     let (due, _) = event.bounds().expect("validated before save");
     entry.result.status = "added";
+    if leads.is_empty() {
+        entry.result.message = "Added. Reminders are off in Settings.";
+        return;
+    }
     let at = reminder::deliveries(due, Utc::now(), leads);
     if at.is_empty() {
         entry.result.message = "Added. The deadline has passed.";

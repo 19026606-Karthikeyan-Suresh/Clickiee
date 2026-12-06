@@ -9,9 +9,10 @@ use windows::{
 };
 
 /// When to show reminders: each lead before the deadline that is still ahead,
-/// or one soon if every lead has already passed. Nothing once the deadline is past.
+/// or one soon if every lead has already passed. Nothing once the deadline is
+/// past, or when no lead times are set.
 pub fn deliveries(due: DateTime<Utc>, now: DateTime<Utc>, leads_min: &[u32]) -> Vec<DateTime<Utc>> {
-    if due <= now { return Vec::new(); }
+    if due <= now || leads_min.is_empty() { return Vec::new(); }
     let mut times: Vec<_> = leads_min.iter()
         .map(|lead| due - Duration::minutes(i64::from(*lead)))
         .filter(|time| *time > now + Duration::seconds(30))
@@ -110,7 +111,7 @@ mod tests {
     }
 
     #[test]
-    fn no_leads_still_reminds_before_a_future_deadline() {
-        assert_eq!(deliveries(at("2026-12-14T14:00:00Z"), at(NOW), &[]), [at(NOW) + Duration::seconds(5)]);
+    fn no_leads_means_no_reminders() {
+        assert!(deliveries(at("2026-12-14T14:00:00Z"), at(NOW), &[]).is_empty());
     }
 }

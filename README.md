@@ -30,7 +30,7 @@ Choose **Add to calendar** in the panel to enter an event yourself, or select an
 **Assignment deadlines.** Snap an assignment page (a "Graded Assignment" or quiz card with a single "Due …" line) and Clickiee recognizes it locally, without a model. The event is titled with the assignment, carries what the page says (attempts, whether it is required) and the page address (host and path only, never the query), and offers a Windows reminder.
 
 - **About this page.** The review shows a course or site name and notes, filled in ahead of time. Edit them and choose **Apply**. Tick **Remember for {site}** to reuse them the next time you snap that site; remembered sites are listed, and can be edited or removed, in **Settings → Remembered sites**.
-- **Reminders.** Windows reminders use the lead times in **Settings → Deadlines** (by default 1 day and 1 hour before). Scheduled reminders need the installed Clickiee app, not `tauri dev`. **Undo** removes them again.
+- **Reminders.** Windows reminders use the lead times in **Settings → Deadlines** (by default 1 day and 1 hour before). Untick every lead time to turn Windows reminders off. Scheduled reminders need the installed Clickiee app, not `tauri dev`. **Undo** removes them again.
 - **Practice time.** Clickiee also proposes practice sessions in free calendar time before the deadline, using the hours and length from **Settings → Deadlines**. They are only proposals, marked "suggested": nothing is saved until you choose **Add**. If you change the deadline's time, choose **Re-plan practice**.
 
 Every calendar result opens as a calendar review in a wider panel:
