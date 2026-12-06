@@ -41,7 +41,6 @@
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .answer { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
 .preset-list { display: flex; gap: 7px; flex-wrap: wrap; }
-.guide-panel h2 { margin: 6px 0 8px; }
 .notice-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border-radius: 9px; background: #2c2618; color: var(--warn); font-size: 12.5px; }
 .agent-plan { margin: 9px 0; padding-left: 0; list-style: none; display: grid; gap: 7px; }
 .agent-plan li { padding: 9px; }

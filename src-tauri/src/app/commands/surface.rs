@@ -6,7 +6,7 @@ use crate::{
         allow,
         flows::{self, dispatch},
         state::{AppState, Card, Overlay, Peek},
-        surfaces::{CARD, OVERLAY, PANEL, PEEK, Placement, SETTINGS},
+        surfaces::{CARD, COACH, OVERLAY, PANEL, PEEK, Placement, SETTINGS, WALK_PREFIX},
         toggle::TOGGLE,
     },
     interaction::{Event, Snapshot},
@@ -15,7 +15,10 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 
 fn surface(window: &WebviewWindow) -> Result<(), String> {
     let label = window.label();
-    if [PANEL, PEEK, CARD, OVERLAY].contains(&label) || label.starts_with("snap-") {
+    if [PANEL, PEEK, CARD, OVERLAY, COACH].contains(&label)
+        || label.starts_with("snap-")
+        || label.starts_with(WALK_PREFIX)
+    {
         Ok(())
     } else {
         Err("This window cannot perform that action.".into())

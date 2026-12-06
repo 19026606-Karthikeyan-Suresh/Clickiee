@@ -7,6 +7,7 @@ pub mod flows;
 pub mod hotkeys;
 pub mod state;
 pub mod status;
+pub mod walkthrough;
 pub mod surfaces;
 pub mod toggle;
 pub mod tray;
@@ -39,7 +40,7 @@ fn notice(app: &AppHandle, text: &str) {
 }
 
 pub fn run() {
-    use commands::{session::*, settings::*, surface::*};
+    use commands::{session::*, settings::*, surface::*, walk::*};
     tauri::Builder::default()
         .manage(AppState::default())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _| {
@@ -55,7 +56,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             current_capture,
             process,
-            guide_step,
             calendar_badges,
             retry_schedule_row,
             dismiss,
@@ -72,6 +72,10 @@ pub fn run() {
             choose_offer,
             use_highlight,
             current_card,
+            walk_control,
+            walk_presented,
+            current_walk_frame,
+            current_coach,
             card_choose,
             expand,
             open_settings,

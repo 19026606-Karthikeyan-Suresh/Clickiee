@@ -101,7 +101,7 @@ impl Dwell {
                 }
             }
             InputKind::Wheel => self.schedule(event.point, event.at, hover),
-            InputKind::Move | InputKind::Escape => {}
+            InputKind::Move | InputKind::Escape | InputKind::Commit => {}
         }
     }
 
@@ -174,7 +174,7 @@ impl DoubleClick {
                 self.down = None;
                 None
             }
-            InputKind::Move | InputKind::Wheel => None,
+            InputKind::Move | InputKind::Wheel | InputKind::Commit => None,
         }
     }
 }

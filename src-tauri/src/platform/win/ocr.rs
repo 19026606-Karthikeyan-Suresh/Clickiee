@@ -132,13 +132,24 @@ fn read_enlarged(
     ))
 }
 
-pub fn mask(frame: Frame, vision: bool) -> Result<Masked, String> {
-    scan(frame, vision, |_| true)
+/// Vision masking for a walkthrough: OCR and secret blackout run on the
+/// full-resolution pixels, and only the PNG sent to the model is downscaled.
+pub fn mask_scaled(frame: Frame, max_edge: u32) -> Result<Masked, String> {
+    scan_scaled(frame, true, max_edge, |_| true)
 }
 
 pub fn scan(
+    frame: Frame,
+    vision: bool,
+    progress: impl FnMut(&crate::services::schedule::ScheduleRow) -> bool,
+) -> Result<Masked, String> {
+    scan_scaled(frame, vision, u32::MAX, progress)
+}
+
+fn scan_scaled(
     mut frame: Frame,
     vision: bool,
+    max_edge: u32,
     mut progress: impl FnMut(&crate::services::schedule::ScheduleRow) -> bool,
 ) -> Result<Masked, String> {
     let error = |_| "Capture paused: Windows OCR could not verify the image.".to_owned();
@@ -209,6 +220,7 @@ pub fn scan(
     }
     let spans = privacy::matches(&text);
     let mut png = Vec::new();
+    let mut png_size = (rect.w as u32, rect.h as u32);
     if vision {
         if words.is_empty() {
             return Err("Capture paused: Windows OCR found no text to verify.".into());
@@ -225,16 +237,22 @@ pub fn scan(
                 frame.black_out(area.translated(rect.x, rect.y));
             }
         }
-        for pixel in frame.pixels.chunks_exact_mut(4) {
+        // Secrets are already black; only now is it safe to shrink the pixels.
+        let (mut shrunk, width, height) =
+            super::super::frame::downscale_rgba(&frame.pixels, rect.w as u32, rect.h as u32, max_edge);
+        png_size = (width, height);
+        for pixel in shrunk.chunks_exact_mut(4) {
             pixel.swap(0, 2);
         }
-        let mut encoder = png::Encoder::new(&mut png, rect.w as u32, rect.h as u32);
+        let mut encoder = png::Encoder::new(&mut png, width, height);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
-        encoder
+        let written = encoder
             .write_header()
-            .and_then(|mut writer| writer.write_image_data(&frame.pixels))
-            .map_err(|_| "Could not prepare the masked image.")?;
+            .and_then(|mut writer| writer.write_image_data(&shrunk))
+            .map_err(|_| "Could not prepare the masked image.");
+        shrunk.fill(0);
+        written?;
     }
     let secret = |range: &std::ops::Range<usize>| {
         spans
@@ -302,6 +320,7 @@ pub fn scan(
         schedule,
         lines,
         png,
+        png_size,
         redactions,
     })
 }
@@ -320,7 +339,7 @@ mod tests {
         let Ok(path) = std::env::var("CLICKIEE_OCR_IMAGE") else {
             return;
         };
-        let masked = mask(image_file(&path), false).unwrap();
+        let masked = scan(image_file(&path), false, |_| true).unwrap();
         println!(
             "--- OCR text ---\n{}\n--- layout ---\n{}",
             masked.text,
@@ -449,6 +468,16 @@ mod tests {
     #[test]
     #[ignore = "requires an installed Windows OCR language pack"]
     fn windows_ocr_masks_secret_pixels() {
+        secret_pixels_are_masked(None);
+    }
+
+    #[test]
+    #[ignore = "requires an installed Windows OCR language pack"]
+    fn windows_ocr_masks_secret_pixels_before_downscaling() {
+        secret_pixels_are_masked(Some(380));
+    }
+
+    fn secret_pixels_are_masked(scaled: Option<u32>) {
         let (width, height) = (760, 200);
         let pixels = unsafe {
             let dc = CreateCompatibleDC(null_mut());
@@ -507,7 +536,16 @@ mod tests {
             .filter(|pixel| pixel[..3] == [0; 3])
             .count();
         let frame = Frame::new(Rect::new(-100, 60, width, height), pixels).unwrap();
-        let masked = mask(frame, true).unwrap();
+        let masked = match scaled {
+            Some(edge) => mask_scaled(frame, edge).unwrap(),
+            None => mask_scaled(frame, u32::MAX).unwrap(),
+        };
+        if let Some(edge) = scaled {
+            assert!(masked.png_size.0 <= edge && masked.png_size.1 <= edge);
+            assert!(masked.png_size.0 < 760);
+        } else {
+            assert_eq!(masked.png_size, (760, 200));
+        }
         assert!(masked.text.contains("Project review"));
         assert!(masked.text.contains(privacy::MASK));
         assert!(!masked.text.contains("secret-test-value"));
@@ -521,12 +559,17 @@ mod tests {
             .read_info()
             .unwrap();
         let mut rgb = vec![0; decoder.output_buffer_size().unwrap()];
-        decoder.next_frame(&mut rgb).unwrap();
-        assert!(
-            rgb.chunks_exact(4)
-                .filter(|pixel| pixel[..3] == [0; 3])
-                .count()
-                > black_before + 500
-        );
+        let info = decoder.next_frame(&mut rgb).unwrap();
+        assert_eq!((info.width, info.height), masked.png_size);
+        let black_after = rgb
+            .chunks_exact(4)
+            .filter(|pixel| pixel[..3] == [0; 3])
+            .count();
+        if scaled.is_some() {
+            // The solid box over the secret survives averaging.
+            assert!(black_after > 500);
+        } else {
+            assert!(black_after > black_before + 500);
+        }
     }
 }

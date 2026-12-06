@@ -14,7 +14,8 @@ pub use registry::{Action, ActionId, Offer, Payload, Registry, Style};
 
 use crate::{
     platform::{OcrLine, accessibility::Preview},
-    services::{ai, calendar, mcp, page},
+    services::{calendar, mcp, page},
+    walkthrough,
 };
 use serde::Serialize;
 use uuid::Uuid;
@@ -43,7 +44,7 @@ pub enum Outcome {
     /// A structured overview of the selection. `text` is the plain-text form used for Copy.
     Summary { digest: actions::summarize::Digest, style: Style, text: String },
     /// Click-by-click steps highlighted on screen.
-    Guide { steps: Vec<ai::Step> },
+    Guide { steps: Vec<walkthrough::StepSummary> },
     /// Tool calls that run only after approval.
     Agent { id: Uuid, plan: mcp::Plan },
     /// A control Clickiee will press only after approval.

@@ -70,6 +70,8 @@ pub enum InputKind {
     Wheel,
     /// A physical Esc key press anywhere on the desktop.
     Escape,
+    /// A physical Enter or Tab key press, reported without which key it was.
+    Commit,
 }
 
 /// One global input event, already translated from OS messages.
@@ -117,6 +119,32 @@ pub struct Masked {
     pub lines: Vec<OcrLine>,
     pub redactions: usize,
     pub png: Vec<u8>,
+    /// Pixel size of `png` (the frame size unless it was downscaled for a model).
+    pub png_size: (u32, u32),
+}
+
+/// What [`Source::window_state`] reports about a window being guided.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WindowState {
+    pub alive: bool,
+    pub minimized: bool,
+    pub cloaked: bool,
+    /// The visible frame (without the invisible resize border).
+    pub frame: Rect,
+}
+
+/// Who owns the foreground relative to the app being guided.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ForegroundScope {
+    /// The guided window itself.
+    Source,
+    /// Another window of the guided app (a dialog, a menu).
+    SameProcess,
+    Other,
+    /// The foreground window or focused field is private.
+    Blocked,
+    /// No foreground window (the secure desktop: UAC, lock screen).
+    Secure,
 }
 
 /// How a Clickiee surface window behaves on top of other apps.
@@ -156,18 +184,22 @@ pub trait WindowInspector {
 
 /// Pixel capture. Every function runs the privacy guard before reading pixels.
 pub trait ScreenCapture {
-    /// Pixels of one window, clipped to that window.
-    fn capture_window(source: &Source, blocklist: &[String]) -> Result<Frame, String>;
     /// Pixels of a desktop region across apps. Every window touching the region
     /// is checked: blocked windows are blacked out, and the capture fails closed
     /// when a window's privacy cannot be verified.
     fn capture_region(region: Rect, blocklist: &[String]) -> Result<(Frame, Source), String>;
+    /// Pixels of the guided app only: its visible windows (popup menus and
+    /// dialogs included) over their joint bounds, with everything else
+    /// blacked out. Requires the app to own the foreground.
+    fn capture_app(source: &Source, blocklist: &[String]) -> Result<Frame, String>;
 }
 
 /// OCR plus secret masking. Vision callers must use `vision = true`, which
 /// fails closed when no text can be verified.
 pub trait TextRecognition {
-    fn mask(frame: Frame, vision: bool) -> Result<Masked, String>;
+    /// Like `mask(frame, true)`, but OCR and secret blackout run at full
+    /// resolution and only the PNG is downscaled (longest edge `max_edge`).
+    fn mask_scaled(frame: Frame, max_edge: u32) -> Result<Masked, String>;
 }
 
 /// Selected-text reading and clipboard writes.

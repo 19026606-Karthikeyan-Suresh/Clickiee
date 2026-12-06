@@ -1,11 +1,11 @@
 // Result views inside the panel. Each one explains, in plain words, what
 // will happen and offers one clear decision.
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink, Square } from "lucide-react";
+import { Check, ChevronRight, Copy, ExternalLink, Square } from "lucide-react";
 import { RewriteText } from "../RewriteText";
 import { SummaryView } from "../SummaryView";
 import { commands } from "../../ipc/commands";
-import { errorText, type Activation, type Call, type Digest, type Progress, type Results, type Step } from "../../ipc/types";
+import { errorText, type Activation, type Call, type Digest, type Progress, type Results } from "../../ipc/types";
 
 export function AnswerView({ text, replace, original, label, onCopy, onReplace }: {
   text: string; replace: boolean; original: string | null; label?: string; onCopy: () => void; onReplace: () => void;
@@ -35,22 +35,6 @@ export function PressReview({ preview, busy, onApprove }: { preview: Activation;
     <p className="muted">In {preview.app}. Clickiee checks it&rsquo;s still the same control before it acts.</p>
     <div className="actions">
       <button className="primary" disabled={busy} onClick={onApprove}><Check size={16} /> {busy ? "Working…" : verb + " it"}</button>
-    </div>
-  </section>;
-}
-
-export function GuideView({ steps, step, onStep, onExit }: {
-  steps: Step[]; step: number; onStep: (delta: number) => void; onExit: () => void;
-}) {
-  const done = step >= steps.length;
-  return <section className="panel-content guide-panel reveal">
-    <p className="muted">{done ? "All done" : "Step " + (step + 1) + " of " + steps.length}</p>
-    <h2 key={step} className="reveal">{steps[step]?.instruction ?? "That’s every step."}</h2>
-    <p className="muted">Click the highlighted spot yourself; Clickiee moves on when you do.</p>
-    <div className="actions">
-      <button className="secondary" disabled={step <= 0} onClick={() => onStep(-1)}><ArrowLeft size={15} /> Back</button>
-      <button className="secondary" disabled={done} onClick={() => onStep(1)}>Skip <ArrowRight size={15} /></button>
-      <button className="text-button" onClick={onExit}>Stop guiding</button>
     </div>
   </section>;
 }

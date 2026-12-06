@@ -46,6 +46,48 @@ pub fn place(area: Rect, anchor: Point, size: (f64, f64), scale: f64, gap: f64) 
     }
 }
 
+/// Places a `size` (DIP) surface next to `avoid` inside `area` without covering
+/// it. Tries below, above, right, then left of `avoid` (`gap` DIP away),
+/// lining up the start edges and clamping along the free axis. When none fits,
+/// it takes the work-area corner farthest from `avoid`, which overlaps only
+/// when the target covers most of the area. Returns physical pixels.
+pub fn beside(area: Rect, avoid: Rect, size: (f64, f64), scale: f64, gap: f64) -> Rect {
+    let dimension =
+        |size: f64, extent: i32| ((size * scale).round() as i32).clamp(1, extent.max(1));
+    let (w, h) = (dimension(size.0, area.w), dimension(size.1, area.h));
+    let gap = (gap * scale).round() as i32;
+    let across_x = avoid.x.clamp(area.x, (area.right() - w).max(area.x));
+    let across_y = avoid.y.clamp(area.y, (area.bottom() - h).max(area.y));
+    let candidates = [
+        Rect::new(across_x, avoid.bottom().saturating_add(gap), w, h),
+        Rect::new(across_x, avoid.y.saturating_sub(gap).saturating_sub(h), w, h),
+        Rect::new(avoid.right().saturating_add(gap), across_y, w, h),
+        Rect::new(avoid.x.saturating_sub(gap).saturating_sub(w), across_y, w, h),
+    ];
+    let inside = |rect: &Rect| {
+        rect.x >= area.x && rect.y >= area.y && rect.right() <= area.right() && rect.bottom() <= area.bottom()
+    };
+    if let Some(rect) = candidates.iter().find(|rect| inside(rect)) {
+        return *rect;
+    }
+    let corners = [
+        Rect::new(area.x, area.y, w, h),
+        Rect::new(area.right() - w, area.y, w, h),
+        Rect::new(area.x, area.bottom() - h, w, h),
+        Rect::new(area.right() - w, area.bottom() - h, w, h),
+    ];
+    let away = |rect: &Rect| {
+        let (a, b) = (rect.center(), avoid.center());
+        i64::from(a.0 - b.0).pow(2) + i64::from(a.1 - b.1).pow(2)
+    };
+    let clear = corners.iter().filter(|rect| rect.intersection(avoid).is_none());
+    clear
+        .max_by_key(|rect| away(rect))
+        .or_else(|| corners.iter().max_by_key(|rect| away(rect)))
+        .copied()
+        .unwrap_or(corners[0])
+}
+
 /// The corner of `rect` nearest to `anchor`, used as the CSS transform origin
 /// so a surface appears to grow out of the pointer.
 pub fn origin(rect: Rect, anchor: Point) -> &'static str {
@@ -112,6 +154,55 @@ mod tests {
         let rect = place(area, (-960, 400), (2000., 2000.), 2., 12.);
         assert!(!rect.contains(-960, 400));
         assert_eq!((rect.x, rect.y, rect.w, rect.h), (-1920, -100, 960, 1000));
+    }
+
+    #[test]
+    fn beside_prefers_below_then_above_then_the_sides_and_never_covers_the_target() {
+        let area = Rect::new(0, 0, 1920, 1040);
+        let size = (320., 150.);
+        // Room below: aligned to the target's left edge, 12 DIP away.
+        let target = Rect::new(400, 300, 100, 30);
+        let rect = beside(area, target, size, 1., 12.);
+        assert_eq!(rect, Rect::new(400, 342, 320, 150));
+        // At the bottom edge it flips above.
+        let target = Rect::new(400, 950, 100, 30);
+        let rect = beside(area, target, size, 1., 12.);
+        assert_eq!(rect, Rect::new(400, 788, 320, 150));
+        // Along the right edge the start edges clamp so it stays on screen.
+        let target = Rect::new(1900, 300, 20, 30);
+        let rect = beside(area, target, size, 1., 12.);
+        assert_eq!((rect.x, rect.y), (1600, 342));
+        // A tall target leaves only its sides.
+        let target = Rect::new(800, 0, 100, 1040);
+        let rect = beside(area, target, size, 1., 12.);
+        assert_eq!((rect.x, rect.y), (912, 0));
+        let target = Rect::new(1700, 0, 100, 1040);
+        let rect = beside(area, target, size, 2., 12.);
+        assert_eq!((rect.x, rect.w, rect.h), (1700 - 24 - 640, 640, 300));
+        let target = Rect::new(1500, 0, 420, 1040);
+        let rect = beside(area, target, size, 1., 12.);
+        assert_eq!((rect.x, rect.y), (1500 - 12 - 320, 0));
+        assert!(rect.intersection(target).is_none());
+    }
+
+    #[test]
+    fn beside_takes_the_farthest_corner_when_nothing_fits_and_handles_negative_monitors() {
+        let area = Rect::new(-1920, -100, 1920, 1000);
+        // A target covering the whole area: the corner farthest from its center, overlapping.
+        let rect = beside(area, area, (320., 150.), 1., 12.);
+        assert_eq!((rect.w, rect.h), (320, 150));
+        assert!(rect.x >= area.x && rect.right() <= area.right());
+        assert!(rect.y >= area.y && rect.bottom() <= area.bottom());
+        // A target covering nearly everything still gets an on-screen card.
+        let target = Rect::new(-1920, -100, 1900, 990);
+        let rect = beside(area, target, (320., 150.), 1., 12.);
+        assert!(rect.x >= area.x && rect.right() <= area.right());
+        assert!(rect.y >= area.y && rect.bottom() <= area.bottom());
+        // Below on a monitor left of the primary one, with the target near the far edge.
+        let target = Rect::new(-100, 0, 90, 30);
+        let rect = beside(area, target, (320., 150.), 1.5, 12.);
+        assert_eq!((rect.x, rect.y, rect.w, rect.h), (-480, 48, 480, 225));
+        assert!(rect.intersection(target).is_none());
     }
 
     #[test]

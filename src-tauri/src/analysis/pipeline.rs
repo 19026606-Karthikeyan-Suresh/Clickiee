@@ -6,6 +6,7 @@ use super::{ActionId, Outcome, Registry, Style};
 use crate::{
     platform::{Context, Masked, accessibility::Preview},
     services::{ai, settings::Settings},
+    walkthrough::PlannedStep,
 };
 use std::{
     collections::VecDeque,
@@ -25,8 +26,12 @@ pub trait JobHost: Send + Sync {
     fn stream(&self, text: &str);
     /// False once the session was dismissed or replaced.
     fn current(&self) -> bool;
-    /// Captures and OCR-masks the original window again (for vision).
-    fn recapture(&self) -> Recapture<'_>;
+    /// Captures and OCR-masks the original app again (for vision), sized for
+    /// the vision model. The panel stays hidden unless `restore_panel`.
+    fn recapture(&self, restore_panel: bool) -> Recapture<'_>;
+    /// Hands the planned walkthrough to the session, which keeps the full
+    /// steps in Rust (webviews only ever see their summaries).
+    fn walkthrough(&self, steps: Vec<PlannedStep>);
 }
 
 pub struct Job<'a> {
@@ -196,9 +201,10 @@ mod tests {
         fn current(&self) -> bool {
             true
         }
-        fn recapture(&self) -> Recapture<'_> {
+        fn recapture(&self, _: bool) -> Recapture<'_> {
             Box::pin(async { Err("unused".to_owned()) })
         }
+        fn walkthrough(&self, _: Vec<PlannedStep>) {}
     }
 
     #[test]

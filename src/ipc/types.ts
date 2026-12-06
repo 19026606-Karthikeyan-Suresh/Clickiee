@@ -18,7 +18,7 @@ export type Draft = {
   assignment_reminder?: boolean;
   assumptions?: { assumed_end: boolean; ambiguous_date: string; alternative_venues: string[] };
 };
-export type Step = { instruction: string; rect: Rect };
+export type StepSummary = { instruction: string };
 export type Line = { text: string; rect: Rect };
 export type Availability = "Free" | "Busy" | "Unknown";
 export type Badge = { rect: Rect; label: Availability };
@@ -75,7 +75,7 @@ export type Outcome =
   | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[]; page?: PageInfo }
   | { kind: "answer"; text: string; replace: boolean; original: string | null; style?: Style }
   | { kind: "summary"; digest: Digest; style: Style; text: string }
-  | { kind: "guide"; steps: Step[] }
+  | { kind: "guide"; steps: StepSummary[] }
   | { kind: "agent"; id: string; plan: { steps: Call[] } }
   | { kind: "press"; preview: Activation };
 
@@ -116,11 +116,30 @@ export type MenuLayout = { above: boolean; launcher_top: number };
 export type QuickSetting = "peek_enabled" | "highlight_peek" | "snap_on_double_click";
 export type QuickSettings = Record<QuickSetting, boolean>;
 
-export type OverlayKind = "none" | "guide" | "badges" | "notice";
+export type OverlayKind = "none" | "badges" | "notice";
 export type Overlay = {
-  session: number; kind: OverlayKind; bounds: Rect | null; step: Step | null;
+  session: number; kind: OverlayKind; bounds: Rect | null;
   cursor: [number, number] | null; index: number; count: number; badges: Badge[]; message: string;
 };
+
+// Walkthroughs: the coach card and the per-monitor highlight overlays.
+export type WalkPhase = "idle" | "capturing_or_analyzing" | "step_active" | "waiting_for_user_action"
+  | "advancing" | "paused" | "completed" | "error_recovery";
+export type PauseReason = "user" | "escape" | "foreground_lost" | "minimized" | "blocked" | "idle";
+export type Recovery = { kind: "not_found" } | { kind: "budget" } | { kind: "failed"; message: string };
+export type CoachState = {
+  phase: WalkPhase; index: number; count: number; instruction: string; hint: string | null; status: string | null;
+  pause: PauseReason | null; recovery: Recovery | null;
+  can_back: boolean; can_next: boolean; can_retry: boolean; can_replay: boolean;
+};
+export type CoachPayload = { walk: number; session: number; state: CoachState };
+/** `rect` is in the monitor's own physical pixels. */
+export type WalkHighlight = { rect: Rect; index: number; pulse: boolean };
+export type WalkFrame = {
+  walk: number; revision: number; frame: number; monitor: Rect; visible: boolean;
+  highlight: WalkHighlight | null; beacon: { from: [number, number]; to: [number, number] } | null;
+};
+export type WalkCommand = "next" | "back" | "skip" | "pause" | "resume" | "retry" | "replay" | "stop";
 
 export type Placement = { rect: Rect; origin: string; scale: number };
 export type SurfaceSignal = { seq: number; state: "enter" | "exit"; work_size: [number, number] | null };

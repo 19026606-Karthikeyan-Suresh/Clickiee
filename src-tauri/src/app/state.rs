@@ -9,7 +9,8 @@ use crate::{
         Context, Masked, Point, Rect, Source,
         accessibility::{Observation, Preview, Suggestion},
     },
-    services::{ai, booking, deadline, mcp, settings},
+    services::{booking, deadline, mcp, settings},
+    walkthrough::PlannedStep,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{
@@ -50,7 +51,6 @@ pub struct View {
 pub enum OverlayKind {
     #[default]
     None,
-    Guide,
     Badges,
     Notice,
 }
@@ -66,13 +66,12 @@ pub enum ModelStatus {
     Ready,
 }
 
-/// The click-through overlay: guide highlights, calendar badges, notices.
+/// The click-through overlay: calendar badges and notices.
 #[derive(Clone, Default, Serialize)]
 pub struct Overlay {
     pub session: u64,
     pub kind: OverlayKind,
     pub bounds: Option<Rect>,
-    pub step: Option<ai::Step>,
     pub cursor: Option<Point>,
     pub index: usize,
     pub count: usize,
@@ -132,8 +131,9 @@ pub struct Session {
     pub image: Option<Arc<Masked>>,
     /// The assignment deadline read from a snip, so its page context can be edited.
     pub deadline: Option<deadline::Deadline>,
-    pub guide: Vec<ai::Step>,
-    pub index: usize,
+    /// The planned walkthrough, kept here (never sent to a webview) until the
+    /// walkthrough actor takes it.
+    pub walk_steps: Option<Vec<PlannedStep>>,
     pub last_answer: String,
     pub agent: Option<(Uuid, mcp::Plan, Vec<settings::Server>)>,
     pub cancellation: Arc<AtomicBool>,
@@ -173,8 +173,7 @@ impl Session {
             fingerprint: None,
             image: None,
             deadline: None,
-            guide: Vec::new(),
-            index: 0,
+            walk_steps: None,
             last_answer: String::new(),
             agent: None,
             cancellation: Arc::new(AtomicBool::new(false)),
@@ -241,6 +240,8 @@ pub struct AppState {
     /// Model runs in progress, shown as the status badge beside the pointer.
     pub generation: Mutex<Generation>,
     pub surfaces: Surfaces,
+    /// The running walkthrough, if any.
+    pub walk: Mutex<Option<super::walkthrough::WalkHandle>>,
     pub registry: Registry,
     pub bookings: booking::Bookings,
     pub calendar_lock: tokio::sync::Mutex<()>,

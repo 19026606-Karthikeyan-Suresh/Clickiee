@@ -1,5 +1,6 @@
-//! "Show me how to ...": step-by-step highlights from the vision model, using
-//! only an OCR-masked screenshot of the original window.
+//! "Show me how to ...": plans an on-screen walkthrough from one OCR-masked
+//! picture of the original app. The panel only receives the instructions; the
+//! full steps stay in Rust until the walkthrough starts.
 
 use crate::{
     analysis::{
@@ -8,6 +9,7 @@ use crate::{
         registry::{Running, quote},
     },
     services::ai,
+    walkthrough::StepSummary,
 };
 
 pub struct Guide;
@@ -33,12 +35,12 @@ impl Action for Guide {
             if job.request.is_empty() {
                 return Err("Describe what you want to do in the original window.".into());
             }
-            let image = match job.image.clone().filter(|image| !image.png.is_empty()) {
-                Some(image) => image,
-                None => job.host.recapture().await?,
-            };
-            let steps = ai::guide(job.settings, job.context, &image, job.request).await?;
-            Ok(Outcome::Guide { steps })
+            // Always a fresh picture: the app may have changed since the panel opened.
+            let image = job.host.recapture(false).await?;
+            let steps = ai::outline(job.settings, job.context, &image, job.request).await?;
+            let summaries = steps.iter().map(StepSummary::from).collect();
+            job.host.walkthrough(steps);
+            Ok(Outcome::Guide { steps: summaries })
         })
     }
 }

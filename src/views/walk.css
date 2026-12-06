@@ -1,0 +1,35 @@
+/* Walkthrough highlights. The window is click-through, and so is everything in it. */
+.walk, .walk * { pointer-events: none; }
+.walk { position: fixed; inset: 0; overflow: hidden; }
+
+.walk-ring {
+  position: absolute; left: 0; top: 0;
+  border: 2px solid var(--accent); border-radius: 8px;
+  box-shadow: 0 0 14px rgb(119 233 166 / .65);
+  animation: walk-in var(--dur-base) var(--ease-out) both;
+  /* Same-revision updates (the target moved) glide; a new step remounts the ring. */
+  transition: transform 140ms var(--ease-out), width 140ms var(--ease-out), height 140ms var(--ease-out);
+}
+@keyframes walk-in { from { opacity: 0; } }
+.walk-pulse { position: absolute; inset: -2px; border-radius: 8px; }
+.walk-ring[data-pulse] .walk-pulse { animation: walk-pulse 520ms var(--ease-out) 2; }
+@keyframes walk-pulse {
+  50% { transform: scale(1.06); box-shadow: 0 0 0 4px rgb(167 239 196 / .35); }
+}
+.walk-number {
+  position: absolute; top: -11px; left: -11px; width: 22px; height: 22px;
+  display: grid; place-items: center; border-radius: 50%;
+  color: #122219; background: var(--accent); font-size: 12px; font-weight: 750;
+}
+
+.walk-beacon { position: absolute; inset: 0; width: 100%; height: 100%; }
+.walk-beacon path {
+  stroke: var(--accent); stroke-width: 2; fill: transparent; stroke-dasharray: 1;
+  animation: walk-arc var(--dur-slow) var(--ease-out);
+}
+@keyframes walk-arc { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .walk-beacon path, .walk-ring[data-pulse] .walk-pulse { animation: none; }
+  .walk-ring { transition: none; }
+}

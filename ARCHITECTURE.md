@@ -18,6 +18,7 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `interaction/placement.rs` | Where floating surfaces go relative to the pointer, including the status badge (`badge_rect`). |
 | `interaction/tracker.rs` | The critically damped spring that makes the card follow the pointer. |
 | `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
+| `walkthrough/` | The pure core of on-screen walkthroughs, with no OS or model calls: the state machine (`machine.rs`), coordinate math, target validation, per-monitor frames and input classification (`geometry.rs`), and the UI Automation candidate scorer (`matching.rs`). |
 | `analysis/` | The action registry and the pipeline. |
 | `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label), `Style` (a variant of a text action, such as a summary or rewrite style) and `Registry::builtin()`. |
 | `platform/layout.rs` | Rebuilds tables from OCR word positions (rows, columns, wrapped cells) so Snap reads a schedule row by row. Pure and tested. |
@@ -26,7 +27,8 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, and update verification (`updates`). |
 | `app/` | The shell. |
 | `app/flows.rs` | Runs the machine's effects and the capture flows. |
-| `app/surfaces.rs` | Windows and their show/hide handshake. |
+| `app/surfaces.rs` | Windows and their show/hide handshake, including the walkthrough's `walk-N` overlays and `coach` card. |
+| `app/walkthrough.rs` | The walkthrough actor: owns the `Walk`, runs its effects, and spawns the grounding, replanning and verification jobs. |
 | `app/state.rs` | Sessions and what each surface shows. |
 | `app/hotkeys.rs`, `app/tray.rs`, `app/entry.rs` | Entry points. |
 | `app/toggle.rs` | Positions the launcher, remembers its collapsed position, and opens its menu within the monitor work area. |
@@ -52,7 +54,8 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 | `components/offers/OfferIcon.tsx` | Icons for offers. |
 | `components/toggle/*` | The launcher, labeled Snip and Settings actions, cursor mode, and shortcut controls. |
 | `components/status/*` | The status badge and `useGeneration` (which phrase to show). |
-| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `SettingsView`, `ToggleView`, `StatusView`. |
+| `components/coach/*` | `CoachCard`: the walkthrough's instruction card and its Back, Next, Pause, Retry, Replay and Stop controls. |
+| `views/` | One view per window: `PanelView`, `PeekView`, `CardView`, `SnapView`, `OverlayView`, `WalkView`, `CoachView`, `SettingsView`, `ToggleView`, `StatusView`. |
 | `styles/` | Base tokens and panel styles. Component styles sit next to their components. |
 
 ## Windows ("surfaces")
@@ -61,9 +64,11 @@ Dependencies point one way: `app → analysis → services`, and `app/interactio
 |---|---|---|
 | `peek` | Hover suggestions | No-activate, excluded from capture, sized to content, placed beside the pointer. |
 | `card` | Analysis result after a snap or a peek choice | No-activate, follows the pointer until approved or dismissed. |
-| `panel` | Typed requests and full reviews (calendar, guide, tool plans) | Normal focusable window. |
+| `panel` | Typed requests and full reviews (calendar, tool plans) | Normal focusable window. |
 | `snap-N` | One Snap Mode overlay per monitor | Each renders at its own DPI. Shown only while selecting. |
-| `overlay` | Guide highlights, calendar badges, notices | Click-through. |
+| `overlay` | Calendar badges, notices | Click-through. |
+| `walk-N` | One walkthrough highlight overlay per monitor: ring, step number, pointer hint | Click-through, no-activate, excluded from capture. Covers exactly its monitor and is never hidden between frames (a hidden and re-shown WebView2 window flashes its old content), so a frame with `visible: false` clears it. |
+| `coach` | The walkthrough's instruction card | Clickable but no-activate, so the guided app keeps the foreground. Excluded from capture. Placed beside the highlighted control, never over it. |
 | `settings` | Settings | Normal decorated window. |
 | `toggle` | Floating cursor switch and menu | Focusable, excluded from capture, and hidden during Snap Mode. Expands above or below the switch. |
 | `status` | "Thinking…" / "Generating…" badge beside the pointer | Click-through, no-activate, excluded from capture. Shown while any model run holds a `Working` guard; the driver moves it with the pointer. Not part of the handshake. |
@@ -86,10 +91,24 @@ When Clickiee is idle, every surface is hidden. Input always reaches the apps un
 - Hover and double-click work only in `Idle` and `HoverPeek`, and only while cursor mode is on.
 - Snap Mode, analysis and pending decisions ignore new gestures.
 - Explicit hotkeys can replace a pending result, but not an action that is already running.
-- Esc returns to `Idle` from every state and cancels running work.
+- Esc returns to `Idle` from every state and cancels running work. While a walkthrough is running, the first Esc only pauses it (the key still reaches the app); once paused, Esc cancels the session.
 - Failures return to `Idle`, so gestures never stay blocked.
 
 Each interaction gets a session number. Async results for an older session are dropped.
+
+## Walkthroughs
+
+"Show me how" turns a goal into a short plan of steps the person performs themselves. Clickiee never clicks, types or scrolls for them.
+
+1. **Plan.** The Guide action captures only the guided app (`capture_app`: its visible windows over their joint bounds, everything else blacked out), masks it, and asks the vision model for at most 10 steps. Each names a control by label, role and nearby text, never by coordinates. The plan stays in Rust (`Session.walk_steps`); the webview only learns how many steps there are.
+2. **Ground.** For each step the actor looks for the control with UI Automation first (`walkthrough/matching.rs` scores a bounded, cached search of the app's windows) and falls back to the vision model, which is budgeted (20 model calls per walkthrough, 2 vision locates per step, 2 replans). A vision box is snapped to the real control under it when one overlaps enough, so it can be tracked like a UIA target.
+3. **Show.** `walk-N` overlays highlight the control on each monitor and `coach` shows the instruction beside it. Both are excluded from screen capture, and the capture also contains only the guided app, so the model never sees its own annotations.
+4. **Watch.** Global input is classified in `walkthrough/geometry.rs`: a press and release that both land on the target (with a small slop) while the app owned the foreground advances the step. The actor polls the window, the foreground, the target's bounds and what covers it, and re-grounds when the target moves away or is covered.
+5. **Verify.** After an action, the step's expectation (an element appears, the target is gone, the title contains some text) is checked without a model. An unverified step still advances, because the next step's grounding is the real check.
+
+The state machine (`walkthrough/machine.rs`) is a pure reducer: events in, effects out, with a revision counter so results from a superseded revision are dropped. Esc pauses the first time, and a second Esc ends the walkthrough. The coach card offers Back, Next, Pause or Resume, Retry, Replay and Stop.
+
+Privacy applies at every step: the foreground window and focused field are checked before each capture or UI Automation search, password subtrees are never scored, and a private window pauses the walkthrough. Apps running as administrator are refused, because Windows blocks reading them.
 
 ## Context sent to the model
 

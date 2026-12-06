@@ -8,7 +8,10 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{LPARAM, LRESULT, WPARAM},
-    UI::{Input::KeyboardAndMouse::VK_ESCAPE, WindowsAndMessaging::*},
+    UI::{
+        Input::KeyboardAndMouse::{VK_ESCAPE, VK_RETURN, VK_TAB},
+        WindowsAndMessaging::*,
+    },
 };
 
 static SINK: OnceLock<fn(InputEvent)> = OnceLock::new();
@@ -50,13 +53,24 @@ unsafe extern "system" fn keyboard(code: i32, kind: WPARAM, data: LPARAM) -> LRE
         && let Some(sink) = SINK.get()
     {
         let key = unsafe { &*(data as *const KBDLLHOOKSTRUCT) };
-        if key.vkCode == u32::from(VK_ESCAPE) && key.flags & LLKHF_INJECTED == 0 {
-            sink(InputEvent {
-                kind: InputKind::Escape,
-                point: (0, 0),
-                at: Instant::now(),
-                injected: false,
-            });
+        if key.flags & LLKHF_INJECTED == 0 {
+            // Only Esc, Enter and Tab are reported, and only as which kind
+            // they are: no other key code or character leaves the hook.
+            let kind = match key.vkCode {
+                code if code == u32::from(VK_ESCAPE) => Some(InputKind::Escape),
+                code if code == u32::from(VK_RETURN) || code == u32::from(VK_TAB) => {
+                    Some(InputKind::Commit)
+                }
+                _ => None,
+            };
+            if let Some(kind) = kind {
+                sink(InputEvent {
+                    kind,
+                    point: (0, 0),
+                    at: Instant::now(),
+                    injected: false,
+                });
+            }
         }
     }
     unsafe { CallNextHookEx(std::ptr::null_mut(), code, kind, data) }
