@@ -9,7 +9,7 @@ use crate::{
         registry::{Running, quote},
     },
     services::ai,
-    walkthrough::{self, StepSummary, matching::Control},
+    walkthrough::{self, StepSummary, matching::{Control, ControlList}, routes},
 };
 
 use std::time::Instant;
@@ -22,24 +22,24 @@ const PLAN_CONTROLS: usize = 60;
 /// What planning needs from the screen: the readable controls and, only when
 /// there are too few of them, the text of a fresh masked picture of the app
 /// as more controls. The picture itself is dropped at once.
-async fn gather(job: &Job<'_>) -> Result<Vec<Control>, String> {
+async fn gather(job: &Job<'_>) -> Result<ControlList, String> {
     let stage = Instant::now();
-    let mut controls = job.host.controls().await?;
+    let mut list = job.host.controls().await?;
     walkthrough::log_stage("controls", stage);
     if cfg!(debug_assertions) {
-        let names: Vec<_> = controls.iter().map(|control| control.name.as_str()).collect();
-        eprintln!("[clickiee walk] planning with {} controls: {names:?}", controls.len());
+        let names: Vec<_> = list.controls.iter().map(|control| control.name.as_str()).collect();
+        eprintln!("[clickiee walk] planning with {} controls: {names:?}", names.len());
     }
-    if controls.len() >= ai::PLAN_FROM_CONTROLS {
-        return Ok(controls);
+    if list.controls.len() >= ai::PLAN_FROM_CONTROLS {
+        return Ok(list);
     }
     // Always a fresh picture: the app may have changed since the panel opened.
     let stage = Instant::now();
     let image = job.host.recapture(true).await?;
     walkthrough::log_stage("capture_ocr", stage);
-    let text = ai::text_controls(&image.lines, &controls, PLAN_CONTROLS);
-    controls.extend(text);
-    Ok(controls)
+    let text = ai::text_controls(&image.lines, &list.controls, PLAN_CONTROLS);
+    list.controls.extend(text);
+    Ok(list)
 }
 
 impl Action for Guide {
@@ -64,11 +64,18 @@ impl Action for Guide {
                 return Err("Describe what you want to do in the original window.".into());
             }
             walkthrough::start_first_step();
-            let controls = gather(&job).await?;
+            let list = gather(&job).await?;
             let app = job.host.app().await;
             let stage = Instant::now();
-            let input = ai::PlanInput { goal: job.request, app: &app, controls: &controls, done: &[] };
-            let steps = ai::with_selection_first(ai::route(job.settings, &input).await?, job.request);
+            // A route the app already knows needs no model call.
+            let (steps, calls) = match routes::known(job.request, &app, &list.nodes) {
+                Some(steps) => (steps, 0),
+                None => {
+                    let input = ai::PlanInput { goal: job.request, app: &app, controls: &list.controls, done: &[] };
+                    (ai::route(job.settings, &input).await?, 1)
+                }
+            };
+            let steps = ai::with_selection_first(steps, job.request);
             walkthrough::log_stage("plan", stage);
             if steps.is_empty() {
                 return Err(format!(
@@ -79,7 +86,7 @@ impl Action for Guide {
             // The panel stayed up while planning; the first step goes on the app.
             job.host.focus_app().await?;
             let summaries = steps.iter().map(StepSummary::from).collect();
-            job.host.walkthrough(steps);
+            job.host.walkthrough(steps, calls);
             Ok(Outcome::Guide { steps: summaries })
         })
     }
@@ -108,10 +115,10 @@ mod tests {
             panic!("a plan from readable controls must not take a picture");
         }
         fn controls(&self) -> Controls<'_> {
-            let labels = (0..self.0)
+            let controls = (0..self.0)
                 .map(|n| Control { name: format!("Control {n}"), kind: "button", keys: String::new(), toggle: false })
                 .collect();
-            Box::pin(async move { Ok(labels) })
+            Box::pin(async move { Ok(ControlList { controls, nodes: Vec::new() }) })
         }
         fn app(&self) -> AppFuture<'_> {
             Box::pin(async { AppInfo::default() })
@@ -119,7 +126,7 @@ mod tests {
         fn focus_app(&self) -> FocusApp<'_> {
             Box::pin(async { Ok(()) })
         }
-        fn walkthrough(&self, _: Vec<PlannedStep>) {}
+        fn walkthrough(&self, _: Vec<PlannedStep>, _: u8) {}
     }
 
     /// A host that can read nothing, so a picture is the only way to plan.
@@ -137,7 +144,8 @@ mod tests {
         }
         fn controls(&self) -> Controls<'_> {
             Box::pin(async {
-                Ok(vec![Control { name: "File".into(), kind: "menu item", keys: String::new(), toggle: false }])
+                let file = Control { name: "File".into(), kind: "menu item", keys: String::new(), toggle: false };
+                Ok(ControlList { controls: vec![file], nodes: Vec::new() })
             })
         }
         fn app(&self) -> AppFuture<'_> {
@@ -146,7 +154,55 @@ mod tests {
         fn focus_app(&self) -> FocusApp<'_> {
             Box::pin(async { Ok(()) })
         }
-        fn walkthrough(&self, _: Vec<PlannedStep>) {}
+        fn walkthrough(&self, _: Vec<PlannedStep>, _: u8) {}
+    }
+
+    /// A host showing Windows 11 Notepad, which records the plan it is handed.
+    struct Notepad(std::sync::Mutex<Option<(usize, u8)>>);
+
+    impl JobHost for Notepad {
+        fn calendar_progress(&self, _: &Outcome, _: &[String]) {}
+        fn stream(&self, _: &str) {}
+        fn current(&self) -> bool {
+            true
+        }
+        fn recapture(&self, _: bool) -> Recapture<'_> {
+            panic!("a known route needs no picture");
+        }
+        fn controls(&self) -> Controls<'_> {
+            let node = |id: &str, name: &str, role| crate::walkthrough::matching::Candidate {
+                id: id.into(),
+                name: name.into(),
+                role,
+                enabled: true,
+                ..Default::default()
+            };
+            let nodes = vec![node("SettingsButton", "Settings", crate::walkthrough::Role::Button)];
+            let controls = (0..ai::PLAN_FROM_CONTROLS)
+                .map(|n| Control { name: format!("Control {n}"), kind: "button", keys: String::new(), toggle: false })
+                .collect();
+            Box::pin(async move { Ok(ControlList { controls, nodes }) })
+        }
+        fn app(&self) -> AppFuture<'_> {
+            Box::pin(async { AppInfo { exe: "Notepad.exe".into(), name: "Notepad".into(), ..AppInfo::default() } })
+        }
+        fn focus_app(&self) -> FocusApp<'_> {
+            Box::pin(async { Ok(()) })
+        }
+        fn walkthrough(&self, steps: Vec<PlannedStep>, calls: u8) {
+            *self.0.lock().unwrap() = Some((steps.len(), calls));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_known_route_makes_no_model_call() {
+        let (settings, context) = (Settings::default(), Context::default());
+        let host = Notepad(std::sync::Mutex::new(None));
+        let mut job = job(&host, &settings, &context);
+        job.request = "How do I change the font size?";
+        let outcome = Guide.run(job).await.unwrap();
+        assert!(matches!(outcome, Outcome::Guide { steps } if steps.len() == 3));
+        assert_eq!(*host.0.lock().unwrap(), Some((3, 0)));
     }
 
     fn job<'a>(host: &'a dyn JobHost, settings: &'a Settings, context: &'a Context) -> Job<'a> {
@@ -165,8 +221,8 @@ mod tests {
     #[tokio::test]
     async fn a_plan_from_controls_needs_no_picture() {
         let (settings, context) = (Settings::default(), Context::default());
-        let controls = gather(&job(&Readable(ai::PLAN_FROM_CONTROLS), &settings, &context)).await.unwrap();
-        assert_eq!(controls.len(), ai::PLAN_FROM_CONTROLS);
+        let list = gather(&job(&Readable(ai::PLAN_FROM_CONTROLS), &settings, &context)).await.unwrap();
+        assert_eq!(list.controls.len(), ai::PLAN_FROM_CONTROLS);
     }
 
     #[tokio::test]

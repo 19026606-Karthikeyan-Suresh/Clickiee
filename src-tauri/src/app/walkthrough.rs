@@ -107,9 +107,9 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
     let state = app.state::<AppState>();
     let taken = state
         .with_session(session, |active| {
-            let steps = active.walk_steps.take()?;
+            let (steps, model_calls) = active.walk_steps.take()?;
             let source = active.source.clone()?;
-            Some((steps, source, active.config.clone()))
+            Some((steps, model_calls, source, active.config.clone()))
         })
         .flatten();
     if cfg!(debug_assertions) {
@@ -121,7 +121,7 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
             None => eprintln!("[clickiee walk] session {session}: no steps or no source app"),
         }
     }
-    let Some((steps, source, settings)) = taken else {
+    let Some((steps, model_calls, source, settings)) = taken else {
         state.surfaces.notice(app, "Could not start the walkthrough.");
         dispatch(app, Event::Dismissed { session });
         return;
@@ -161,7 +161,7 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
         inbox,
         explained_ocr: Arc::new(AtomicBool::new(false)),
     };
-    let actor = Actor::new(app.clone(), session, id, job, paused, steps);
+    let actor = Actor::new(app.clone(), session, id, job, paused, steps, model_calls);
     tauri::async_runtime::spawn(actor.run(receiver));
 }
 
@@ -304,6 +304,7 @@ impl Actor {
         job: Job,
         paused: Arc<AtomicBool>,
         steps: Vec<PlannedStep>,
+        model_calls: u8,
     ) -> Self {
         let now = Instant::now();
         Self {
@@ -311,8 +312,8 @@ impl Actor {
             session,
             id,
             job,
-            // The outline was the first model call.
-            walk: Walk::new(now, 1),
+            // Planning's own model calls count against the walkthrough's budget.
+            walk: Walk::new(now, model_calls),
             steps: Some(steps),
             paused,
             tracker: InputTracker::default(),
@@ -1063,7 +1064,7 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
         )
         .await
     {
-        Some(Ok(controls)) => controls,
+        Some(Ok(list)) => list.controls,
         _ => Vec::new(),
     };
     // What is done stays done: leave it off the list, except a combo box, which is set again.

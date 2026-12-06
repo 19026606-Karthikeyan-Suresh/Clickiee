@@ -6,7 +6,7 @@ use super::{ActionId, Outcome, Registry, Style};
 use crate::{
     platform::{Context, Masked, accessibility::Preview},
     services::{ai, settings::Settings},
-    walkthrough::{AppInfo, PlannedStep, matching::Control},
+    walkthrough::{AppInfo, PlannedStep, matching::ControlList},
 };
 use std::{
     collections::VecDeque,
@@ -18,7 +18,7 @@ use std::{
 };
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
-pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<Vec<Control>, String>> + Send + 'a>>;
+pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<ControlList, String>> + Send + 'a>>;
 pub type AppFuture<'a> = Pin<Box<dyn Future<Output = AppInfo> + Send + 'a>>;
 pub type FocusApp<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
@@ -43,7 +43,8 @@ pub trait JobHost: Send + Sync {
     fn focus_app(&self) -> FocusApp<'_>;
     /// Hands the planned walkthrough to the session, which keeps the full
     /// steps in Rust (webviews only ever see their summaries).
-    fn walkthrough(&self, steps: Vec<PlannedStep>);
+    /// `model_calls` is how many model calls planning used (0 for a known route).
+    fn walkthrough(&self, steps: Vec<PlannedStep>, model_calls: u8);
 }
 
 pub struct Job<'a> {
@@ -238,7 +239,7 @@ mod tests {
             Box::pin(async { Err("unused".to_owned()) })
         }
         fn controls(&self) -> Controls<'_> {
-            Box::pin(async { Ok(Vec::new()) })
+            Box::pin(async { Ok(ControlList::default()) })
         }
         fn app(&self) -> AppFuture<'_> {
             Box::pin(async { AppInfo::default() })
@@ -246,7 +247,7 @@ mod tests {
         fn focus_app(&self) -> FocusApp<'_> {
             Box::pin(async { Ok(()) })
         }
-        fn walkthrough(&self, _: Vec<PlannedStep>) {}
+        fn walkthrough(&self, _: Vec<PlannedStep>, _: u8) {}
     }
 
     #[test]

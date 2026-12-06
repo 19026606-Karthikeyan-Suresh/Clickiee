@@ -18,6 +18,7 @@ use super::{
     AppInfo, Expectation, ExpectedAction, PlannedStep, Role, TargetSpec,
     fixture::{Fixture, Hop, Screen, TEXT_HOP},
     matching::{self, Candidate},
+    routes,
 };
 use crate::{
     platform::{Frame, Native, Rect, TextRecognition},
@@ -119,11 +120,19 @@ fn inside(point: (i32, i32), rect: Rect) -> bool {
 /// Plans a fixture's first screen. An empty plan is `Ok(vec![])`.
 async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>, String> {
     let screen = &fixture.screens[0];
-    let controls = controls_of(&visible(fixture, screen), &screen.title);
+    let nodes = visible(fixture, screen);
     let app = app_info(fixture);
-    let input = ai::PlanInput { goal: &fixture.goal, app: &app, controls: &controls, done: &[] };
-    // The same step the app takes before it shows the first step.
-    ai::route(settings, &input).await.map(|steps| ai::with_selection_first(steps, &fixture.goal))
+    // The same steps the app takes before it shows the first step: a known
+    // route if there is one, else the model, then the selection step.
+    let steps = match routes::known(&fixture.goal, &app, &nodes) {
+        Some(steps) => steps,
+        None => {
+            let controls = controls_of(&nodes, &screen.title);
+            let input = ai::PlanInput { goal: &fixture.goal, app: &app, controls: &controls, done: &[] };
+            ai::route(settings, &input).await?
+        }
+    };
+    Ok(ai::with_selection_first(steps, &fixture.goal))
 }
 
 /// The app a fixture was recorded from, as the planner is told it.

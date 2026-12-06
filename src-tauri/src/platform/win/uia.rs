@@ -151,7 +151,7 @@ pub enum Request {
         /// Window handles of the app's visible top-level windows, front to back.
         roots: Vec<isize>,
         blocklist: Vec<String>,
-        reply: tokio::sync::oneshot::Sender<Result<Vec<matching::Control>, String>>,
+        reply: tokio::sync::oneshot::Sender<Result<matching::ControlList, String>>,
     },
     /// Where the remembered control is now.
     WalkBounds {
@@ -1190,11 +1190,23 @@ const CONTROLS_LIMIT: usize = 60;
 
 /// The visible menu, button, tab and similar labels in the app's windows,
 /// scrubbed, de-duplicated and capped, front window first.
-fn controls(uia: &IUIAutomation, roots: &[isize], pid: u32, blocklist: &[String]) -> Result<Vec<matching::Control>, String> {
+fn controls(uia: &IUIAutomation, roots: &[isize], pid: u32, blocklist: &[String]) -> Result<matching::ControlList, String> {
     let walked = walk_windows(uia, roots, pid, blocklist, "")?;
     // The title only decides which controls are the document's own; it is not sent anywhere.
     let title = roots.first().map(|handle| super::window::window_title(*handle as _)).unwrap_or_default();
-    Ok(matching::planner_controls(&walked.candidates, &title, &[], CONTROLS_LIMIT))
+    let controls = matching::planner_controls(&walked.candidates, &title, &[], CONTROLS_LIMIT);
+    // Text, text boxes and list items hold the person's content: only their place is kept.
+    let nodes = walked
+        .candidates
+        .into_iter()
+        .map(|mut node| {
+            if matches!(node.role, Role::TextField | Role::ListItem) || node.control_type == 50020 {
+                node.name.clear();
+            }
+            node
+        })
+        .collect();
+    Ok(matching::ControlList { controls, nodes })
 }
 
 /// Walks the app's windows (each privacy-checked first) and collects every

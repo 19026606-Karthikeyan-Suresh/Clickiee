@@ -97,6 +97,15 @@ impl Control {
     }
 }
 
+/// What the app tells planning about its screen: the controls worth offering,
+/// and every node with the names of text, text boxes and list items blanked
+/// (so only controls' own names and ids leave the UI Automation worker).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ControlList {
+    pub controls: Vec<Control>,
+    pub nodes: Vec<Candidate>,
+}
+
 /// Splits "Bold (Ctrl+B)" or "Save\tCtrl+S" into ("Bold", "Ctrl+B"). Text that
 /// is not a shortcut stays part of the name, except after a tab, which is cut.
 pub fn split_keys(name: &str) -> (String, String) {

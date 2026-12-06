@@ -17,6 +17,7 @@ pub mod fixture;
 pub mod geometry;
 pub mod machine;
 pub mod matching;
+pub mod routes;
 
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};

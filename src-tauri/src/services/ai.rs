@@ -1106,21 +1106,6 @@ fn is_a_value(label: &str) -> bool {
     !number.is_empty() && number.parse::<f64>().is_ok()
 }
 
-fn route_step(label: &str, role: Role, toggles: bool) -> PlannedStep {
-    let (instruction, action) = match role {
-        Role::TextField => (format!("Type in \u{201c}{label}\u{201d}, then press Enter."), ExpectedAction::Type),
-        Role::ComboBox | Role::Slider => (format!("Choose a value in \u{201c}{label}\u{201d}."), ExpectedAction::Click),
-        _ => (format!("Click \u{201c}{label}\u{201d}."), ExpectedAction::Click),
-    };
-    PlannedStep {
-        instruction,
-        target: TargetSpec { label: label.to_owned(), role, ..Default::default() },
-        action,
-        expect: if toggles { Expectation::Toggled } else { Expectation::None },
-        hint: String::new(),
-    }
-}
-
 /// Turns a reply into steps (pure). `first` is a listed control; the rest are
 /// the model's words, scrubbed and cut, and are checked for what small models
 /// get wrong: repeats, steps already done, phantom "On" steps after a toggle,
@@ -1162,7 +1147,7 @@ fn route_steps(reply: &RawRoute, input: &PlanInput<'_>) -> Vec<PlannedStep> {
         .take(walkthrough::MAX_STEPS)
         .map(|(label, role)| {
             let toggles = control(&label).is_some_and(|control| control.toggle && !control.expands());
-            route_step(&label, role, toggles)
+            walkthrough::routes::planned_step(&label, role, toggles, "")
         })
         .collect()
 }

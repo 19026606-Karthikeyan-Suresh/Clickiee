@@ -22,7 +22,7 @@ use crate::{
         win::window::describe,
     },
     services::{ai, calendar::Draft, page, settings},
-    walkthrough::{AppInfo, PlannedStep},
+    walkthrough::{AppInfo, PlannedStep, matching::ControlList},
 };
 use serde::Serialize;
 use std::{
@@ -958,10 +958,10 @@ impl JobHost for ActionHost {
         })
     }
 
-    fn walkthrough(&self, steps: Vec<PlannedStep>) {
+    fn walkthrough(&self, steps: Vec<PlannedStep>, model_calls: u8) {
         self.app
             .state::<AppState>()
-            .with_session(self.session, |active| active.walk_steps = Some(steps));
+            .with_session(self.session, |active| active.walk_steps = Some((steps, model_calls)));
     }
 
     fn controls(&self) -> Controls<'_> {
@@ -974,7 +974,7 @@ impl JobHost for ActionHost {
                 return Err("Open the guide from the app you want help with.".to_owned());
             };
             let Some(worker) = state.driver.get().map(|driver| driver.accessibility()) else {
-                return Ok(Vec::new());
+                return Ok(ControlList::default());
             };
             let pid = source.pid();
             let Ok((elevated, roots)) = tauri::async_runtime::spawn_blocking(move || {
@@ -985,12 +985,12 @@ impl JobHost for ActionHost {
             })
             .await
             else {
-                return Ok(Vec::new());
+                return Ok(ControlList::default());
             };
             if elevated {
                 return Err("Clickiee can't guide inside apps running as administrator.".into());
             }
-            let mut labels = Vec::new();
+            let mut found_list = ControlList::default();
             // A browser builds its accessibility tree when first asked, so a thin
             // answer gets one more try.
             for attempt in 0..2 {
@@ -1000,18 +1000,18 @@ impl JobHost for ActionHost {
                 let (reply, answer) = tokio::sync::oneshot::channel();
                 let request = Request::Controls { pid, roots: roots.clone(), blocklist: blocklist.clone(), reply };
                 if worker.send(request).is_err() {
-                    return Ok(labels);
+                    return Ok(found_list);
                 }
                 match tokio::time::timeout(CONTROLS_WAIT, answer).await {
-                    Ok(Ok(Ok(found))) => labels = found,
+                    Ok(Ok(Ok(found))) => found_list = found,
                     Ok(Ok(Err(message))) if message == BLOCKED => return Err(BLOCKED.into()),
-                    _ => return Ok(labels),
+                    _ => return Ok(found_list),
                 }
-                if labels.len() >= ai::PLAN_FROM_CONTROLS {
+                if found_list.controls.len() >= ai::PLAN_FROM_CONTROLS {
                     break;
                 }
             }
-            Ok(labels)
+            Ok(found_list)
         })
     }
 }

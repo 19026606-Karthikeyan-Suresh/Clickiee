@@ -952,6 +952,17 @@ Wording can mislead the table ("bold" in "open my bold-fonts file"). The rows ar
 
 **Accept:** EVAL shows fixtures 1, 2, 3, 4, 5, 6, 7, 10 and 12 reaching their non-`@text` hops with 0 model calls. "Make the text bigger permanently" goes through Settings.
 
+**Done (2.5).** TEST: 356 passed, 0 failed, 27 ignored. BUILD exit 0. `walkthrough/routes.rs` (pure) holds `ROUTES_VERSION`, the seven-row table, `known` and `planned_step` (the step wording moved here from `ai.rs`, so both planners word steps alike). `Request::Controls` now replies with `ControlList { controls, nodes }`; the worker blanks the names of text fields, text elements and list items in `nodes`. `guide.rs` calls `known` first and passes the number of model calls (0 for a known route, 1 otherwise) through `JobHost::walkthrough` and the session into `Walk::new`. The eval runner does the same. Tests: one per row (`font_size_goes_through_settings`, `the_font_family_route_leaves_size_style_and_color_out`, `word_wrap_is_in_the_view_menu`, `the_status_bar_is_in_the_view_menu`, `bold_is_one_toggle_step`, `italic_is_one_step`, `classic_notepad_goes_through_format`), `a_known_route_needs_its_screen`, `zoom_is_not_font_size`, and in `guide.rs` `a_known_route_makes_no_model_call`.
+
+EVAL after 2.5 (Phase 2 as a whole):
+
+| Model | Tasks right | Wrong points | Can't find | Calls per walk | First step, warm | First step, cold | Reloads |
+|---|---|---|---|---|---|---|---|
+| `qwen3:8b` | **10 of 12 (83%)** | 2 | 0 | 0.3 | 0 ms (known) / 0.5 to 1.5 s (model) | 11.0 s | 0 |
+| `qwen2.5:7b` | **9 of 12 (75%)** | 3 | 0 | 0.3 | 0 ms / under 1.5 s | 10.5 s | 0 |
+
+Nine fixtures (font-size, text-bigger, font-family, bold-unselected, bold-selected, word-wrap, status-bar, two-windows, classic) plan with 0 model calls on both models. Fixtures 2 and 5 still end in a wrong point: both start with the step `Select the text`, which `with_selection_first` adds (the goal says "text" or "word" and a change word). The recorded screens show `bold-selected` with text already selected, so that step points at the document for no reason. 3.1 replaces `with_selection_first` with a check of the real selection, which should fix both. Phase 2 targets: tasks right met on both models; warm first step (2 s) met; wrong points at most 10% **missed** (2 of 12 fixtures is 17%; per step it is 2 of 26, 8%); "every Notepad 11 font-size fixture right" **missed** for `-text-bigger` (see D8).
+
 ### Phase 3: Steps that know when they're done
 
 #### 3.1 Check the selection instead of guessing
@@ -1327,8 +1338,8 @@ Fill this in as the phases finish.
 | Phase 0 | `qwen2.5:7b` | 3 of 12 | 5 | 4 | 1.6 | 3.5 s | 26.7 s | 0 (first call after warm-up: 8.8 s load) | 100% | |
 | Phase 1 | `qwen3:8b` | 2 to 3 of 12 (two runs) | 7 to 9 | 1 to 2 | 1.2 | 12.6 to 14.1 s | 12.2 to 18.1 s | 0 | 100% | 11 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
 | Phase 1 | `qwen2.5:7b` | 1 of 12 | 4 | 7 | 1.5 | 2.3 s | 19.1 s | 0 | 100% | |
-| Phase 2 | `qwen3:8b` | | | | | | | | | |
-| Phase 2 | `qwen2.5:7b` | | | | | | | | | |
+| Phase 2 | `qwen3:8b` | 10 of 12 | 2 | 0 | 0.3 | 0 to 1.5 s | 11.0 s | 0 | 100% | |
+| Phase 2 | `qwen2.5:7b` | 9 of 12 | 3 | 0 | 0.3 | 0 to 1.5 s | 10.5 s | 0 | 100% | |
 | Phase 3 | `qwen3:8b` | | | | | | | | | |
 | Phase 4 | `qwen3:8b` | | | | | | | | | |
 | Phase 5 | `qwen3:8b` | | | | | | | | | |
@@ -1405,3 +1416,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 - **Telling the user before Phase 2, as section 3 asks:** these misses are recorded here and I am going on to Phase 2, because nothing in Phase 2 depends on the missed first-step time.
 
 **D7 (2.1). Notepad's description was not read live.** The only Notepad on this desktop holds the user's own unsaved text and was not visible, so `walk_find_live` found no window and I did not bring it forward. The same code path gave correct names and versions for five other apps (see the note under 2.1). To check: with Notepad in front, run `$env:CLICKIEE_WALK_FIND="notepad.exe|File|menu_item"` and the `walk_find_live` command; it should print `Notepad 11.2609 (Windows 11 version)`, or the installed version.
+
+**D8 (Phase 2 gate). Phase 2 targets missed on wrong points (17% of fixtures) and on `notepad11-text-bigger`; the cause is the selection step 3.1 removes.** `with_selection_first` still runs in `guide.rs` and in the eval runner (the plan keeps it "until 3.1"). On `notepad11-text-bigger` ("make the text bigger permanently") it inserts a step to select text for a setting that needs no selection, and the walk points at the document. On `notepad11-bold-selected` it inserts the same step though a selection exists. I did not change it, since 3.1 is next. The run-to-run spread is 1 to 2 fixtures. **Telling the user before Phase 3, as section 3 asks:** Phase 3 starts next because 3.1 is the fix for exactly these two.

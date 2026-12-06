@@ -131,9 +131,9 @@ pub struct Session {
     pub image: Option<Arc<Masked>>,
     /// The assignment deadline read from a snip, so its page context can be edited.
     pub deadline: Option<deadline::Deadline>,
-    /// The planned walkthrough, kept here (never sent to a webview) until the
-    /// walkthrough actor takes it.
-    pub walk_steps: Option<Vec<PlannedStep>>,
+    /// The planned walkthrough and the model calls planning used, kept here
+    /// (never sent to a webview) until the walkthrough actor takes it.
+    pub walk_steps: Option<(Vec<PlannedStep>, u8)>,
     pub last_answer: String,
     pub agent: Option<(Uuid, mcp::Plan, Vec<settings::Server>)>,
     pub cancellation: Arc<AtomicBool>,
