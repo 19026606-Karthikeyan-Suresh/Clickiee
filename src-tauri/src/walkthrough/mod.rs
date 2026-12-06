@@ -10,6 +10,8 @@
 //! machine, coordinate math and candidate scoring can be tested exhaustively.
 //! The actor that runs the effects lives in `app::walkthrough`.
 
+#[cfg(test)]
+pub mod fixture;
 pub mod geometry;
 pub mod machine;
 pub mod matching;

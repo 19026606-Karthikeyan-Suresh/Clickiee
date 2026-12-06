@@ -1500,6 +1500,109 @@ mod tests {
         );
     }
 
+    /// Records the app you bring to the front as one screen of a walkthrough
+    /// fixture. Reads only: no pattern that changes anything is called.
+    ///
+    /// `CLICKIEE_RECORD="paint-resize|0|resize the picture" cargo test
+    /// walk_record_live -- --ignored --nocapture`, then bring the app to the
+    /// front (and open the menu you want) within five seconds. The value is
+    /// `fixture id|screen number|goal`.
+    #[test]
+    #[ignore = "records the live desktop"]
+    fn walk_record_live() {
+        use crate::{
+            platform::{Native, ScreenCapture, TextRecognition},
+            walkthrough::{
+                VISION_MAX_EDGE,
+                fixture::{Fixture, FixtureApp, FixtureMonitor, Screen},
+            },
+        };
+        let Ok(request) = std::env::var("CLICKIEE_RECORD") else {
+            return;
+        };
+        let mut parts = request.splitn(3, '|');
+        let id = parts.next().unwrap().trim().to_owned();
+        let number: usize = parts.next().expect("screen number").trim().parse().expect("screen number");
+        let goal = parts.next().unwrap_or("").trim().to_owned();
+        println!("Bring the app to the front and open the menu you want. Recording in 5 seconds...");
+        std::thread::sleep(std::time::Duration::from_secs(5));
+
+        let source = Source::foreground().unwrap();
+        if let Err(message) = source.guard(&[]) {
+            println!("Not recording: {message}");
+            return;
+        }
+        let automation = Automation::new().unwrap();
+        let roots: Vec<isize> = source.app_windows().iter().map(Source::hwnd_isize).collect();
+        let walked = walk_windows(&automation.0, &roots, source.pid(), &[], "").unwrap();
+        let mut nodes = walked.candidates;
+        for node in &mut nodes {
+            if node.role == Role::TextField {
+                // The person's own text: never recorded.
+                node.name.clear();
+            } else {
+                node.name = privacy::scrub(&node.name).0;
+            }
+        }
+        let selection = text_area(&automation.0, &roots, source.pid(), &[])
+            .ok()
+            .flatten()
+            .map(|(_, element)| has_selection(&element));
+
+        let dir = Fixture::path(&id).parent().unwrap().to_path_buf();
+        std::fs::create_dir_all(&dir).unwrap();
+        let image = match Native::capture_app(&source, &[]).and_then(|frame| Native::mask_scaled(frame, VISION_MAX_EDGE)) {
+            Ok(masked) => {
+                let name = format!("screen-{number}.png");
+                std::fs::write(dir.join(&name), &masked.png).unwrap();
+                Some(name)
+            }
+            Err(message) => {
+                println!("No picture saved: {message}");
+                None
+            }
+        };
+
+        let exe = source.exe.clone();
+        let stem = exe.strip_suffix(".exe").unwrap_or(&exe).to_owned();
+        let mut fixture = Fixture::load(&Fixture::path(&id)).unwrap_or_else(|_| Fixture {
+            version: 1,
+            id: id.clone(),
+            goal: goal.clone(),
+            app: FixtureApp { exe: exe.clone(), name: stem, version: String::new(), store: false },
+            monitors: vec![],
+            screens: vec![],
+            routes: vec![],
+        });
+        if !goal.is_empty() {
+            fixture.goal = goal;
+        }
+        fixture.monitors = display::monitors()
+            .into_iter()
+            .map(|monitor| FixtureMonitor { bounds: monitor.bounds, work: monitor.work, scale: monitor.scale })
+            .collect();
+        let frames = source.app_windows().iter().filter_map(Source::frame).collect();
+        let count = nodes.len();
+        let title = privacy::scrub(source.title()).0;
+        println!("Window title recorded: {title:?} (a document's own text can show up here)");
+        fixture
+            .put_screen(
+                number,
+                Screen {
+                    title,
+                    window: source.frame().unwrap_or(source.bounds),
+                    frames,
+                    selection,
+                    nodes,
+                    image,
+                },
+            )
+            .unwrap();
+        let path = fixture.save().unwrap();
+        println!("Recorded {count} controls of {} into {}", source.exe, path.display());
+        println!("Use blank documents, and read the files before committing them: names were scrubbed and text boxes blanked, but nothing else was checked.");
+    }
+
     /// Prints what a highlight at a screen point reads:
     /// `CLICKIEE_POINT=612,461 cargo test inspect_highlight -- --ignored --nocapture`.
     #[test]

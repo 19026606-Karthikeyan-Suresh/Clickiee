@@ -52,6 +52,12 @@ impl Source {
         self.pid
     }
 
+    /// The window title as read when this source was made (not yet scrubbed).
+    #[cfg(test)]
+    pub(crate) fn title(&self) -> &str {
+        &self.title
+    }
+
     /// The window handle as an integer, for crossing into the UIA worker.
     pub(crate) fn hwnd_isize(&self) -> isize {
         self.handle
