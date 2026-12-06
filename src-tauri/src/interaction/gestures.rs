@@ -100,7 +100,7 @@ impl Dwell {
                     self.highlight = Some(from);
                 }
             }
-            InputKind::Wheel => self.schedule(event.point, event.at, hover),
+            InputKind::Wheel | InputKind::Commit => self.schedule(event.point, event.at, hover),
             InputKind::Move | InputKind::Escape => {}
         }
     }
@@ -168,7 +168,7 @@ impl DoubleClick {
                 self.first_up = Some((event.at, event.point));
                 None
             }
-            InputKind::Down(_) | InputKind::Up(_) | InputKind::Escape => {
+            InputKind::Down(_) | InputKind::Up(_) | InputKind::Escape | InputKind::Commit => {
                 self.first_up = None;
                 self.second_down = None;
                 self.down = None;

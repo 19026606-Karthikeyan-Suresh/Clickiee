@@ -9,6 +9,8 @@
 //! - [`interaction`]: global gestures and the interaction state machine.
 //! - [`analysis`]: the action registry and the pipeline that runs actions.
 //! - [`services`]: local models, tool servers, calendar, privacy, settings.
+//! - [`walkthrough`]: the pure state machine, geometry and matching behind
+//!   on-screen walkthroughs.
 //! - [`app`]: startup, windows ("surfaces"), hotkeys, tray and commands.
 
 mod analysis;
@@ -16,6 +18,7 @@ mod app;
 mod interaction;
 mod platform;
 mod services;
+mod walkthrough;
 
 fn main() {
     // The cursor-restore watchdog runs as a child copy of this executable.

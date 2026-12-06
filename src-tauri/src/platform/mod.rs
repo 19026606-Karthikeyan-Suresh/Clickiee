@@ -70,6 +70,8 @@ pub enum InputKind {
     Wheel,
     /// A physical Esc key press anywhere on the desktop.
     Escape,
+    /// A physical Enter or Tab key press, reported without which key it was.
+    Commit,
 }
 
 /// One global input event, already translated from OS messages.
