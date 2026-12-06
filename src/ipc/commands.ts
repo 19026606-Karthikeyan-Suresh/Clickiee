@@ -3,8 +3,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  ActionId, Style, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, TaskChange, TaskMove, TaskReview, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
-  DeadlinePreferences, Draft, PageInfo, Placement, PracticePlan, QuickSetting, QuickSettings, Results, Review, Snapshot,
+  ActionId, Style, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, CoachPayload, TaskChange, TaskMove, TaskReview, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
+  DeadlinePreferences, Draft, PageInfo, Placement, PracticePlan, QuickSetting, QuickSettings, Results, Review, Snapshot, WalkCommand, WalkFrame,
 } from "./types";
 
 export const commands = {
@@ -24,6 +24,12 @@ export const commands = {
   cardChoose: (session: number, action: ActionId, style: Style | null = null) =>
     invoke<void>("card_choose", { session, action, style }),
   expand: (session: number) => invoke<void>("expand", { session }),
+
+  // Walkthrough (coach card and highlight overlays)
+  walkControl: (walk: number, command: WalkCommand) => invoke<void>("walk_control", { walk, command }),
+  walkPresented: (walk: number, revision: number) => invoke<void>("walk_presented", { walk, revision }),
+  currentWalkFrame: () => invoke<WalkFrame | null>("current_walk_frame"),
+  currentCoach: () => invoke<CoachPayload | null>("current_coach"),
 
   // Panel and card
   currentCapture: () => invoke<Capture | null>("current_capture"),

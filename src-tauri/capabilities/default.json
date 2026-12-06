@@ -9,7 +9,9 @@
     "settings",
     "toggle",
     "status",
-    "snap-*"
+    "snap-*",
+    "coach",
+    "walk-*"
   ],
   "permissions": [
     "core:default",

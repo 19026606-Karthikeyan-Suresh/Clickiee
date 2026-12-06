@@ -3,7 +3,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import type {
-  Capture, Card, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, SiteProfile, Snapshot, SnapSignal, SurfaceSignal,
+  Capture, Card, CoachPayload, Delta, Generation, ModelStatus, Overlay, Peek, Progress, QuickSettings, Rect, SiteProfile, Snapshot, SnapSignal, SurfaceSignal, WalkFrame,
 } from "./types";
 
 export type Events = {
@@ -13,6 +13,8 @@ export type Events = {
   card: Card;
   capture: Capture;
   overlay: Overlay;
+  walk: WalkFrame;
+  coach: CoachPayload;
   snap: SnapSignal;
   "snap-rect": Rect;
   "answer-stream": Delta;

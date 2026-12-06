@@ -151,6 +151,14 @@ pub struct Target {
     pub confidence: f32,
 }
 
+/// What the coach card shows and which walkthrough it belongs to.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct CoachPayload {
+    pub walk: u64,
+    pub session: u64,
+    pub state: CoachState,
+}
+
 /// The highlight for one monitor, in monitor-local physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct WalkHighlight {
