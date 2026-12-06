@@ -19,6 +19,7 @@ impl Action for Translate {
             label: "Translate this into English".into(),
             detail: "Translated on this computer.".into(),
             rank: 60,
+            style: None,
         })
     }
 

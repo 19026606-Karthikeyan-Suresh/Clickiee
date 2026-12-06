@@ -86,4 +86,22 @@ kbd { font: inherit; font-size: .92em; padding: 0 5px; border: 1px solid #4d6055
 .rewrite-text h2 { margin: 0 0 5px; font-size: 12px; }
 .rewrite-text p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rewrite-text .text-button { margin-top: 5px; padding-inline: 0; }
+
+.summary { display: grid; gap: 10px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.summary > * { margin: 0; }
+.summary-gist { font-weight: 600; }
+.summary-points, .summary-actions { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.summary h2 { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.summary dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+.summary-term { display: contents; }
+.summary dt { font-weight: 600; }
+.summary dd { margin: 0; }
+.style-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.style-chips .chip {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid transparent;
+  background: var(--chip); color: var(--text); font-size: 12px;
+}
+.style-chips .chip:hover:not(:disabled) { background: var(--hover); }
+.style-chips .chip:disabled { opacity: .55; }
+.style-chips [aria-checked=true] { border-color: var(--accent); color: var(--accent); background: var(--new-bg); }
 .rewrite-text section:first-child p { max-height: 130px; overflow: auto; }

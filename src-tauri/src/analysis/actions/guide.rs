@@ -24,6 +24,7 @@ impl Action for Guide {
             label: format!("Show me how to {}", quote(request, 40)),
             detail: "Highlights each step on screen. You do the clicking.".into(),
             rank: 30,
+            style: None,
         })
     }
 

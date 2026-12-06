@@ -1,9 +1,10 @@
-import { CalendarPlus, Compass, Languages, MousePointerClick, PenLine, Sparkles, Workflow } from "lucide-react";
+import { CalendarPlus, Compass, Languages, ListChecks, MousePointerClick, PenLine, Sparkles, Workflow } from "lucide-react";
 import type { ActionId } from "../../ipc/types";
 
 const icons = {
   calendar: CalendarPlus,
   explain: Sparkles,
+  summarize: ListChecks,
   rewrite: PenLine,
   translate: Languages,
   guide: Compass,

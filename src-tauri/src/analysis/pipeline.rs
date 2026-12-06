@@ -2,7 +2,7 @@
 //! app supplies a [`JobHost`] for the few things that touch the desktop
 //! (streaming partial answers, re-capturing for the guide, staleness checks).
 
-use super::{ActionId, Outcome, Registry};
+use super::{ActionId, Outcome, Registry, Style};
 use crate::{
     platform::{Context, Masked, accessibility::Preview},
     services::{ai, settings::Settings},
@@ -37,6 +37,8 @@ pub struct Job<'a> {
     pub image: Option<Arc<Masked>>,
     pub replaceable: bool,
     pub preview: Option<Preview>,
+    /// The variant of a text action to run, when the user picked one.
+    pub style: Option<Style>,
 }
 
 /// Picks the action for a typed request: the one the user chose, or the
@@ -54,6 +56,8 @@ pub async fn resolve(
         ai::Intent::Calendar => ActionId::Calendar,
         ai::Intent::Guide => ActionId::Guide,
         ai::Intent::Answer => ActionId::Explain,
+        ai::Intent::Summarize => ActionId::Summarize,
+        ai::Intent::Rewrite => ActionId::Rewrite,
         ai::Intent::Agent => ActionId::Agent,
     })
 }
@@ -65,7 +69,7 @@ pub async fn run(registry: &Registry, action: ActionId, job: Job<'_>) -> Result<
     if let Some(key) = key
         && let Some(outcome) = ANSWERS.lock().unwrap().get(key, Instant::now())
     {
-        if let Outcome::Answer { text, .. } = &outcome {
+        if let Outcome::Answer { text, .. } | Outcome::Summary { text, .. } = &outcome {
             job.host.stream(text);
         }
         return Ok(outcome);
@@ -91,7 +95,7 @@ static ANSWERS: Mutex<AnswerCache> = Mutex::new(AnswerCache::new());
 fn cache_key(action: ActionId, job: &Job<'_>) -> Option<u64> {
     if !matches!(
         action,
-        ActionId::Explain | ActionId::Rewrite | ActionId::Translate
+        ActionId::Explain | ActionId::Summarize | ActionId::Rewrite | ActionId::Translate
     ) {
         return None;
     }
@@ -103,6 +107,7 @@ fn cache_key(action: ActionId, job: &Job<'_>) -> Option<u64> {
         &job.settings.skills.len(),
         job.request,
         job.replaceable,
+        job.style,
     )
         .hash(&mut hasher);
     (
@@ -159,6 +164,7 @@ mod tests {
             text: text.into(),
             replace: false,
             original: None,
+            style: None,
         }
     }
 
@@ -180,6 +186,40 @@ mod tests {
         );
         assert!(cache.get(2, now).is_none());
         assert!(cache.get(1, now + AnswerCache::TTL).is_none());
+    }
+
+    struct Quiet;
+
+    impl JobHost for Quiet {
+        fn calendar_progress(&self, _: &Outcome, _: &[String]) {}
+        fn stream(&self, _: &str) {}
+        fn current(&self) -> bool {
+            true
+        }
+        fn recapture(&self) -> Recapture<'_> {
+            Box::pin(async { Err("unused".to_owned()) })
+        }
+    }
+
+    #[test]
+    fn cache_key_differs_by_style() {
+        let (settings, context) = (Settings::default(), Context::default());
+        let key = |style| {
+            let job = Job {
+                host: &Quiet,
+                settings: &settings,
+                context: &context,
+                request: "",
+                image: None,
+                replaceable: false,
+                preview: None,
+                style,
+            };
+            cache_key(ActionId::Summarize, &job)
+        };
+        assert!(key(Some(Style::KeyPoints)).is_some());
+        assert_ne!(key(Some(Style::KeyPoints)), key(Some(Style::Brief)));
+        assert_eq!(key(Some(Style::Brief)), key(Some(Style::Brief)));
     }
 
     #[test]

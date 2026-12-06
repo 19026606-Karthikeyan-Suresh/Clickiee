@@ -3,7 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
-  ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, TaskChange, TaskMove, TaskReview, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
+  ActionId, Style, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, TaskChange, TaskMove, TaskReview, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
   DeadlinePreferences, Draft, PageInfo, Placement, PracticePlan, QuickSetting, QuickSettings, Results, Review, Snapshot,
 } from "./types";
 
@@ -21,13 +21,14 @@ export const commands = {
 
   // Card
   currentCard: () => invoke<Card | null>("current_card"),
-  cardChoose: (session: number, action: ActionId) => invoke<void>("card_choose", { session, action }),
+  cardChoose: (session: number, action: ActionId, style: Style | null = null) =>
+    invoke<void>("card_choose", { session, action, style }),
   expand: (session: number) => invoke<void>("expand", { session }),
 
   // Panel and card
   currentCapture: () => invoke<Capture | null>("current_capture"),
-  process: (session: number, request: string, action: ActionId | null, requestId: number) =>
-    invoke<Outcome>("process", { session, request, action, requestId }),
+  process: (session: number, request: string, action: ActionId | null, requestId: number, style: Style | null = null) =>
+    invoke<Outcome>("process", { session, request, action, style, requestId }),
   useAnswer: (session: number, replace: boolean) => invoke<void>("use_answer", { session, replace }),
   approveCursor: (session: number, id: string) => invoke<void>("approve_cursor", { session, id }),
   dismiss: (session: number) => invoke<void>("dismiss", { session }),

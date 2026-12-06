@@ -13,9 +13,7 @@ use crate::{
 
 const PROMPT: &str = "Work out what the selected text means in this context: use the app, page title, site and nearby text to tell which meaning applies (a game term, product, code identifier, person, place…). Answer directly in one or two sentences, then add one useful detail from the nearby text if there is one. Don't give the everyday dictionary meaning when the context points elsewhere.";
 
-const SUMMARY: &str = "Summarize the selected text in plain words, in context: use the app, page title, site and nearby text to tell what it is about. Start with a one-sentence gist, then up to four short points covering what matters most. Explain any jargon briefly.";
-
-/// More than this many words is a passage to summarize rather than a term.
+/// More than this many words is a passage rather than a term.
 const PASSAGE: usize = 40;
 
 pub struct Explain;
@@ -33,7 +31,7 @@ impl Action for Explain {
         let site = privacy::host(&payload.context.site);
         let words = text.split_whitespace().count();
         let label = if words > PASSAGE {
-            "Summarize and explain this".to_owned()
+            "Explain this in plain words".to_owned()
         } else if words > 3 {
             "Explain this in plain words".to_owned()
         } else if site.is_empty() {
@@ -45,19 +43,25 @@ impl Action for Explain {
             action: ActionId::Explain,
             label,
             detail: "A short explanation, written on this computer.".into(),
-            // Highlighting text asks about it, so explaining comes first.
-            rank: if payload.highlight { 85 } else { 40 },
+            // Highlighting text asks about it, so explaining comes first, except
+            // for long passages, where Summarize leads.
+            rank: match (payload.highlight, words > PASSAGE) {
+                (true, true) => 70,
+                (true, false) => 85,
+                (false, _) => 40,
+            },
+            style: None,
         })
     }
 
     fn run<'a>(&'a self, job: Job<'a>) -> Running<'a> {
         Box::pin(async move {
-            if job.context.text.split_whitespace().count() > PASSAGE {
-                let budget = (super::scaled(&job.context.text) / 2).clamp(320, 600);
-                answer(&job, SUMMARY, job.replaceable, budget).await
+            let budget = if job.context.text.split_whitespace().count() > PASSAGE {
+                (super::scaled(&job.context.text) / 3).clamp(320, 480)
             } else {
-                answer(&job, PROMPT, job.replaceable, 320).await
-            }
+                320
+            };
+            answer(&job, PROMPT, job.replaceable, budget).await
         })
     }
 }

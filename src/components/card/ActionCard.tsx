@@ -3,9 +3,12 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, RotateCcw, ShieldCheck, X } from "lucide-react";
-import type { ActionId, Card, Offer, Outcome } from "../../ipc/types";
+import type { ActionId, Card, Offer, Outcome, Style } from "../../ipc/types";
+import { rewriteLabel, stylesFor } from "../../ipc/styles";
 import { OfferIcon } from "../offers/OfferIcon";
 import { RewriteText } from "../RewriteText";
+import { StreamingSummary, SummaryView } from "../SummaryView";
+import { StyleChips } from "../StyleChips";
 import { PaperPlane } from "../cursor/PaperPlane";
 import "./card.css";
 
@@ -27,6 +30,7 @@ function Waiting() {
 export function decision(outcome: Outcome): { label: string; kind: "copy" | "replace" | "press" | "expand" } {
   switch (outcome.kind) {
     case "answer": return outcome.replace ? { label: "Replace my text", kind: "replace" } : { label: "Copy", kind: "copy" };
+    case "summary": return { label: "Copy", kind: "copy" };
     case "press": return {
       label: outcome.preview.state === "On" ? "Turn it off" : outcome.preview.state === "Off" ? "Turn it on" : "Press it",
       kind: "press",
@@ -39,7 +43,8 @@ export function decision(outcome: Outcome): { label: string; kind: "copy" | "rep
 
 function Summary({ outcome }: { outcome: Outcome }) {
   switch (outcome.kind) {
-    case "answer": return outcome.original ? <RewriteText original={outcome.original} suggestion={outcome.text} /> : <p className="card-answer">{outcome.text}</p>;
+    case "answer": return outcome.original ? <RewriteText original={outcome.original} suggestion={outcome.text} label={rewriteLabel(outcome.style)} /> : <p className="card-answer">{outcome.text}</p>;
+    case "summary": return <SummaryView digest={outcome.digest} />;
     case "press": return <p className="card-summary">
       Clickiee will press <strong>{outcome.preview.control}</strong> in {outcome.preview.app}, after checking it's still the same control.
     </p>;
@@ -60,7 +65,7 @@ export function ActionCard({ card, stream, busy, message, onApprove, onCopy, onD
   onApprove: () => void;
   onCopy: () => void;
   onDismiss: () => void;
-  onChoose: (action: ActionId) => void;
+  onChoose: (action: ActionId, style?: Style) => void;
 }) {
   const offer: Offer | null = card.offer;
   const outcome = card.outcome;
@@ -74,12 +79,20 @@ export function ActionCard({ card, stream, busy, message, onApprove, onCopy, onD
 
     <div className="card-body">
       {card.status === "working" && (stream
-        ? <p className="card-answer streaming">{stream}<i className="caret" aria-hidden="true" /></p>
+        ? offer?.action === "summarize"
+          ? <StreamingSummary text={stream} />
+          : <p className="card-answer streaming">{stream}<i className="caret" aria-hidden="true" /></p>
         : <Waiting />)}
       {card.status === "ready" && outcome && <div className="reveal" key={card.offer?.action}><Summary outcome={outcome} /></div>}
       {card.status === "failed" && <p className="message reveal" role="alert">{card.message}</p>}
       {message && <p className="message reveal" role="status">{message}</p>}
     </div>
+
+    {offer && (card.status === "ready" || card.status === "failed" || card.status === "working") && stylesFor(offer.action).length > 0 &&
+      <div className="card-styles">
+        <StyleChips action={offer.action} active={card.style} disabled={busy || card.status === "working"}
+          onPick={style => onChoose(offer.action, style)} />
+      </div>}
 
     <footer className="card-actions">
       {card.status === "ready" && primary && <button className="primary" autoFocus disabled={busy} onClick={onApprove}>
@@ -88,7 +101,7 @@ export function ActionCard({ card, stream, busy, message, onApprove, onCopy, onD
       {card.status === "ready" && outcome?.kind === "answer" && outcome.replace && <button className="secondary" disabled={busy} onClick={onCopy}>
         <Copy size={14} /> Copy
       </button>}
-      {card.status === "failed" && offer && <button className="secondary" onClick={() => onChoose(offer.action)}>
+      {card.status === "failed" && offer && <button className="secondary" onClick={() => onChoose(offer.action, card.style ?? undefined)}>
         <RotateCcw size={14} /> Try again
       </button>}
       <button className="text-button" onClick={onDismiss}>Not now <kbd>Esc</kbd></button>

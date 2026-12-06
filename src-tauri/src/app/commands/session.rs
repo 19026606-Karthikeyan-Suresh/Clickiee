@@ -2,7 +2,7 @@
 //! panel, approving results, guide steps, calendar badges and tool plans.
 
 use crate::{
-    analysis::{ActionId, Outcome, pipeline},
+    analysis::{ActionId, Outcome, Style, pipeline},
     app::{
         allow,
         entry::Mode,
@@ -47,6 +47,7 @@ pub async fn process(
     session: u64,
     request: String,
     action: Option<ActionId>,
+    style: Option<Style>,
     request_id: Option<u64>,
 ) -> Result<Outcome, String> {
     allow(&window, &[PANEL])?;
@@ -80,12 +81,24 @@ pub async fn process(
     clear_overlay(&app, session);
     // "Thinking…" while the request is classified; `run_action` takes over.
     let _working = status::begin(&app, None);
+    let chosen = action;
     let action = pipeline::resolve(action, &settings, &context, &request).await?;
-    let outcome = run_action(&app, session, job, action, request, PANEL, request_id).await?;
+    // A style only applies to the action the user picked, not one the model chose.
+    let style = style.filter(|_| chosen.is_some());
+    if style.is_some_and(|style| style.action() != action) {
+        return Err("That style doesn't apply here.".into());
+    }
+    let outcome = run_action(&app, session, job, action, style, request, PANEL, request_id).await?;
+    let used = match &outcome {
+        Outcome::Summary { style, .. } => Some(*style),
+        Outcome::Answer { style: used, .. } => used.or(style),
+        _ => style,
+    };
     state.with_session(session, |active| {
         if active.model_job != job { return; }
         active.view.chosen = Some(action);
         active.view.outcome = Some(outcome.clone());
+        active.view.style = used;
     });
     Ok(outcome)
 }

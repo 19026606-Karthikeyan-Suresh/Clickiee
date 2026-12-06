@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     analysis::{
-        ActionId, Job, JobHost, Offer, Outcome, Payload,
+        ActionId, Job, JobHost, Offer, Outcome, Payload, Style,
         actions::calendar as calendar_action,
         pipeline::{self, Recapture},
     },
@@ -440,7 +440,7 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
                     *lines = active.image.as_ref().unwrap().lines.clone();
                 }
             }
-            offers.first().map(|offer| offer.action)
+            offers.first().map(|offer| (offer.action, offer.style))
         });
         if let Some(outcome) = deadline {
             publish_calendar(&app, session, 0, &outcome, &[], false);
@@ -456,8 +456,8 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
             return;
         };
         match top {
-            Some(action) => {
-                start_card(&app, session, action);
+            Some((action, style)) => {
+                start_card(&app, session, action, style);
                 dispatch(
                     &app,
                     Event::Ready {
@@ -465,7 +465,7 @@ fn capture_region(app: &AppHandle, session: u64, rect: Rect, anchor: Point) {
                         surface: Surface::Card,
                     },
                 );
-                run_card_action(&app, session, action);
+                run_card_action(&app, session, action, style);
             }
             None => report(
                 &app,
@@ -635,7 +635,7 @@ fn analyze_hover(app: &AppHandle, session: u64) {
     store(app, Session::from_observation(session, observation, config));
     match chosen {
         Some(action) => {
-            start_card(app, session, action);
+            start_card(app, session, action, None);
             dispatch(
                 app,
                 Event::Ready {
@@ -643,7 +643,7 @@ fn analyze_hover(app: &AppHandle, session: u64) {
                     surface: Surface::Card,
                 },
             );
-            run_card_action(app, session, action);
+            run_card_action(app, session, action, None);
         }
         None => dispatch(
             app,
@@ -655,7 +655,9 @@ fn analyze_hover(app: &AppHandle, session: u64) {
     }
 }
 
-fn start_card(app: &AppHandle, session: u64, action: ActionId) {
+/// Shows `action` on the card and returns the style it runs with: the one
+/// asked for, else the style the offer carries.
+fn start_card(app: &AppHandle, session: u64, action: ActionId, style: Option<Style>) -> Option<Style> {
     app.state::<AppState>().with_session(session, |active| {
         let (picked, others): (Vec<_>, Vec<_>) = active
             .view
@@ -664,6 +666,11 @@ fn start_card(app: &AppHandle, session: u64, action: ActionId) {
             .cloned()
             .partition(|offer| offer.action == action);
         active.card.offer = picked.into_iter().next();
+        let style = style
+            .filter(|style| style.action() == action)
+            .or_else(|| active.card.offer.as_ref().and_then(|offer| offer.style));
+        active.card.style = style;
+        active.view.style = style;
         active.card.others = others;
         active.card.status = CardStatus::Working;
         active.card.outcome = None;
@@ -672,7 +679,9 @@ fn start_card(app: &AppHandle, session: u64, action: ActionId) {
         active.view.automatic_calendar = false;
         active.view.scan_warnings.clear();
         active.view.chosen = Some(action);
-    });
+        style
+    })
+    .flatten()
 }
 
 pub fn emit_card(app: &AppHandle, session: u64) {
@@ -685,7 +694,7 @@ pub fn emit_card(app: &AppHandle, session: u64) {
 }
 
 /// Runs `action` for the card, streaming text into it as it arrives.
-pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId) {
+pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId, style: Option<Style>) {
     let state = app.state::<AppState>();
     let Some(job) = state.with_session(session, |active| {
         active.model_job += 1;
@@ -693,11 +702,11 @@ pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId) {
     }) else {
         return;
     };
-    start_card(app, session, action);
+    let style = start_card(app, session, action, style);
     emit_card(app, session);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let result = run_action(&app, session, job, action, String::new(), CARD, None).await;
+        let result = run_action(&app, session, job, action, style, String::new(), CARD, None).await;
         let state = app.state::<AppState>();
         let updated = state.with_session(session, |active| {
             if active.model_job != job || active.cancellation.load(Ordering::Acquire) {
@@ -872,6 +881,7 @@ pub async fn run_action(
     session: u64,
     job: u64,
     action: ActionId,
+    style: Option<Style>,
     request: String,
     target: &'static str,
     request_id: Option<u64>,
@@ -912,6 +922,7 @@ pub async fn run_action(
             image,
             replaceable,
             preview,
+            style,
         },
     )
     .await?;
@@ -924,7 +935,9 @@ pub async fn run_action(
                 return Err("This request was superseded.".to_owned());
             }
             match &outcome {
-                Outcome::Answer { text, .. } => active.last_answer.clone_from(text),
+                Outcome::Answer { text, .. } | Outcome::Summary { text, .. } => {
+                    active.last_answer.clone_from(text);
+                }
                 Outcome::Agent { id, plan } => {
                     active.agent = Some((*id, plan.clone(), settings.servers.clone()));
                 }

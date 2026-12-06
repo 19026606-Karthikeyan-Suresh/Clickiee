@@ -29,6 +29,7 @@ impl Action for Press {
             label,
             detail: "Clickiee checks it's still the same control before pressing.".into(),
             rank: 80,
+            style: None,
         })
     }
 

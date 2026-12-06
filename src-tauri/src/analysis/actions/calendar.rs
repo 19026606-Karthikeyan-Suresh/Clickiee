@@ -43,6 +43,7 @@ impl Action for Calendar {
             label: format!("Add \u{201c}{}\u{201d} to my calendar", quote(text, 40)),
             detail: "You'll check the time and calendar before anything is saved.".into(),
             rank: 90,
+            style: None,
         })
     }
 

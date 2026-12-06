@@ -21,6 +21,7 @@ impl Action for Agent {
             label: "Let my connected tools do this".into(),
             detail: "You'll approve each step before anything runs.".into(),
             rank: 20,
+            style: None,
         })
     }
 

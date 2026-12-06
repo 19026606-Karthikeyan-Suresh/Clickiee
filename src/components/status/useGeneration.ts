@@ -14,6 +14,7 @@ export const CYCLE_TIME = 1800;
 const verbs: Record<ActionId, string> = {
   calendar: "Drafting events…",
   explain: "Explaining…",
+  summarize: "Summarizing…",
   rewrite: "Rewriting…",
   translate: "Translating…",
   guide: "Planning steps…",

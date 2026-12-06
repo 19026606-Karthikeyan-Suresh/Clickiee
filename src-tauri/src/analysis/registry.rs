@@ -5,7 +5,7 @@
 
 use super::{
     Outcome,
-    actions::{agent, calendar, explain, guide, press, rewrite, translate},
+    actions::{agent, calendar, explain, guide, press, rewrite, summarize, translate},
     pipeline::Job,
 };
 use crate::platform::{Context, accessibility::Preview};
@@ -17,11 +17,67 @@ use std::{future::Future, pin::Pin};
 pub enum ActionId {
     Calendar,
     Explain,
+    Summarize,
     Rewrite,
     Translate,
     Guide,
     Agent,
     Press,
+}
+
+/// A variant of a text action. Flat so one value crosses IPC unchanged.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Style {
+    // Summarize
+    KeyPoints,
+    Brief,
+    Simple,
+    // Rewrite
+    Paraphrase,
+    Message,
+    Email,
+    Formal,
+    Friendly,
+    Shorter,
+    Proofread,
+}
+
+impl Style {
+    pub const SUMMARIZE: [Style; 3] = [Style::KeyPoints, Style::Brief, Style::Simple];
+    pub const REWRITE: [Style; 7] = [
+        Style::Paraphrase,
+        Style::Message,
+        Style::Email,
+        Style::Formal,
+        Style::Friendly,
+        Style::Shorter,
+        Style::Proofread,
+    ];
+
+    /// The action this style belongs to.
+    pub fn action(self) -> ActionId {
+        match self {
+            Style::KeyPoints | Style::Brief | Style::Simple => ActionId::Summarize,
+            _ => ActionId::Rewrite,
+        }
+    }
+
+    /// Chip text; `src/ipc/styles.ts` mirrors these.
+    pub fn label(self) -> &'static str {
+        match self {
+            Style::KeyPoints => "Key points",
+            Style::Brief => "Brief",
+            Style::Simple => "Explain simply",
+            Style::Paraphrase => "Paraphrase",
+            Style::Message => "As a message",
+            Style::Email => "As an email",
+            Style::Formal => "More formal",
+            Style::Friendly => "Friendlier",
+            Style::Shorter => "Shorter",
+            Style::Proofread => "Fix grammar",
+        }
+    }
 }
 
 /// A suggestion shown in the peek, the card or the panel.
@@ -34,6 +90,9 @@ pub struct Offer {
     pub detail: String,
     /// Higher ranks are listed first; the top offer runs automatically after a snap.
     pub rank: u8,
+    /// The style the offer will run with, for actions that have styles.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
 }
 
 /// What an action can know about the content before running.
@@ -79,6 +138,7 @@ impl Registry {
                 Box::new(press::Press),
                 Box::new(rewrite::Rewrite),
                 Box::new(translate::Translate),
+                Box::new(summarize::Summarize),
                 Box::new(explain::Explain),
                 Box::new(guide::Guide),
                 Box::new(agent::Agent),
@@ -203,10 +263,38 @@ mod tests {
         let long = context(&"The barbarian rages in battle. ".repeat(9));
         let mut paragraph = payload(&long);
         paragraph.highlight = true;
+        let offers = Registry::builtin().offers(&paragraph);
         assert_eq!(
-            Registry::builtin().offers(&paragraph)[0].label,
-            "Summarize and explain this"
+            (offers[0].action, offers[0].label.as_str()),
+            (ActionId::Summarize, "Summarize this")
         );
+        assert!(offers.iter().any(|offer| {
+            offer.action == ActionId::Explain && offer.label == "Explain this in plain words"
+        }));
+    }
+
+    #[test]
+    fn rewrite_offer_label_follows_source_app() {
+        let mut slack = context("Can we move the review to Thursday? I need more time.");
+        slack.exe = "Slack.exe".into();
+        let mut selection = payload(&slack);
+        selection.replaceable = true;
+        let offers = Registry::builtin().offers(&selection);
+        let rewrite = offers.iter().find(|offer| offer.action == ActionId::Rewrite).unwrap();
+        assert_eq!((rewrite.label.as_str(), rewrite.style), ("Rewrite as a message", Some(Style::Message)));
+        slack.exe = "outlook.exe".into();
+        let mut selection = payload(&slack);
+        selection.replaceable = true;
+        let offers = Registry::builtin().offers(&selection);
+        let rewrite = offers.iter().find(|offer| offer.action == ActionId::Rewrite).unwrap();
+        assert_eq!(rewrite.label, "Rewrite as an email");
+    }
+
+    #[test]
+    fn style_belongs_to_one_action() {
+        assert!(Style::SUMMARIZE.iter().all(|style| style.action() == ActionId::Summarize));
+        assert!(Style::REWRITE.iter().all(|style| style.action() == ActionId::Rewrite));
+        assert!(Style::SUMMARIZE.iter().chain(&Style::REWRITE).all(|style| !style.label().is_empty()));
     }
 
     #[test]

@@ -19,9 +19,9 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `interaction/tracker.rs` | The critically damped spring that makes the card follow the pointer. |
 | `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
 | `analysis/` | The action registry and the pipeline. |
-| `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label) and `Registry::builtin()`. |
+| `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label), `Style` (a variant of a text action, such as a summary or rewrite style) and `Registry::builtin()`. |
 | `platform/layout.rs` | Rebuilds tables from OCR word positions (rows, columns, wrapped cells) so Snap reads a schedule row by row. Pure and tested. |
-| `analysis/actions/*` | One module per capability: calendar, explain, rewrite, translate, guide, agent, press. |
+| `analysis/actions/*` | One module per capability: calendar, explain, summarize, rewrite, translate, guide, agent, press. |
 | `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture), `run` and the short-lived answer cache. |
 | `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, and update verification (`updates`). |
 | `app/` | The shell. |
@@ -122,6 +122,7 @@ Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as d
 3. Add the id to `ActionId` in `registry.rs` and to `ActionId` in `src/ipc/types.ts`. Give it an icon in `components/offers/OfferIcon.tsx`.
 4. If you added an `Outcome` variant, render it in `components/card/ActionCard.tsx` (`decision` and `Summary`) and in `views/PanelView.tsx`.
 5. Add a ranking test in `analysis/registry.rs`.
+6. For an action with styles (style chips on the card and panel): add the variants to `Style`, `Style::action` and `Style::label` in `registry.rs`, to `Style` in `src/ipc/types.ts`, and to `STYLES` in `src/ipc/styles.ts`.
 
 ## Recipe: add a platform capability
 

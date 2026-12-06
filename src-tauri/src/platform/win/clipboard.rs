@@ -31,8 +31,11 @@ pub fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8;
     let (selected, paragraph, editable) = uia_selection(source)
         .or_else(|| clipboard_selection(source).map(|text| (text, String::new(), false)))
         .ok_or("No selected text was found. Highlight text and try again.")?;
-    if !source.context_unchanged() || selected.len() > SELECTION_LIMIT {
-        return Err("The selection changed or exceeds 16 KB.".into());
+    if selected.len() > SELECTION_LIMIT {
+        return Err("The selection is over 16 KB. Highlight a smaller part to summarize.".into());
+    }
+    if !source.context_unchanged() {
+        return Err("The selection changed. Highlight it again.".into());
     }
     let fingerprint = Sha256::digest(selected.as_bytes()).into();
     let mut context = describe(source);

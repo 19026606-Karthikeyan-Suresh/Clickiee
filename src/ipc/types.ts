@@ -3,10 +3,13 @@
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor";
-export type ActionId = "calendar" | "explain" | "rewrite" | "translate" | "guide" | "agent" | "press";
+export type ActionId = "calendar" | "explain" | "summarize" | "rewrite" | "translate" | "guide" | "agent" | "press";
+/** A variant of a text action (src-tauri/src/analysis/registry.rs). `ipc/styles.ts` lists the chips. */
+export type Style = "key-points" | "brief" | "simple"
+  | "paraphrase" | "message" | "email" | "formal" | "friendly" | "shorter" | "proofread";
 export type Suggestion = "rewrite" | "highlight" | "review_event" | "activate" | "read";
 
-export type Offer = { action: ActionId; label: string; detail: string; rank: number };
+export type Offer = { action: ActionId; label: string; detail: string; rank: number; style?: Style };
 export type Activation = { id: string; action: "Invoke" | "Toggle"; control: string; app: string; state: "On" | "Off" | "Indeterminate" | null };
 
 export type Draft = {
@@ -64,11 +67,14 @@ export type DeadlinePreferences = {
   reminders: number[];
   practice: { enabled: boolean; sessions: number; minutes: number; day_start: string; day_end: string; buffer_hours: number };
 };
+export type Term = { term: string; meaning: string };
+export type Digest = { gist: string; points: string[]; terms: Term[]; actions: string[] };
 export type Call = { server: string; tool: string; arguments: Record<string, unknown> };
 
 export type Outcome =
   | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[]; page?: PageInfo }
-  | { kind: "answer"; text: string; replace: boolean; original: string | null }
+  | { kind: "answer"; text: string; replace: boolean; original: string | null; style?: Style }
+  | { kind: "summary"; digest: Digest; style: Style; text: string }
   | { kind: "guide"; steps: Step[] }
   | { kind: "agent"; id: string; plan: { steps: Call[] } }
   | { kind: "press"; preview: Activation };
@@ -83,12 +89,13 @@ export type Capture = {
   offers: Offer[];
   chosen: ActionId | null;
   outcome: Outcome | null;
+  style: Style | null;
 };
 
 export type CardStatus = "working" | "ready" | "failed";
 export type Card = {
   session: number; status: CardStatus; offer: Offer | null; others: Offer[];
-  outcome: Outcome | null; message: string; app: string; redactions: number;
+  outcome: Outcome | null; message: string; app: string; redactions: number; style: Style | null;
 };
 
 /** `copy`: the highlight couldn't be read directly; offer to copy it instead. */

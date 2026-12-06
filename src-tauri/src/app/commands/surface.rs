@@ -1,7 +1,7 @@
 //! Commands behind the surface handshake, the peek and the card.
 
 use crate::{
-    analysis::ActionId,
+    analysis::{ActionId, Style},
     app::{
         allow,
         flows::{self, dispatch},
@@ -149,8 +149,12 @@ pub fn card_choose(
     window: WebviewWindow,
     session: u64,
     action: ActionId,
+    style: Option<Style>,
 ) -> Result<(), String> {
     allow(&window, &[CARD])?;
+    if style.is_some_and(|style| style.action() != action) {
+        return Err("That style doesn't apply here.".into());
+    }
     let offered = app
         .state::<AppState>()
         .with_session(session, |active| {
@@ -165,7 +169,7 @@ pub fn card_choose(
     if !offered {
         return Err("That suggestion is no longer available.".into());
     }
-    flows::run_card_action(&app, session, action);
+    flows::run_card_action(&app, session, action, style);
     Ok(())
 }
 

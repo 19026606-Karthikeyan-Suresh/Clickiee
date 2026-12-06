@@ -10,6 +10,7 @@ pub mod explain;
 pub mod guide;
 pub mod press;
 pub mod rewrite;
+pub mod summarize;
 pub mod translate;
 
 use super::{Job, Outcome};
@@ -36,6 +37,7 @@ pub(super) async fn answer(
         text,
         replace,
         original: None,
+        style: None,
     })
 }
 

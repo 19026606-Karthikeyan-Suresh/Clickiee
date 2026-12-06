@@ -9,15 +9,20 @@ import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { CalendarReview } from "../components/calendar/CalendarReview";
 import { CommandBar, type PanelMode } from "../components/panel/CommandBar";
-import { AnswerView, GuideView, PressReview, SavedEvents, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
+import { AnswerView, GuideView, PressReview, SavedEvents, SummaryResult, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
+import { StreamingSummary } from "../components/SummaryView";
+import { StyleChips } from "../components/StyleChips";
 import { commands } from "../ipc/commands";
 import { useEvent } from "../ipc/events";
-import { errorText, type ActionId, type Capture, type Outcome, type Progress, type Results } from "../ipc/types";
+import { rewriteLabel, stylesFor } from "../ipc/styles";
+import { errorText, type ActionId, type Capture, type Outcome, type Progress, type Results, type Style } from "../ipc/types";
 import { useSurface } from "../motion/useSurface";
 
-const presets: { label: string; action: ActionId; request: string }[] = [
-  { label: "Paraphrase", action: "rewrite", request: "" },
-  { label: "Make it shorter", action: "explain", request: "Shorten the selected text. Keep its meaning and language. Return only the shortened text." },
+const presets: { label: string; action: ActionId; request: string; style?: Style }[] = [
+  { label: "Summarize", action: "summarize", request: "" },
+  { label: "Rewrite as email", action: "rewrite", request: "", style: "email" },
+  { label: "Rewrite as message", action: "rewrite", request: "", style: "message" },
+  { label: "Make it shorter", action: "rewrite", request: "", style: "shorter" },
   { label: "Translate", action: "translate", request: "" },
   { label: "Fix the code", action: "explain", request: "Fix any mistakes in the selected code. Return only the corrected code." },
 ];
@@ -25,7 +30,7 @@ const presets: { label: string; action: ActionId; request: string }[] = [
 function modeFor(action: ActionId | null): PanelMode | null {
   switch (action) {
     case "calendar": case "guide": case "agent": return action;
-    case "explain": case "rewrite": case "translate": return "explain";
+    case "explain": case "summarize": case "rewrite": case "translate": return "explain";
     default: return null;
   }
 }
@@ -40,6 +45,10 @@ export function PanelView() {
   const [showCommands, setShowCommands] = useState(false);
   const [response, setResponse] = useState<Outcome | null>(null);
   const [partial, setPartial] = useState("");
+  // The action and style behind the current result, for the style chips.
+  const [chosen, setChosen] = useState<ActionId | null>(null);
+  const [style, setStyle] = useState<Style | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const [unsaved, setUnsaved] = useState<Results | null>(null);
   const [showUnsaved, setShowUnsaved] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -67,6 +76,9 @@ export function PanelView() {
       setMode(next.mode === "guide" ? "guide" : modeFor(next.chosen) ??
         (next.mode === "selection" || next.suggestion === "rewrite" || next.suggestion === "highlight" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
       setResponse(next.outcome);
+      setChosen(next.chosen);
+      setStyle(next.style);
+      setSummarizing(false);
       if (next.outcome) {
         automatic.current = next.session;
         setRevision(value => value + 1);
@@ -106,10 +118,13 @@ export function PanelView() {
     setPartial(current => delta.offset === 0 ? delta.text : current.slice(0, delta.offset) + delta.text);
   });
 
-  async function process(session: number, text: string, action: ActionId | null) {
+  async function process(session: number, text: string, action: ActionId | null, picked: Style | null = null) {
     manuallyChosen.current = session;
     const run = ++ticket.current;
     setLoading(true);
+    setChosen(action);
+    setStyle(picked);
+    setSummarizing(action === "summarize" && !text.trim());
     setResponse(null);
     setPartial("");
     setMessage("");
@@ -117,8 +132,15 @@ export function PanelView() {
     setProgress({});
     setToolState("pending");
     try {
-      const result = await commands.process(session, text, action, run);
+      const result = await commands.process(session, text, action, run, picked);
       if (ticket.current !== run) return;
+      if (result.kind === "summary") {
+        setChosen("summarize");
+        setStyle(result.style);
+      } else if (result.kind === "answer" && result.style) {
+        setChosen("rewrite");
+        setStyle(result.style);
+      }
       setResponse(result);
       setRevision(value => value + 1);
     } catch (error) {
@@ -262,7 +284,9 @@ export function PanelView() {
         {unsaved && !showUnsaved && <UnsavedNotice onOpen={() => setShowUnsaved(true)} />}
         {probing && !reviewing && !loading && <p className="loading" role="status"><i /> Checking the selection on this computer…</p>}
         {loading && !partial && <p className="loading" role="status"><i /> Thinking on this computer&hellip;</p>}
-        {loading && partial && <p className="answer panel-content streaming">{partial}<i className="caret" aria-hidden="true" /></p>}
+        {loading && partial && (summarizing
+          ? <div className="panel-content"><StreamingSummary text={partial} /></div>
+          : <p className="answer panel-content streaming">{partial}<i className="caret" aria-hidden="true" /></p>)}
         {message && <p className="message panel-content reveal" role="status">{message}</p>}
         {pressPreview && <PressReview preview={pressPreview} busy={pressing} onApprove={() => void press(pressPreview.id)} />}
         {unsaved && showUnsaved && <SavedEvents results={unsaved} retrying={retrying} undoable={undoable}
@@ -280,10 +304,15 @@ export function PanelView() {
         {ready && mode === "explain" && capture?.selection && <div className="panel-content preset-list reveal">
           {presets.map(preset => <button className="secondary" key={preset.label} onClick={() => {
             setRequest(preset.label);
-            if (capture) void process(capture.session, preset.request, preset.action);
+            if (capture) void process(capture.session, preset.request, preset.action, preset.style ?? null);
           }}>{preset.label}</button>)}
         </div>}
-        {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace} original={response.original}
+        {ready && capture && stylesFor(chosen).length > 0 && (loading ? summarizing || chosen === "rewrite" : response?.kind === "answer" || response?.kind === "summary") &&
+          <div className="panel-content"><StyleChips action={chosen} active={style} disabled={loading || working}
+            onPick={next => void process(capture.session, "", chosen, next)} /></div>}
+        {response?.kind === "summary" && <SummaryResult digest={response.digest}
+          onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))} />}
+        {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace} original={response.original} label={rewriteLabel(response.style)}
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
           onReplace={() => act(session => commands.useAnswer(session, true))} />}
         {response?.kind === "calendar" && capture && <CalendarReview key={capture.session + "-" + revision} drafts={response.drafts} preferred={response.preferred_calendar}

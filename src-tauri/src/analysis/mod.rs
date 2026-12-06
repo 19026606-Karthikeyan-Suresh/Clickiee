@@ -10,7 +10,7 @@ pub mod pipeline;
 pub mod registry;
 
 pub use pipeline::{Job, JobHost};
-pub use registry::{Action, ActionId, Offer, Payload, Registry};
+pub use registry::{Action, ActionId, Offer, Payload, Registry, Style};
 
 use crate::{
     platform::{OcrLine, accessibility::Preview},
@@ -33,7 +33,15 @@ pub enum Outcome {
         page: Option<page::PageInfo>,
     },
     /// Text to copy, or to paste over the original selection when `replace`.
-    Answer { text: String, replace: bool, original: Option<String> },
+    Answer {
+        text: String,
+        replace: bool,
+        original: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        style: Option<Style>,
+    },
+    /// A structured overview of the selection. `text` is the plain-text form used for Copy.
+    Summary { digest: actions::summarize::Digest, style: Style, text: String },
     /// Click-by-click steps highlighted on screen.
     Guide { steps: Vec<ai::Step> },
     /// Tool calls that run only after approval.

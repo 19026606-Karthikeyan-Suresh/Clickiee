@@ -3,7 +3,7 @@
 
 use super::{entry::Mode, status::Generation, surfaces::Surfaces};
 use crate::{
-    analysis::{ActionId, Offer, Outcome, Registry},
+    analysis::{ActionId, Offer, Outcome, Registry, Style},
     interaction::{Machine, driver},
     platform::{
         Context, Masked, Point, Rect, Source,
@@ -41,6 +41,8 @@ pub struct View {
     pub chosen: Option<ActionId>,
     /// The result produced for the card, carried over when it expands.
     pub outcome: Option<Outcome>,
+    /// The style of the current result, for actions that have styles.
+    pub style: Option<Style>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
@@ -106,6 +108,7 @@ pub struct Card {
     pub message: String,
     pub app: String,
     pub redactions: usize,
+    pub style: Option<Style>,
 }
 
 /// What the peek shows.
@@ -162,6 +165,7 @@ impl Session {
                 offers: Vec::new(),
                 chosen: None,
                 outcome: None,
+                style: None,
             },
             source: None,
             config,
@@ -188,6 +192,7 @@ impl Session {
                 message: String::new(),
                 app: String::new(),
                 redactions: 0,
+                style: None,
             },
         }
     }

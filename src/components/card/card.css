@@ -12,6 +12,8 @@
 .card-mark { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--chip); }
 .card-body { padding: 4px 12px 2px; min-height: 40px; }
 .card-body .rewrite-text p { max-height: 124px; overflow-y: auto; scrollbar-color: var(--edge-strong) transparent; }
+.card-body .summary { max-height: 260px; overflow: auto; scrollbar-color: var(--edge-strong) transparent; }
+.card-styles { padding: 4px 12px 10px; }
 .card-answer { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.55; scrollbar-color: var(--edge-strong) transparent; }
 .card-summary { font-size: 13px; line-height: 1.5; color: var(--text); }
 .card-list { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }

@@ -73,7 +73,7 @@ export function CardView() {
       {card && <ActionCard card={card} stream={stream} busy={busy} message={message}
         onApprove={approve} onDismiss={dismiss}
         onCopy={() => void run(() => commands.useAnswer(card.session, false))}
-        onChoose={next => { setStream(""); void commands.cardChoose(card.session, next).catch(error => setMessage(errorText(error))); }} />}
+        onChoose={(next, style) => { setStream(""); void commands.cardChoose(card.session, next, style ?? null).catch(error => setMessage(errorText(error))); }} />}
     </div>
   </div>;
 }

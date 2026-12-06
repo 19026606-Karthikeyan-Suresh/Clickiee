@@ -2,7 +2,7 @@ import { useState } from "react";
 
 const PREVIEW_LENGTH = 280;
 
-export function RewriteText({ original, suggestion }: { original: string; suggestion: string }) {
+export function RewriteText({ original, suggestion, label = "Suggested rewrite" }: { original: string; suggestion: string; label?: string }) {
   const [expanded, setExpanded] = useState(false);
   const long = original.length > PREVIEW_LENGTH;
   return <div className="rewrite-text">
@@ -14,7 +14,7 @@ export function RewriteText({ original, suggestion }: { original: string; sugges
       </button>}
     </section>
     <section>
-      <h2>Suggested rewrite</h2>
+      <h2>{label}</h2>
       <p>{suggestion}</p>
     </section>
   </div>;
