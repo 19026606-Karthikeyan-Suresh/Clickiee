@@ -81,45 +81,146 @@ pub fn role_from_control_type(id: u32) -> Role {
 /// Longest label handed to the planner; longer names are usually content.
 const PLANNER_LABEL: usize = 40;
 
-/// The control labels worth telling the planner about, as `"File (menu item)"`:
-/// only menus, buttons, tabs and similar controls (never text fields, list or
-/// tree items, which hold the person's content), shown as the person sees them
-/// (no `&` accelerator, no shortcut suffix), one per name, in the order given
-/// with front windows first, at most `limit`.
-pub fn planner_labels<'a>(controls: impl IntoIterator<Item = (usize, Role, &'a str)>, limit: usize) -> Vec<String> {
-    let mut controls: Vec<_> = controls.into_iter().collect();
-    controls.sort_by_key(|(rank, ..)| *rank);
+/// One control the planner may choose.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Control {
+    pub name: String,
+    pub kind: &'static str,
+    pub keys: String,
+    pub toggle: bool,
+}
+
+impl Control {
+    /// Whether using it opens something rather than changing a setting.
+    pub fn expands(&self) -> bool {
+        self.kind.starts_with("expander")
+    }
+}
+
+/// Splits "Bold (Ctrl+B)" or "Save\tCtrl+S" into ("Bold", "Ctrl+B"). Text that
+/// is not a shortcut stays part of the name, except after a tab, which is cut.
+pub fn split_keys(name: &str) -> (String, String) {
+    let is_keys = |text: &str| {
+        let text = text.trim();
+        ["Ctrl+", "Alt+", "Shift+", "Win+"].iter().any(|start| text.starts_with(start))
+            || text.strip_prefix('F').is_some_and(|number| matches!(number.parse::<u8>(), Ok(1..=12)))
+    };
+    if let Some((head, tail)) = name.split_once('\t') {
+        let keys = if is_keys(tail) { tail.trim() } else { "" };
+        return (head.trim().to_owned(), keys.to_owned());
+    }
+    let trimmed = name.trim_end();
+    if let Some(open) = trimmed.rfind('(')
+        && trimmed.ends_with(')')
+        && is_keys(&trimmed[open + 1..trimmed.len() - 1])
+    {
+        return (trimmed[..open].trim_end().to_owned(), trimmed[open + 1..trimmed.len() - 1].trim().to_owned());
+    }
+    (name.trim().to_owned(), String::new())
+}
+
+/// Drops the `&` that marks a menu accelerator ("&File"), keeping a spoken one ("Sound & video").
+fn without_accelerator(name: &str) -> String {
+    let mut shown = String::with_capacity(name.len());
+    let mut chars = name.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '&' || chars.peek().is_none_or(|next| next.is_whitespace()) {
+            shown.push(c);
+        }
+    }
+    shown
+}
+
+const NAVIGATION_ITEMS: [&str; 2] = ["NavigationViewItem", "Microsoft.UI.Xaml.Controls.NavigationViewItem"];
+
+/// The kind the planner is told a candidate is, or `None` when it is not a
+/// control worth offering (text fields, list items and tree items hold the
+/// person's content; the Windows Settings sidebar is the one list worth offering).
+fn control_kind(candidate: &Candidate) -> Option<&'static str> {
+    Some(match candidate.role {
+        Role::Button => match (candidate.expand, candidate.toggle) {
+            (Some(1), _) => "expander, open",
+            (Some(_), _) => "expander",
+            (None, Some(_)) if candidate.class == "ToggleSwitch" => "switch",
+            (None, Some(_)) => "toggle button",
+            _ => "button",
+        },
+        Role::MenuItem => "menu item",
+        Role::Tab => "tab",
+        Role::Checkbox => "checkbox",
+        Role::Radio => "radio button",
+        Role::ComboBox => "drop-down",
+        Role::Slider => "slider",
+        Role::ListItem if NAVIGATION_ITEMS.contains(&candidate.class.as_str()) => "list item",
+        _ => return None,
+    })
+}
+
+/// The controls worth telling the planner about, in the order given with
+/// front windows first, at most `limit`. A control is left out when it is out
+/// of view or disabled, is not a control (text, list or tree items), sits in a
+/// scroll bar, title bar or tab, is a document's own tab or title button, was
+/// already `done`, or has no usable name.
+pub fn planner_controls(candidates: &[Candidate], title: &str, done: &[String], limit: usize) -> Vec<Control> {
+    let normal_title = normalize(title);
+    let document = title.rsplit_once(" - ").map(|(document, _)| normalize(document.trim_start_matches('*')));
+    let document = document.filter(|document| document.chars().count() >= 3);
+    let done: HashSet<String> = done.iter().map(|name| normalize(name)).collect();
+    let mut order: Vec<usize> = (0..candidates.len()).collect();
+    order.sort_by_key(|index| candidates[*index].window_rank);
     let mut seen = HashSet::new();
-    let mut labels = Vec::new();
-    for (_, role, name) in controls {
-        let kind = match role {
-            Role::Button => "button",
-            Role::MenuItem => "menu item",
-            Role::Tab => "tab",
-            Role::Checkbox => "checkbox",
-            Role::Radio => "radio button",
-            Role::ComboBox => "drop-down",
-            Role::Slider => "slider",
-            _ => continue,
-        };
-        let head = name.split('\t').next().unwrap_or("");
-        let shown = head.replace('&', "").split_whitespace().collect::<Vec<_>>().join(" ");
-        if shown.is_empty() || shown.chars().count() > PLANNER_LABEL || !seen.insert(normalize(&shown)) {
+    let mut controls = Vec::new();
+    for index in order {
+        let candidate = &candidates[index];
+        if candidate.offscreen || !candidate.enabled {
             continue;
         }
-        labels.push(format!("{shown} ({kind})"));
-        if labels.len() == limit {
+        let Some(kind) = control_kind(candidate) else {
+            continue;
+        };
+        if candidate.under & (UNDER_SCROLLBAR | UNDER_TITLEBAR) != 0
+            || (candidate.under & UNDER_TAB != 0 && candidate.role == Role::Button)
+        {
+            continue;
+        }
+        if candidate.role == Role::Tab
+            && candidates.iter().any(|other| {
+                other.role == Role::Button
+                    && candidate.rect.contains(other.rect.x, other.rect.y)
+                    && candidate.rect.contains(other.rect.right() - 1, other.rect.bottom() - 1)
+                    && normalize(&other.name).starts_with("close")
+            })
+        {
+            continue;
+        }
+        let (name, keys) = split_keys(&candidate.name);
+        let shown = without_accelerator(&name).split_whitespace().collect::<Vec<_>>().join(" ");
+        let key = normalize(&shown);
+        if shown.is_empty() || shown.chars().count() > PLANNER_LABEL {
+            continue;
+        }
+        if key == normal_title || document.as_ref().is_some_and(|document| key.starts_with(document.as_str())) {
+            continue;
+        }
+        if done.contains(&key) && candidate.role != Role::ComboBox {
+            continue;
+        }
+        if !seen.insert(key) {
+            continue;
+        }
+        controls.push(Control { name: shown, kind, keys, toggle: candidate.toggle.is_some() });
+        if controls.len() == limit {
             break;
         }
     }
-    labels
+    controls
 }
 
 /// Lowercases and strips what menus and labels add around a name: `&`
-/// accelerators, shortcut suffixes after a tab ("Save\tCtrl+S"), a trailing
+/// accelerators, shortcuts ("Save\tCtrl+S", "Bold (Ctrl+B)"), a trailing
 /// ellipsis or colon, and extra whitespace.
 pub fn normalize(text: &str) -> String {
-    let head = text.split('\t').next().unwrap_or("");
+    let head = split_keys(text).0;
     let lowered: String = head.chars().filter(|c| *c != '&').collect::<String>().to_lowercase();
     let mut trimmed = lowered.trim();
     trimmed = trimmed
@@ -245,24 +346,125 @@ fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
 mod tests {
     use super::*;
 
+    fn control(name: &str, role: Role, rank: usize) -> Candidate {
+        Candidate { name: name.into(), role, enabled: true, window_rank: rank, ..Default::default() }
+    }
+
+    fn names(controls: &[Control]) -> Vec<String> {
+        controls.iter().map(|control| format!("{} ({})", control.name, control.kind)).collect()
+    }
+
     #[test]
-    fn planner_labels_keep_controls_not_content() {
-        let labels = planner_labels(
-            [
-                (1, Role::Button, "Close"),
-                (0, Role::MenuItem, "&File"),
-                (0, Role::MenuItem, "Save\tCtrl+S"),
-                (0, Role::TextField, "Dear Sam, the password is"),
-                (0, Role::ListItem, "Quarterly report.docx"),
-                (0, Role::MenuItem, "file"),
-                (0, Role::Button, "   "),
-                (0, Role::Button, "A very long label that is really a sentence of someone's document text"),
-                (0, Role::Tab, "Home"),
+    fn planner_controls_keep_controls_not_content() {
+        let found = planner_controls(
+            &[
+                control("Close", Role::Button, 1),
+                control("&File", Role::MenuItem, 0),
+                control("Save\tCtrl+S", Role::MenuItem, 0),
+                control("Dear Sam, the password is", Role::TextField, 0),
+                control("Quarterly report.docx", Role::ListItem, 0),
+                control("file", Role::MenuItem, 0),
+                control("   ", Role::Button, 0),
+                control("A very long label that is really a sentence of someone's document text", Role::Button, 0),
+                control("Home", Role::Tab, 0),
             ],
+            "",
+            &[],
             10,
         );
-        assert_eq!(labels, ["File (menu item)", "Save (menu item)", "Home (tab)", "Close (button)"]);
-        assert_eq!(planner_labels([(0, Role::Button, "A"), (0, Role::Button, "B")], 1), ["A (button)"]);
+        assert_eq!(names(&found), ["File (menu item)", "Save (menu item)", "Home (tab)", "Close (button)"]);
+        assert_eq!(found[1].keys, "Ctrl+S");
+        let one = planner_controls(&[control("A", Role::Button, 0), control("B", Role::Button, 0)], "", &[], 1);
+        assert_eq!(names(&one), ["A (button)"]);
+    }
+
+    #[test]
+    fn shortcuts_are_split_from_names() {
+        assert_eq!(split_keys("Bold (Ctrl+B)"), ("Bold".into(), "Ctrl+B".into()));
+        assert_eq!(split_keys("Strikethrough (Ctrl+Shift+X)"), ("Strikethrough".into(), "Ctrl+Shift+X".into()));
+        assert_eq!(split_keys("Save\tCtrl+S"), ("Save".into(), "Ctrl+S".into()));
+        assert_eq!(split_keys("Help (F1)"), ("Help".into(), "F1".into()));
+        assert_eq!(split_keys("Alt+F4 key"), ("Alt+F4 key".into(), String::new()));
+        assert_eq!(split_keys("Paste (special)"), ("Paste (special)".into(), String::new()));
+        assert_eq!(split_keys("Page (F13)"), ("Page (F13)".into(), String::new()));
+        assert_eq!(normalize("Bold (Ctrl+B)"), "bold");
+    }
+
+    fn notepad() -> Vec<Candidate> {
+        let mut tab = control("Untitled. Unmodified.", Role::Tab, 0);
+        tab.rect = Rect::new(100, 40, 200, 30);
+        tab.selected = Some(true);
+        let mut close = control("Close Tab", Role::Button, 0);
+        close.rect = Rect::new(270, 45, 20, 20);
+        close.under = UNDER_TAB;
+        let mut vertical = control("Vertical", Role::Button, 0);
+        vertical.under = UNDER_SCROLLBAR;
+        let mut minimize = control("Minimize", Role::Button, 0);
+        minimize.under = UNDER_TITLEBAR;
+        let mut bold = control("Bold (Ctrl+B)", Role::Button, 0);
+        bold.toggle = Some(0);
+        let mut writing = control("Writing tools", Role::Button, 0);
+        writing.expand = Some(0);
+        vec![
+            control("File", Role::MenuItem, 0),
+            control("View", Role::MenuItem, 0),
+            tab,
+            close,
+            vertical,
+            minimize,
+            bold,
+            writing,
+            control("Settings", Role::Button, 0),
+            control("Text editor", Role::TextField, 0),
+        ]
+    }
+
+    #[test]
+    fn document_tabs_scrollbars_and_window_buttons_are_not_offered() {
+        let found = names(&planner_controls(&notepad(), "Untitled - Notepad", &[], 60));
+        assert_eq!(
+            found,
+            ["File (menu item)", "View (menu item)", "Bold (toggle button)", "Writing tools (expander)", "Settings (button)"]
+        );
+        // Without the document-tab rule by title, the tab is still dropped for its close button.
+        assert!(!names(&planner_controls(&notepad(), "", &[], 60)).iter().any(|name| name.starts_with("Untitled")));
+    }
+
+    #[test]
+    fn words_title_button_is_not_offered() {
+        let mut title = control("Document1 - Word", Role::Button, 0);
+        title.under = 0;
+        let candidates = [title, control("Document1", Role::Button, 0), control("Review", Role::Tab, 0)];
+        let found = names(&planner_controls(&candidates, "Document1 - Word", &[], 60));
+        assert_eq!(found, ["Review (tab)"]);
+        // A document part under three characters drops only a name equal to the whole title.
+        let short = [control("Ab", Role::Button, 0), control("Ab - App", Role::Button, 0), control("Abc", Role::Button, 0)];
+        assert_eq!(names(&planner_controls(&short, "Ab - App", &[], 60)), ["Ab (button)", "Abc (button)"]);
+    }
+
+    #[test]
+    fn done_controls_are_not_offered_again_except_combo_boxes() {
+        let candidates = [
+            control("Settings", Role::Button, 0),
+            control("Size", Role::ComboBox, 0),
+            control("View", Role::MenuItem, 0),
+        ];
+        let found = names(&planner_controls(&candidates, "", &["settings".into(), "Size".into()], 60));
+        assert_eq!(found, ["Size (drop-down)", "View (menu item)"]);
+    }
+
+    #[test]
+    fn switches_expanders_and_sidebar_items_get_their_own_kind() {
+        let mut switch = control("Word wrap", Role::Button, 0);
+        switch.toggle = Some(1);
+        switch.class = "ToggleSwitch".into();
+        let mut open = control("Font", Role::Button, 0);
+        open.expand = Some(1);
+        let mut sidebar = control("Bluetooth & devices", Role::ListItem, 0);
+        sidebar.class = "NavigationViewItem".into();
+        let found = planner_controls(&[switch, open, sidebar, control("Photos", Role::ListItem, 0)], "", &[], 60);
+        assert_eq!(names(&found), ["Word wrap (switch)", "Font (expander, open)", "Bluetooth & devices (list item)"]);
+        assert!(found[0].toggle && !found[1].toggle && found[1].expands());
     }
 
     fn spec(label: &str, role: Role) -> TargetSpec {

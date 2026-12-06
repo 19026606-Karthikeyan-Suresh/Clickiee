@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 /// The same cap the UI Automation worker puts on the control list.
-const CONTROLS_LIMIT: usize = 80;
+const CONTROLS_LIMIT: usize = 60;
 /// The planner works from the control list only when it has this many.
 const MIN_CONTROLS: usize = 5;
 
@@ -66,13 +66,8 @@ struct Run {
 }
 
 /// The control labels the planner is given for a screen: the app's real function.
-fn controls_of(nodes: &[Candidate]) -> Vec<String> {
-    let names = nodes
-        .iter()
-        .filter(|candidate| !candidate.offscreen)
-        .map(|candidate| (candidate.window_rank, candidate.role, candidate.name.as_str()))
-        .collect::<Vec<_>>();
-    matching::planner_labels(names, CONTROLS_LIMIT)
+fn controls_of(nodes: &[Candidate], title: &str) -> Vec<matching::Control> {
+    matching::planner_controls(nodes, title, &[], CONTROLS_LIMIT)
 }
 
 /// The controls a search of the guided window would see on `screen`. A fixture
@@ -128,7 +123,7 @@ fn context(fixture: &Fixture, screen: &Screen) -> Context {
 /// Plans a fixture's first screen. An empty plan is `Ok(vec![])`.
 async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>, String> {
     let screen = &fixture.screens[0];
-    let controls = controls_of(&visible(fixture, screen));
+    let controls = controls_of(&visible(fixture, screen), &screen.title);
     match ai::outline(settings, &context(fixture, screen), None, &fixture.goal, &controls).await {
         Err(message) if message.starts_with("No steps match") => Ok(Vec::new()),
         other => other,
@@ -143,7 +138,7 @@ async fn replan(
     done: &[String],
     failed: &PlannedStep,
 ) -> Vec<PlannedStep> {
-    let controls = controls_of(&visible(fixture, screen));
+    let controls = controls_of(&visible(fixture, screen), &screen.title);
     ai::replan(settings, &context(fixture, screen), None, &fixture.goal, done, Some(failed), &controls)
         .await
         .unwrap_or_default()
@@ -275,7 +270,7 @@ async fn walk_eval_live() {
         .into_iter()
         .filter(|fixture| fixture.id.contains(&only))
         .filter(|fixture| {
-            let controls = controls_of(&visible(fixture, &fixture.screens[0])).len();
+            let controls = controls_of(&visible(fixture, &fixture.screens[0]), &fixture.screens[0].title).len();
             // Before the route planner there is no picture to plan from.
             controls >= MIN_CONTROLS || {
                 println!("skipping {}: only {controls} controls on its first screen", fixture.id);
@@ -413,4 +408,19 @@ async fn walk_vision_live() {
         println!("{line}");
     }
     println!("vision hits {hits}/{tried}  absent labels reported absent {absent_ok}/4");
+}
+
+/// What the planner is offered for the first screen of the Windows 11 font-size fixture.
+#[test]
+fn the_planner_is_offered_real_controls_only() {
+    let fixture = Fixture::load(&Fixture::path("notepad11-font-size")).unwrap();
+    let screen = &fixture.screens[0];
+    let names: Vec<String> =
+        controls_of(&visible(&fixture, screen), &screen.title).into_iter().map(|control| control.name).collect();
+    for wanted in ["Settings", "Bold", "View"] {
+        assert!(names.iter().any(|name| name == wanted), "{wanted} missing from {names:?}");
+    }
+    for unwanted in ["Untitled", "Close Tab", "Vertical"] {
+        assert!(!names.iter().any(|name| name.starts_with(unwanted)), "{unwanted} offered in {names:?}");
+    }
 }

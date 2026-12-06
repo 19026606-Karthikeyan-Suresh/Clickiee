@@ -10,7 +10,7 @@ use crate::{
     },
     platform::Masked,
     services::ai,
-    walkthrough::{self, StepSummary},
+    walkthrough::{self, StepSummary, matching::Control},
 };
 use std::{sync::Arc, time::Instant};
 
@@ -18,12 +18,13 @@ pub struct Guide;
 
 /// What planning needs from the screen: the readable control labels and, only
 /// when there are too few of them, a fresh masked picture of the app.
-async fn gather(job: &Job<'_>) -> Result<(Vec<String>, Option<Arc<Masked>>), String> {
+async fn gather(job: &Job<'_>) -> Result<(Vec<Control>, Option<Arc<Masked>>), String> {
     let stage = Instant::now();
     let controls = job.host.controls().await?;
     walkthrough::log_stage("controls", stage);
     if cfg!(debug_assertions) {
-        eprintln!("[clickiee walk] planning with {} controls: {controls:?}", controls.len());
+        let names: Vec<_> = controls.iter().map(|control| control.name.as_str()).collect();
+        eprintln!("[clickiee walk] planning with {} controls: {names:?}", controls.len());
     }
     if controls.len() >= ai::PLAN_FROM_CONTROLS {
         return Ok((controls, None));
@@ -93,7 +94,9 @@ mod tests {
             panic!("a plan from readable controls must not take a picture");
         }
         fn controls(&self) -> Controls<'_> {
-            let labels = (0..self.0).map(|n| format!("Control {n} (button)")).collect();
+            let labels = (0..self.0)
+                .map(|n| Control { name: format!("Control {n}"), kind: "button", keys: String::new(), toggle: false })
+                .collect();
             Box::pin(async move { Ok(labels) })
         }
         fn focus_app(&self) -> FocusApp<'_> {
@@ -116,7 +119,9 @@ mod tests {
             Box::pin(async { Err("picture requested".to_owned()) })
         }
         fn controls(&self) -> Controls<'_> {
-            Box::pin(async { Ok(vec!["File (menu item)".to_owned()]) })
+            Box::pin(async {
+                Ok(vec![Control { name: "File".into(), kind: "menu item", keys: String::new(), toggle: false }])
+            })
         }
         fn focus_app(&self) -> FocusApp<'_> {
             Box::pin(async { Ok(()) })

@@ -151,7 +151,7 @@ pub enum Request {
         /// Window handles of the app's visible top-level windows, front to back.
         roots: Vec<isize>,
         blocklist: Vec<String>,
-        reply: tokio::sync::oneshot::Sender<Result<Vec<String>, String>>,
+        reply: tokio::sync::oneshot::Sender<Result<Vec<matching::Control>, String>>,
     },
     /// Where the remembered control is now.
     WalkBounds {
@@ -1197,20 +1197,16 @@ fn find(
     Ok((found, element))
 }
 
-/// Most control labels handed to the planner.
-const CONTROLS_LIMIT: usize = 80;
+/// Most controls handed to the planner.
+const CONTROLS_LIMIT: usize = 60;
 
 /// The visible menu, button, tab and similar labels in the app's windows,
 /// scrubbed, de-duplicated and capped, front window first.
-fn controls(uia: &IUIAutomation, roots: &[isize], pid: u32, blocklist: &[String]) -> Result<Vec<String>, String> {
+fn controls(uia: &IUIAutomation, roots: &[isize], pid: u32, blocklist: &[String]) -> Result<Vec<matching::Control>, String> {
     let walked = walk_windows(uia, roots, pid, blocklist, "")?;
-    let names = walked
-        .candidates
-        .iter()
-        .filter(|candidate| !candidate.offscreen)
-        .map(|candidate| (candidate.window_rank, candidate.role, candidate.name.as_str()))
-        .collect::<Vec<_>>();
-    Ok(matching::planner_labels(names, CONTROLS_LIMIT))
+    // The title only decides which controls are the document's own; it is not sent anywhere.
+    let title = roots.first().map(|handle| super::window::window_title(*handle as _)).unwrap_or_default();
+    Ok(matching::planner_controls(&walked.candidates, &title, &[], CONTROLS_LIMIT))
 }
 
 /// Walks the app's windows (each privacy-checked first) and collects every

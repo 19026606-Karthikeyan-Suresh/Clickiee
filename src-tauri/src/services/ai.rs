@@ -1114,6 +1114,11 @@ pub fn parse_outline(json: &str) -> Result<Vec<PlannedStep>, String> {
 
 /// The app's visible control labels (from UI Automation) for the planner,
 /// scrubbed and marked as untrusted screen data; empty when there are none.
+/// How a control is listed to the planner: "Bold (toggle button)".
+fn control_labels(controls: &[matching::Control]) -> Vec<String> {
+    controls.iter().map(|control| format!("{} ({})", control.name, control.kind)).collect()
+}
+
 fn untrusted_controls(controls: &[String]) -> String {
     if controls.is_empty() {
         return String::new();
@@ -1261,8 +1266,9 @@ pub async fn outline(
     context: &Context,
     image: Option<&Masked>,
     goal: &str,
-    controls: &[String],
+    controls: &[matching::Control],
 ) -> Result<Vec<PlannedStep>, String> {
+    let controls = &control_labels(controls);
     let content = format!(
         "Task: {goal}\n{}{}{}",
         image_size_line(image),
@@ -1361,8 +1367,9 @@ pub async fn replan(
     goal: &str,
     done: &[String],
     failed: Option<&PlannedStep>,
-    controls: &[String],
+    controls: &[matching::Control],
 ) -> Result<Vec<PlannedStep>, String> {
+    let controls = &control_labels(controls);
     let situation = match failed {
         Some(failed) => format!(
             "Could not find: \"{}\" for step \"{}\"\nReturn the remaining steps from the current screen (empty if the task is already complete).",

@@ -771,6 +771,8 @@ Kinds: `expander` (button with `expand`) or `expander, open` when `expand == Som
 
 **Accept:** for fixture 1 the list contains Settings, Bold and View, and nothing named `Untitled`, `Close Tab` or `Vertical`.
 
+**Done (2.2).** TEST: 346 passed, 0 failed, 27 ignored. BUILD exit 0. `planner_labels` is replaced by `Control`, `planner_controls` and `split_keys` in `walkthrough/matching.rs`; `normalize` uses `split_keys`, so "Bold (Ctrl+B)" and "Bold" now match exactly. `Request::Controls` replies with `Vec<Control>` (limit 60, down from 80); `ai::outline` and `ai::replan` take `&[Control]` and list them as `name (kind)` until 2.4. Tests: `planner_controls_keep_controls_not_content` (the ported test), `shortcuts_are_split_from_names`, `document_tabs_scrollbars_and_window_buttons_are_not_offered`, `words_title_button_is_not_offered`, `done_controls_are_not_offered_again_except_combo_boxes`, `switches_expanders_and_sidebar_items_get_their_own_kind`, and `the_planner_is_offered_real_controls_only` on the recorded font-size fixture (the acceptance check: Settings, Bold and View are offered; `Untitled`, `Close Tab` and `Vertical` are not). One change beyond the plan: a spoken `&` ("Bluetooth & devices") is kept; only an `&` attached to the next letter ("&File") is dropped. The `NavigationViewItem` class names are still unverified: no fixture holds the Windows Settings sidebar (fixtures 13 to 26 need the user, D2).
+
 #### 2.3 Fix ties and roles in matching
 
 **Why:** H3.

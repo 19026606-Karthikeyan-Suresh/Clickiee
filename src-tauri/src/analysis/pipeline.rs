@@ -6,7 +6,7 @@ use super::{ActionId, Outcome, Registry, Style};
 use crate::{
     platform::{Context, Masked, accessibility::Preview},
     services::{ai, settings::Settings},
-    walkthrough::PlannedStep,
+    walkthrough::{PlannedStep, matching::Control},
 };
 use std::{
     collections::VecDeque,
@@ -18,7 +18,7 @@ use std::{
 };
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
-pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<Vec<String>, String>> + Send + 'a>>;
+pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<Vec<Control>, String>> + Send + 'a>>;
 pub type FocusApp<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
 /// Desktop-facing services an action may need while it runs.
