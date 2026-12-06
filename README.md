@@ -92,6 +92,15 @@ Choose **Show me how** (or press the Guide hotkey, or use `desktopai://guide`) f
 - It pauses by itself when you switch to another app, minimize the app, or reach a private window such as a password field, and it continues when you come back.
 - Apps running as administrator can't be guided, because Windows stops Clickiee from reading them.
 
+### Ask out loud
+
+Turn on **Settings → Voice**, download the speech model once (about 148 MB for `base.en`, or 78 MB for `tiny.en`), and save. Then hold **Alt+Shift+V**, ask about what's on screen, and let go:
+
+- The badge beside the pointer says **Listening…** while the microphone is on and **Transcribing…** while your words become text. Both happen on this computer with Whisper.
+- The panel shows what it heard and answers it like a typed question. "How do I …" questions start an on-screen walkthrough.
+- With **Read answers aloud** on, Clickiee speaks the answer, or each walkthrough step, with a Windows voice. Press the shortcut again or Esc to stop.
+- The microphone opens only while you hold the keys, never over blocked or private windows. A spoken request never approves a calendar event or a tool plan for you.
+
 ### Review a highlighted invitation
 
 With highlight suggestions enabled in Cursor Mode, select an invitation to open its calendar review. **Alt+Shift+Space** also reviews selected text. The event appears as soon as the local model recognizes it. Calendar and Google Tasks checks load independently.
@@ -114,6 +123,7 @@ When you release the rectangle, or pick a suggestion in the peek, a card grows o
 | Select an area | `desktopai://snip` | `--mode=snip` | Alt+Shift+S |
 | Show me how | `desktopai://guide` | `--mode=guide` | |
 | Ask Clickiee (command bar) | `desktopai://palette` | `--mode=palette` | |
+| Ask out loud (hold, then let go) | | | Alt+Shift+V, once voice is on |
 | Turn cursor mode on or off | | | Alt+Shift+X |
 | Open the launcher menu when idle, open a peek in the panel, or focus the card | | | Alt+Shift+C |
 

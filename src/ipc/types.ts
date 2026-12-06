@@ -145,6 +145,12 @@ export type Placement = { rect: Rect; origin: string; scale: number };
 export type SurfaceSignal = { seq: number; state: "enter" | "exit"; work_size: [number, number] | null };
 export type SnapSignal = { state: "enter" | "exit"; bounds: Rect; scale: number };
 export type Delta = { session: number; request_id: number | null; offset: number; text: string };
+/** A voice question in the panel. `text` (scrubbed) comes only with `heard`. */
+export type VoiceState = "idle" | "listening" | "transcribing" | "heard";
+export type VoicePayload = { session: number; state: VoiceState; text?: string };
+export type VoiceModelProgress = { model: string; received: number; total: number };
+export type VoiceStatus = { installed: boolean; size: number; active: boolean; downloading: boolean };
+export type VoiceInfo = { id: string; name: string; language: string };
 export type Progress = { session: number; index: number; state: "running" | "done" | "failed" | "cancelled"; message: string };
 
 export function errorText(error: unknown) {

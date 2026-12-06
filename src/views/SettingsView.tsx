@@ -1,10 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Bell, CalendarDays, Cpu, Download, Globe, Keyboard, Link2, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
+import { Bell, CalendarDays, Cpu, Download, Globe, Keyboard, Link2, Mic, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { useEvent } from "../ipc/events";
-import { errorText, type Calendar, type SiteProfile } from "../ipc/types";
+import { errorText, type Calendar, type SiteProfile, type VoiceInfo, type VoiceStatus } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
 type Server = { name: string; command?: string; args?: string[]; url?: string; gui?: boolean };
@@ -17,7 +17,70 @@ type Config = {
   keep_model_minutes: number; show_toggle: boolean; open_hotkey: boolean; toggle_position: [number, number] | null;
   auto_update: boolean; update_dir: string;
   sites: SiteProfile[]; deadline_reminders: number[]; practice: Practice;
+  voice_enabled: boolean; voice_hotkey: string; voice_model: string; speak_answers: boolean; voice_name: string | null;
 };
+const VOICE_MODELS: [string, string][] = [["base.en", "English, more accurate"], ["tiny.en", "English, faster and smaller"]];
+
+function megabytes(bytes: number) {
+  return `${Math.round(bytes / 1_000_000)} MB`;
+}
+
+/** Hold-to-talk questions: the switch, the key, the Whisper model and spoken replies. */
+function VoiceSection({ config, set }: { config: Config; set: <K extends keyof Config>(key: K, value: Config[K]) => void }) {
+  const [status, setStatus] = useState<VoiceStatus | null>(null);
+  const [received, setReceived] = useState<number | null>(null);
+  const [voices, setVoices] = useState<VoiceInfo[] | null>(null);
+  const [note, setNote] = useState("");
+
+  async function refresh(model = config.voice_model) {
+    try { setStatus(await invoke<VoiceStatus>("voice_status", { model })); }
+    catch (error) { setNote(errorText(error)); }
+  }
+  useEffect(() => { void refresh(); }, [config.voice_model]);
+  useEffect(() => { void invoke<VoiceInfo[]>("voices").then(setVoices).catch(() => setVoices([])); }, []);
+  useEvent("voice-model", progress => {
+    if (progress.model === config.voice_model) setReceived(progress.received);
+  });
+
+  async function download() {
+    setNote("");
+    setReceived(0);
+    try {
+      await invoke("download_voice_model", { model: config.voice_model });
+      setNote(config.voice_enabled ? "Voice model installed and checked." : "Voice model installed and checked. Turn on voice questions and save to use it.");
+    } catch (error) { setNote(errorText(error)); }
+    finally { setReceived(null); void refresh(); }
+  }
+
+  const downloading = received !== null || !!status?.downloading;
+  const keys = config.voice_hotkey.split("+").map(key => key.trim()).filter(Boolean);
+  return <section className="card settings-card">
+    <h2><Mic size={18} /> Voice</h2>
+    <label className="check"><input type="checkbox" checked={config.voice_enabled} onChange={e => set("voice_enabled", e.target.checked)} /> Ask out loud while I hold a shortcut</label>
+    <p className="muted">Hold {keys.map((key, i) => <span key={i}><kbd>{key}</kbd>{i < keys.length - 1 ? " " : ""}</span>)} and ask about what’s on screen; let go to send. The microphone is on only while you hold the keys, never over private windows, and your voice is turned into text on this computer.</p>
+    <div className="two">
+      <label className="field">Shortcut to hold<input value={config.voice_hotkey} onChange={e => set("voice_hotkey", e.target.value)} /></label>
+      <label className="field">Speech model
+        <select value={config.voice_model} onChange={e => set("voice_model", e.target.value)}>
+          {VOICE_MODELS.map(([name, label]) => <option key={name} value={name}>{name} ({label})</option>)}
+        </select>
+      </label>
+    </div>
+    {status && !status.installed && <p className="muted">The {config.voice_model} model ({megabytes(status.size)}) needs a one-time download from Hugging Face. Clickiee checks the file before using it.</p>}
+    {status?.installed && <p className="muted">{config.voice_model} is installed.{config.voice_enabled && !status.active ? " Save settings to turn on the shortcut." : ""}</p>}
+    {status && !status.installed && <button type="button" className="text-button" disabled={downloading} onClick={() => void download()}>
+      {downloading ? `Downloading… ${received !== null ? `${megabytes(received)} of ${megabytes(status.size)}` : ""}` : `Download ${config.voice_model}`}</button>}
+    <label className="check"><input type="checkbox" checked={config.speak_answers} onChange={e => set("speak_answers", e.target.checked)} /> Read answers to voice questions aloud</label>
+    <label className="field">Voice
+      <select value={config.voice_name ?? ""} disabled={!config.speak_answers} onChange={e => set("voice_name", e.target.value || null)}>
+        <option value="">Windows default</option>
+        {voices?.map(voice => <option key={voice.id} value={voice.id}>{voice.name} ({voice.language})</option>)}
+      </select>
+    </label>
+    <p className="muted">Press the shortcut again or <kbd>Esc</kbd> to stop reading. Spoken replies use the voices built into Windows and stay on this computer.</p>
+    {note && <p className="muted" role="status">{note}</p>}
+  </section>;
+}
 type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; repository: string | null; message: string; enabled: boolean };
 
 /** A model picker listing installed models, keeping a configured one that is missing. */
@@ -202,6 +265,7 @@ export function SettingsView() {
         <button type="button" className="text-button" onClick={() => void checkModels()}>Find installed models</button>
         {modelMessage && <p className="muted" role="status">{modelMessage}</p>}
       </section>
+      <VoiceSection config={config} set={set} />
       <section className="card settings-card">
         <h2><Keyboard size={18} /> Shortcuts and time zone</h2>
         <div className="two">

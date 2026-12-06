@@ -35,6 +35,12 @@
 .status-escape { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; }
 .local-dot { width: 6px; height: 6px; background: #8ce0ab; border-radius: 50%; }
 
+.command[data-voice] { border-color: #55745f; }
+.voice-mic { flex: none; margin-left: 10px; color: var(--accent); }
+.command[data-voice="listening"] .voice-mic { animation: voice-pulse 1.2s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .command[data-voice="listening"] .voice-mic { animation: none; } }
+.voice-heard { display: flex; align-items: center; gap: 6px; padding-bottom: 0; color: var(--muted); font-size: 12.5px; }
 .loading { display: flex; align-items: center; gap: 8px; padding: 14px 12px; color: var(--muted); font-size: 13px; }
 .loading i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--edge); border-top-color: var(--accent); animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

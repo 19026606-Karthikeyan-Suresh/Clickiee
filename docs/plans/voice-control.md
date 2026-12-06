@@ -231,6 +231,15 @@ Rules for every phase:
 | 10 | Speak answers off | Text only, no audio | P6 |
 | 11 | Snipping Tool during Listening | Badge not in the capture | P5 |
 
+### What changed while building it
+- **No deep link or flag for voice.** A link can't hold a key, so `Mode::Voice` is reachable only from the hotkey.
+- **No tray tooltip.** "Clickiee is listening" already means cursor mode; the Listening badge is the microphone indicator.
+- **No local-file model import.** Nothing in the UI could pick a file; the download is the only way in.
+- **The mic opens after the guard.** The first 0.1–0.3 s after the key press can be missed; that is the cost of never opening the microphone over a private window.
+- **Digital silence is "nothing heard".** whisper.cpp fails on all-zero audio, so the transcriber checks the level first.
+- **The bundled whisper-rs bindings are Linux-only.** Building needs libclang to generate them (the Visual Studio C++ Clang tools work), plus CMake.
+- **Esc inside the focused panel closes it.** The first-Esc-stops-speech rule applies when another app has focus.
+
 **Command checks for each phase:**
 
 ```powershell

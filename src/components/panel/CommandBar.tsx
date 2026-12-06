@@ -1,6 +1,6 @@
-import { CalendarPlus, Compass, CornerDownLeft, Sparkles, Workflow } from "lucide-react";
+import { CalendarPlus, Compass, CornerDownLeft, Mic, Sparkles, Workflow } from "lucide-react";
 import type { FormEvent, RefObject } from "react";
-import type { ActionId } from "../../ipc/types";
+import type { ActionId, VoiceState } from "../../ipc/types";
 
 /** The four things the panel can do with a typed request, in plain words. */
 export const modes = [
@@ -12,25 +12,34 @@ export const modes = [
 
 export type PanelMode = (typeof modes)[number]["action"];
 
-export function CommandBar({ input, request, mode, disabled, onRequest, onSubmit, onMode }: {
+/** What the input says while a voice question is being recorded or transcribed. */
+const voiceHints: Partial<Record<VoiceState, string>> = {
+  listening: "Listening\u2026 let go of the keys when you\u2019re done",
+  transcribing: "Transcribing on this computer\u2026",
+};
+
+export function CommandBar({ input, request, mode, disabled, voice = "idle", onRequest, onSubmit, onMode }: {
   input: RefObject<HTMLInputElement | null>;
   request: string;
   mode: PanelMode | null;
   disabled: boolean;
+  voice?: VoiceState;
   onRequest: (value: string) => void;
   onSubmit: () => void;
   onMode: (mode: PanelMode) => void;
 }) {
-  const hint = modes.find(item => item.action === mode)?.hint ?? "Ask anything about this…";
+  const hint = voiceHints[voice] ?? modes.find(item => item.action === mode)?.hint ?? "Ask anything about this…";
+  const hearing = voice === "listening" || voice === "transcribing";
   function submit(event: FormEvent) {
     event.preventDefault();
     onSubmit();
   }
   return <>
-    <form className="command" onSubmit={submit}>
-      <input ref={input} value={request} onChange={event => onRequest(event.target.value)} disabled={disabled}
+    <form className="command" onSubmit={submit} data-voice={hearing ? voice : undefined}>
+      {hearing && <Mic className="voice-mic" size={17} aria-hidden="true" />}
+      <input ref={input} value={hearing ? "" : request} onChange={event => onRequest(event.target.value)} disabled={disabled || hearing}
         aria-label={hint} placeholder={hint} />
-      <button type="submit" title="Go (Enter)" aria-label="Go" disabled={disabled}><CornerDownLeft size={17} /></button>
+      <button type="submit" title="Go (Enter)" aria-label="Go" disabled={disabled || hearing}><CornerDownLeft size={17} /></button>
     </form>
     <nav className="mode-nav" aria-label="What Clickiee should do">
       {modes.map(({ action, label, icon: Icon }) => <button key={action} disabled={disabled}
