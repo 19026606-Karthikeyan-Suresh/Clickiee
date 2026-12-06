@@ -2,7 +2,7 @@
 
 use super::{display, rect_from};
 use crate::{
-    platform::{BLOCKED, Context, Point, Rect},
+    platform::{BLOCKED, Context, ForegroundScope, Point, Rect, WindowState},
     services::privacy,
 };
 use std::{
@@ -15,8 +15,9 @@ use windows::Win32::{
     UI::Accessibility::*,
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
-    Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
+    Foundation::{CloseHandle, ERROR_ACCESS_DENIED, GetLastError, HANDLE, HWND, LPARAM, POINT, RECT},
+    Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute},
+    Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
     System::Threading::*,
     UI::WindowsAndMessaging::*,
 };
@@ -49,6 +50,12 @@ impl Source {
 
     pub(crate) fn pid(&self) -> u32 {
         self.pid
+    }
+
+    /// The window handle as an integer, for crossing into the UIA worker.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub(crate) fn hwnd_isize(&self) -> isize {
+        self.handle
     }
 
     pub fn foreground() -> Result<Self, String> {
@@ -201,6 +208,147 @@ impl Source {
         Ok(())
     }
 
+    /// The handle still names a window of the same process.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    fn alive(&self) -> bool {
+        unsafe {
+            let mut pid = 0;
+            IsWindow(self.hwnd()) != 0
+                && GetWindowThreadProcessId(self.hwnd(), &mut pid) != 0
+                && pid == self.pid
+        }
+    }
+
+    /// The same window with its title and bounds re-read. Fails when the
+    /// window is gone or its handle now belongs to another process.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub fn refresh(&self) -> Result<Source, String> {
+        if !self.alive() {
+            return Err("The app's window is gone.".into());
+        }
+        let mut bounds = RECT::default();
+        if unsafe { GetWindowRect(self.hwnd(), &mut bounds) } == 0 {
+            return Err("The window position is unavailable.".into());
+        }
+        Ok(Self {
+            title: window_title(self.hwnd()),
+            bounds: rect_from(bounds),
+            ..self.clone()
+        })
+    }
+
+    /// The visible frame (DWM extended bounds, without the invisible resize
+    /// border), falling back to the window rectangle.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub fn frame(&self) -> Option<Rect> {
+        window_frame(self.hwnd())
+    }
+
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+
+    pub fn window_state(&self) -> WindowState {
+        if !self.alive() {
+            return WindowState {
+                alive: false,
+                minimized: false,
+                cloaked: false,
+                frame: self.bounds,
+            };
+        }
+        WindowState {
+            alive: true,
+            minimized: unsafe { IsIconic(self.hwnd()) } != 0,
+            cloaked: is_cloaked(self.hwnd()),
+            frame: self.frame().unwrap_or(self.bounds),
+        }
+    }
+
+    /// Who owns the foreground relative to this window. A foreground window of
+    /// this app that fails the privacy guard or has a focused password field
+    /// reports `Blocked`, as does one that cannot be checked.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub fn foreground_scope(&self, blocklist: &[String]) -> ForegroundScope {
+        let foreground = unsafe { GetForegroundWindow() };
+        if foreground.is_null() {
+            return ForegroundScope::Secure;
+        }
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(foreground, &mut pid) };
+        if pid != self.pid {
+            return ForegroundScope::Other;
+        }
+        let Ok(front) = Self::from_window(foreground, self.cursor) else {
+            return ForegroundScope::Blocked;
+        };
+        let private = front
+            .check_privacy(blocklist, |source| {
+                with_uia(|uia| unsafe { browser_url(uia, source) })
+            })
+            .is_err()
+            || front.password_focused();
+        if private {
+            ForegroundScope::Blocked
+        } else if foreground == self.hwnd() {
+            ForegroundScope::Source
+        } else {
+            ForegroundScope::SameProcess
+        }
+    }
+
+    /// Visible, uncloaked, restored top-level windows of this process with a
+    /// real size (popup menus and dialogs included), front to back, at most 16.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub fn app_windows(&self) -> Vec<Source> {
+        struct Search {
+            pid: u32,
+            found: Vec<HWND>,
+        }
+        unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> i32 {
+            let search = unsafe { &mut *(data as *mut Search) };
+            unsafe {
+                let mut pid = 0;
+                GetWindowThreadProcessId(hwnd, &mut pid);
+                if pid == search.pid
+                    && IsWindowVisible(hwnd) != 0
+                    && IsIconic(hwnd) == 0
+                    && !is_cloaked(hwnd)
+                    && window_frame(hwnd).is_some_and(|frame| frame.w > 0 && frame.h > 0)
+                {
+                    search.found.push(hwnd);
+                }
+            }
+            i32::from(search.found.len() < 16)
+        }
+        let mut search = Search {
+            pid: self.pid,
+            found: Vec::new(),
+        };
+        unsafe {
+            EnumWindows(Some(visit), (&mut search as *mut Search) as LPARAM);
+        }
+        search
+            .found
+            .into_iter()
+            .filter_map(|hwnd| Self::from_window(hwnd, self.cursor).ok())
+            .collect()
+    }
+
+    /// True when another app's window covers the target: fewer than three of
+    /// five sample points (center and the quarter points) lie on this app.
+    /// Clickiee's own windows are ignored.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub fn occluded(&self, rect: Rect) -> bool {
+        occluded_by(rect, &top_level_frames(), self.pid)
+    }
+
+    /// The window runs elevated while Clickiee does not, so Windows blocks
+    /// reading it with UI Automation and watching its input.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+    pub fn elevated_mismatch(&self) -> bool {
+        process_elevated(self.pid) == Some(true)
+            && process_elevated(std::process::id()) == Some(false)
+    }
+
     pub(crate) fn password_focused(&self) -> bool {
         with_uia(|uia| unsafe {
             let focus = uia.GetFocusedElement().ok()?;
@@ -246,6 +394,119 @@ fn cached_url(source: &Source) -> Option<String> {
 
 fn remember_url(source: &Source, url: &str) {
     *URLS.lock().unwrap() = Some((url_key(source), Instant::now(), url.to_owned()));
+}
+
+#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+
+fn is_cloaked(hwnd: HWND) -> bool {
+    let mut cloaked = 0u32;
+    unsafe {
+        DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED as u32, (&mut cloaked as *mut u32).cast(), 4) == 0
+            && cloaked != 0
+    }
+}
+
+#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+
+fn window_frame(hwnd: HWND) -> Option<Rect> {
+    unsafe {
+        let mut bounds = RECT::default();
+        if DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+            (&mut bounds as *mut RECT).cast(),
+            std::mem::size_of::<RECT>() as u32,
+        ) != 0
+            && GetWindowRect(hwnd, &mut bounds) == 0
+        {
+            return None;
+        }
+        Some(rect_from(bounds))
+    }
+}
+
+/// Frames and owners of every visible top-level window of other processes
+/// (Clickiee's own are skipped), front to back.
+#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+fn top_level_frames() -> Vec<(Rect, u32)> {
+    unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> i32 {
+        let found = unsafe { &mut *(data as *mut Vec<(Rect, u32)>) };
+        unsafe {
+            let mut pid = 0;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if pid != std::process::id()
+                && IsWindowVisible(hwnd) != 0
+                && IsIconic(hwnd) == 0
+                && !is_cloaked(hwnd)
+                && let Some(frame) = window_frame(hwnd)
+            {
+                found.push((frame, pid));
+            }
+        }
+        1
+    }
+    let mut found = Vec::new();
+    unsafe {
+        EnumWindows(Some(visit), (&mut found as *mut Vec<(Rect, u32)>) as LPARAM);
+    }
+    found
+}
+
+/// The center and the four quarter points of `rect`.
+fn sample_points(rect: Rect) -> [Point; 5] {
+    let (x, y) = (rect.x, rect.y);
+    let (a, b) = (rect.w / 4, rect.h / 4);
+    [
+        rect.center(),
+        (x + a, y + b),
+        (x + rect.w - a, y + b),
+        (x + a, y + rect.h - b),
+        (x + rect.w - a, y + rect.h - b),
+    ]
+}
+
+/// Pure occlusion rule over top-level frames, front to back: a point counts
+/// for the app only when the first window containing it belongs to `pid`.
+fn occluded_by(rect: Rect, windows: &[(Rect, u32)], pid: u32) -> bool {
+    let hits = sample_points(rect)
+        .into_iter()
+        .filter(|(x, y)| {
+            windows
+                .iter()
+                .find(|(frame, _)| frame.contains(*x, *y))
+                .is_some_and(|(_, owner)| *owner == pid)
+        })
+        .count();
+    hits < 3
+}
+
+/// Whether a process runs elevated. `None` when it cannot be told; a token
+/// that is closed to us is treated as a higher-privilege process.
+#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
+fn process_elevated(pid: u32) -> Option<bool> {
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return None;
+        }
+        let mut token: HANDLE = std::ptr::null_mut();
+        let opened = OpenProcessToken(process, TOKEN_QUERY, &mut token);
+        CloseHandle(process);
+        if opened == 0 {
+            return (GetLastError() == ERROR_ACCESS_DENIED).then_some(true);
+        }
+        let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
+        let mut size = 0;
+        let read = GetTokenInformation(
+            token,
+            TokenElevation,
+            (&mut elevation as *mut TOKEN_ELEVATION).cast(),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut size,
+        );
+        CloseHandle(token);
+        (read != 0).then_some(elevation.TokenIsElevated != 0)
+    }
 }
 
 pub(crate) fn window_title(hwnd: HWND) -> String {
@@ -416,5 +677,41 @@ unsafe fn browser_url(uia: &IUIAutomation, source: &Source) -> Option<String> {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sample_points_cover_the_center_and_quarters() {
+        let points = sample_points(Rect::new(100, 200, 80, 40));
+        assert_eq!(
+            points,
+            [(140, 220), (120, 210), (160, 210), (120, 230), (160, 230)]
+        );
+    }
+
+    #[test]
+    fn a_target_is_occluded_unless_three_samples_land_on_the_app() {
+        const APP: u32 = 7;
+        let target = Rect::new(100, 100, 80, 40);
+        let app = (Rect::new(0, 0, 800, 600), APP);
+        // Nothing covers it.
+        assert!(!occluded_by(target, &[app], APP));
+        // A dialog from another app covers the whole target.
+        let cover = (Rect::new(90, 90, 120, 80), 9);
+        assert!(occluded_by(target, &[cover, app], APP));
+        // The same window behind the app does not matter.
+        assert!(!occluded_by(target, &[app, cover], APP));
+        // Covering only the right half leaves center and two left samples: three hits.
+        let half = (Rect::new(141, 0, 400, 600), 9);
+        assert!(!occluded_by(target, &[half, app], APP));
+        // Covering the center and the right half leaves two.
+        let most = (Rect::new(130, 0, 400, 600), 9);
+        assert!(occluded_by(target, &[most, app], APP));
+        // No windows at all: nothing shows the app.
+        assert!(occluded_by(target, &[], APP));
     }
 }

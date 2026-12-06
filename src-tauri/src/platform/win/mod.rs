@@ -84,11 +84,17 @@ impl ScreenCapture for Windows {
     fn capture_region(region: Rect, blocklist: &[String]) -> Result<(Frame, Source), String> {
         capture::region(region, blocklist)
     }
+    fn capture_app(source: &Source, blocklist: &[String]) -> Result<Frame, String> {
+        capture::app(source, blocklist)
+    }
 }
 
 impl TextRecognition for Windows {
     fn mask(frame: Frame, vision: bool) -> Result<Masked, String> {
         ocr::mask(frame, vision)
+    }
+    fn mask_scaled(frame: Frame, max_edge: u32) -> Result<Masked, String> {
+        ocr::mask_scaled(frame, max_edge)
     }
 }
 

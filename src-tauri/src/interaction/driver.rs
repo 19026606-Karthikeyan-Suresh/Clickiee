@@ -338,6 +338,13 @@ impl<H: Host> Driver<H> {
         {
             badge.moving = true;
         }
+        if event.kind == InputKind::Commit {
+            // Enter and Tab only matter to the host; they never move hover logic.
+            if !event.injected {
+                self.host.pointer(event);
+            }
+            return;
+        }
         if event.kind == InputKind::Escape {
             self.dwell.invalidate();
             self.peek = None;
