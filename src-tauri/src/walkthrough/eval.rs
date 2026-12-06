@@ -20,7 +20,7 @@ use super::{
     matching::{self, Candidate},
 };
 use crate::{
-    platform::{Context, Frame, Masked, Native, Rect, TextRecognition},
+    platform::{Context, Frame, Native, Rect, TextRecognition},
     services::{ai, settings::Settings},
     walkthrough::{VISION_MAX_EDGE, geometry},
 };
@@ -125,25 +125,11 @@ fn context(fixture: &Fixture, screen: &Screen) -> Context {
     Context { title: screen.title.clone(), exe: fixture.app.exe.clone(), ..Context::default() }
 }
 
-/// A picture-less stand-in: the planner only reads its size when it has enough controls.
-fn no_picture(screen: &Screen) -> Masked {
-    Masked {
-        rect: screen.window,
-        text: String::new(),
-        layout: None,
-        schedule: Vec::new(),
-        lines: Vec::new(),
-        redactions: 0,
-        png: Vec::new(),
-        png_size: (screen.window.w.max(0) as u32, screen.window.h.max(0) as u32),
-    }
-}
-
 /// Plans a fixture's first screen. An empty plan is `Ok(vec![])`.
 async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>, String> {
     let screen = &fixture.screens[0];
     let controls = controls_of(&visible(fixture, screen));
-    match ai::outline(settings, &context(fixture, screen), &no_picture(screen), &fixture.goal, &controls).await {
+    match ai::outline(settings, &context(fixture, screen), None, &fixture.goal, &controls).await {
         Err(message) if message.starts_with("No steps match") => Ok(Vec::new()),
         other => other,
     }
@@ -158,7 +144,7 @@ async fn replan(
     failed: &PlannedStep,
 ) -> Vec<PlannedStep> {
     let controls = controls_of(&visible(fixture, screen));
-    ai::replan(settings, &context(fixture, screen), &no_picture(screen), &fixture.goal, done, Some(failed), &controls)
+    ai::replan(settings, &context(fixture, screen), None, &fixture.goal, done, Some(failed), &controls)
         .await
         .unwrap_or_default()
 }

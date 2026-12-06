@@ -12,11 +12,11 @@ use crate::{
     analysis::{
         ActionId, Job, JobHost, Offer, Outcome, Payload, Style,
         actions::calendar as calendar_action,
-        pipeline::{self, Controls, Recapture},
+        pipeline::{self, Controls, FocusApp, Recapture},
     },
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
     platform::{
-        Context, Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, Source, TextAccess,
+        BLOCKED, Context, Displays, InputEvent, InputKind, Native, Point, Rect, ScreenCapture, Source, TextAccess,
         TextRecognition, WindowInspector,
         accessibility::{Observation, Request, Suggestion},
         win::window::describe,
@@ -898,7 +898,7 @@ impl JobHost for ActionHost {
                 panel.hide().ok();
             }
             let app = self.app.clone();
-            let masked = tauri::async_runtime::spawn_blocking(move || {
+            let captured = tauri::async_runtime::spawn_blocking(move || {
                 let state = app.state::<AppState>();
                 let _serial = state.capture_lock.lock().unwrap();
                 // Re-read the window so a move or resize since the panel opened is seen.
@@ -909,8 +909,8 @@ impl JobHost for ActionHost {
                 let frame = Native::capture_app(&source, &blocklist)?;
                 Native::mask_scaled(frame, crate::walkthrough::VISION_MAX_EDGE)
             })
-            .await
-            .map_err(|_| "The guide capture did not complete.")?;
+            .await;
+            // Even when the capture task itself failed, the panel comes back.
             if restore_panel
                 && self.current()
                 && let Some(panel) = &panel
@@ -918,7 +918,36 @@ impl JobHost for ActionHost {
                 panel.show().ok();
                 panel.set_focus().ok();
             }
+            let masked = captured.map_err(|_| "The guide capture did not complete.")?;
             Ok(Arc::new(masked?))
+        })
+    }
+
+    fn focus_app(&self) -> FocusApp<'_> {
+        Box::pin(async move {
+            let source = self
+                .app
+                .state::<AppState>()
+                .with_session(self.session, |active| active.source.clone())
+                .flatten()
+                .ok_or("Open the guide from the app you want help with.")?;
+            let panel = self.app.get_webview_window(PANEL);
+            if let Some(panel) = &panel {
+                panel.hide().ok();
+            }
+            let refocused = tauri::async_runtime::spawn_blocking(move || {
+                source.refresh().is_ok_and(|source| source.focused_again())
+            })
+            .await
+            .unwrap_or(false);
+            if refocused {
+                return Ok(());
+            }
+            if let Some(panel) = &panel {
+                panel.show().ok();
+                panel.set_focus().ok();
+            }
+            Err("Could not refocus the original app.".into())
         })
     }
 
@@ -934,33 +963,56 @@ impl JobHost for ActionHost {
             let found = state.with_session(self.session, |active| {
                 (active.source.clone(), active.config.blocklist.clone())
             });
-            let (Some((Some(source), blocklist)), Some(worker)) =
-                (found, state.driver.get().map(|driver| driver.accessibility()))
-            else {
-                return Vec::new();
+            let Some((Some(source), blocklist)) = found else {
+                return Err("Open the guide from the app you want help with.".to_owned());
+            };
+            let Some(worker) = state.driver.get().map(|driver| driver.accessibility()) else {
+                return Ok(Vec::new());
             };
             let pid = source.pid();
-            let Ok(roots) = tauri::async_runtime::spawn_blocking(move || {
-                source.guided_windows().0.iter().map(Source::hwnd_isize).collect::<Vec<_>>()
+            let Ok((elevated, roots)) = tauri::async_runtime::spawn_blocking(move || {
+                (
+                    source.elevated_mismatch(),
+                    source.guided_windows().0.iter().map(Source::hwnd_isize).collect::<Vec<_>>(),
+                )
             })
             .await
             else {
-                return Vec::new();
+                return Ok(Vec::new());
             };
-            let (reply, answer) = tokio::sync::oneshot::channel();
-            if worker.send(Request::Controls { pid, roots, blocklist, reply }).is_err() {
-                return Vec::new();
+            if elevated {
+                return Err("Clickiee can't guide inside apps running as administrator.".into());
             }
-            match tokio::time::timeout(CONTROLS_WAIT, answer).await {
-                Ok(Ok(Ok(labels))) => labels,
-                _ => Vec::new(),
+            let mut labels = Vec::new();
+            // A browser builds its accessibility tree when first asked, so a thin
+            // answer gets one more try.
+            for attempt in 0..2 {
+                if attempt == 1 {
+                    tokio::time::sleep(CONTROLS_RETRY).await;
+                }
+                let (reply, answer) = tokio::sync::oneshot::channel();
+                let request = Request::Controls { pid, roots: roots.clone(), blocklist: blocklist.clone(), reply };
+                if worker.send(request).is_err() {
+                    return Ok(labels);
+                }
+                match tokio::time::timeout(CONTROLS_WAIT, answer).await {
+                    Ok(Ok(Ok(found))) => labels = found,
+                    Ok(Ok(Err(message))) if message == BLOCKED => return Err(BLOCKED.into()),
+                    _ => return Ok(labels),
+                }
+                if labels.len() >= ai::PLAN_FROM_CONTROLS {
+                    break;
+                }
             }
+            Ok(labels)
         })
     }
 }
 
 /// How long planning waits for the app's control labels.
 const CONTROLS_WAIT: Duration = Duration::from_millis(2500);
+/// Before the one retry when few labels came back.
+const CONTROLS_RETRY: Duration = Duration::from_millis(700);
 
 /// Runs one action for `session` and records what it needs for approval.
 pub async fn run_action(

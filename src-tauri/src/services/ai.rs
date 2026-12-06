@@ -1241,14 +1241,15 @@ fn with_selection_first(mut steps: Vec<PlannedStep>, goal: &str) -> Vec<PlannedS
 
 /// With at least this many control labels, a walkthrough is planned from
 /// them with the text model; the picture is left to locating controls.
-const PLAN_FROM_CONTROLS: usize = 5;
+pub const PLAN_FROM_CONTROLS: usize = 5;
 
 /// Runs a planning prompt. A small vision model planning from the picture
 /// fixates on whatever is largest (the title bar, the document); given the
 /// app's real control labels, the text model plans far better. Without
 /// enough labels (UI Automation can't read the app) the picture is used.
-async fn plan_call(settings: &Settings, content: String, image: &Masked, controls: &[String]) -> Result<String, String> {
-    if controls.len() >= PLAN_FROM_CONTROLS {
+async fn plan_call(settings: &Settings, content: String, image: Option<&Masked>, controls: &[String]) -> Result<String, String> {
+    let picture = image.filter(|_| controls.len() < PLAN_FROM_CONTROLS);
+    let Some(image) = picture else {
         let call = Call::text(
             OUTLINE_PROMPT,
             format!("{content}\nNo picture is attached: plan from the app, its window title and the controls listed."),
@@ -1256,7 +1257,7 @@ async fn plan_call(settings: &Settings, content: String, image: &Masked, control
         )
         .schema(outline_schema());
         return chat(settings, call).await;
-    }
+    };
     let mut call = Call::text(OUTLINE_PROMPT, content, 900).schema(outline_schema());
     call.vision = true;
     call.image = Some(&image.png);
@@ -1268,13 +1269,13 @@ async fn plan_call(settings: &Settings, content: String, image: &Masked, control
 pub async fn outline(
     settings: &Settings,
     context: &Context,
-    image: &Masked,
+    image: Option<&Masked>,
     goal: &str,
     controls: &[String],
 ) -> Result<Vec<PlannedStep>, String> {
-    let (width, height) = image.png_size;
     let content = format!(
-        "Task: {goal}\nImage size: {width}x{height}\n{}{}",
+        "Task: {goal}\n{}{}{}",
+        image_size_line(image),
         untrusted(context),
         untrusted_controls(controls)
     );
@@ -1285,6 +1286,11 @@ pub async fn outline(
         return Err("No steps match this task in this app.".into());
     }
     Ok(steps)
+}
+
+/// "Image size: WxH" for a prompt that comes with a picture, nothing otherwise.
+fn image_size_line(image: Option<&Masked>) -> String {
+    image.map_or_else(String::new, |image| format!("Image size: {}x{}\n", image.png_size.0, image.png_size.1))
 }
 
 /// Reads a locate answer: `None` when the control is not visible, else its
@@ -1358,13 +1364,12 @@ pub async fn locate(
 pub async fn replan(
     settings: &Settings,
     context: &Context,
-    image: &Masked,
+    image: Option<&Masked>,
     goal: &str,
     done: &[String],
     failed: Option<&PlannedStep>,
     controls: &[String],
 ) -> Result<Vec<PlannedStep>, String> {
-    let (width, height) = image.png_size;
     let situation = match failed {
         Some(failed) => format!(
             "Could not find: \"{}\" for step \"{}\"\nReturn the remaining steps from the current screen (empty if the task is already complete).",
@@ -1373,7 +1378,8 @@ pub async fn replan(
         None => "Every planned step is done. Look at the current screen: if the task is not finished yet, return the steps still needed; return no steps only if it is clearly complete. A button such as Bold being on only describes the text at the cursor: when the task names particular text, it is complete only if a done step selected that text before changing it.".into(),
     };
     let content = format!(
-        "Task: {goal}\nImage size: {width}x{height}\nAlready done: {}\n{situation}\n{}{}",
+        "Task: {goal}\n{}Already done: {}\n{situation}\n{}{}",
+        image_size_line(image),
         done.join("; "),
         untrusted(context),
         untrusted_controls(controls)

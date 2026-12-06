@@ -637,6 +637,8 @@ job.host.focus_app().await?;
 
 **Risk:** the panel now stays visible while planning. Check that the ring still appears on the first try in Notepad, Word and Edge, since `focus_app` must return focus to the app.
 
+**Done in code (1.3), live checks pending the user (Deviations D5).** TEST: 335 passed, 0 failed, 27 ignored. BUILD exit 0. New tests: `a_plan_from_controls_needs_no_picture` (its host panics if a picture is requested) and `too_few_controls_ask_for_a_picture` (checks the panel is restored). `outline` and `replan` take `Option<&Masked>`; `try_replan` takes a picture only with fewer than 5 controls. The eval runner now passes `None` for the picture.
+
 #### 1.4 Skip the classify call for "How do I…"
 
 **Why:** H8. Saves one model call for voice questions, and stops the two models evicting each other.
@@ -1369,3 +1371,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **D3 (0.5). No `[clickiee time]` lines from the debug app.** Running `npm run tauri dev` and asking for the font size needs someone to open the panel and type in front of a real Notepad. The only Notepad here holds the user's unsaved text, and the guide would capture and read that window, so I did not do it. **Still to do by the user:** run `npm run tauri dev`, open a blank Notepad, ask "How do I change the font size?", and paste the `[clickiee time]` lines (`capture_ocr`, `controls`, `plan`, `ground`, `first_step`) under 0.5 here.
 
 **D4 (1.1). "Warm first step at most 7 s with either model" is missed for `qwen3:8b`: 7.3 s and 9.1 s medians.** The cause is not the reload any more (`load_ms` is 24 to 30 ms, `reloads 0`, context 4096 throughout). It is output length: with the old outline prompt `qwen3:8b` writes up to 10 steps and hits the 900-token cap on 6 of 12 fixtures (13 to 29 s), while short plans take 3.5 to 5 s. The median of the 12 therefore sits at the boundary. Cutting the answer to a short route is task 2.4 (`num_predict` 300, a route of at most 7 controls), so I did not shorten the old prompt or lower the 7 s threshold. The phase 1 row in section 7 will carry the final number. **To tell the user before phase 2 starts.**
+
+**D5 (1.3). The live acceptance checks for 1.3 are not done.** They need someone to open the panel in front of real apps: the "send an email to Sam" error staying visible in Notepad, the administrator message appearing before any model call, no `capture_ocr` log line for Notepad, and the ring appearing on the first try in Notepad, Word and Edge now that the panel stays open during planning and `focus_app` returns focus afterwards. Unit tests cover the control flow only. **Still to do by the user**, in `npm run tauri dev`, before trusting this change.

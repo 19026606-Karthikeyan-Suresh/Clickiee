@@ -1072,17 +1072,22 @@ async fn try_replan(job: &Job, revision: u32, failed: Option<&PlannedStep>, done
         return None;
     }
     let _working = status::begin(&job.app, Some(ActionId::Guide));
-    let masked = match look(job, source).await {
-        Ok(masked) => masked,
-        Err(text) if text == BLOCKED => {
-            return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+    // With enough readable controls the plan needs no picture.
+    let masked = if controls.len() >= ai::PLAN_FROM_CONTROLS {
+        None
+    } else {
+        match look(job, source).await {
+            Ok(masked) => Some(masked),
+            Err(text) if text == BLOCKED => {
+                return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+            }
+            Err(text) => return Some(message(text)),
         }
-        Err(text) => return Some(message(text)),
     };
     if job.stale(revision) {
         return None;
     }
-    match ai::replan(&job.settings, &job.context, &masked, &job.goal, done, failed, &controls).await {
+    match ai::replan(&job.settings, &job.context, masked.as_ref(), &job.goal, done, failed, &controls).await {
         Ok(steps) => {
             if cfg!(debug_assertions) {
                 let plan: Vec<_> = steps.iter().map(|step| step.instruction.as_str()).collect();

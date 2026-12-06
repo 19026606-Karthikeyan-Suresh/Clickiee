@@ -18,7 +18,8 @@ use std::{
 };
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
-pub type Controls<'a> = Pin<Box<dyn Future<Output = Vec<String>> + Send + 'a>>;
+pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<Vec<String>, String>> + Send + 'a>>;
+pub type FocusApp<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
 /// Desktop-facing services an action may need while it runs.
 pub trait JobHost: Send + Sync {
@@ -31,8 +32,12 @@ pub trait JobHost: Send + Sync {
     /// the vision model. The panel stays hidden unless `restore_panel`.
     fn recapture(&self, restore_panel: bool) -> Recapture<'_>;
     /// The labels of the original app's visible menus, buttons and tabs, for
-    /// planning a walkthrough; empty when UI Automation can't read them.
+    /// planning a walkthrough; empty when UI Automation can't read them. An
+    /// error means the app can't be guided at all (administrator, private window).
     fn controls(&self) -> Controls<'_>;
+    /// Hides the panel and brings the original app back to the front, so the
+    /// first step can be shown on it.
+    fn focus_app(&self) -> FocusApp<'_>;
     /// Hands the planned walkthrough to the session, which keeps the full
     /// steps in Rust (webviews only ever see their summaries).
     fn walkthrough(&self, steps: Vec<PlannedStep>);
@@ -209,7 +214,10 @@ mod tests {
             Box::pin(async { Err("unused".to_owned()) })
         }
         fn controls(&self) -> Controls<'_> {
-            Box::pin(async { Vec::new() })
+            Box::pin(async { Ok(Vec::new()) })
+        }
+        fn focus_app(&self) -> FocusApp<'_> {
+            Box::pin(async { Ok(()) })
         }
         fn walkthrough(&self, _: Vec<PlannedStep>) {}
     }
