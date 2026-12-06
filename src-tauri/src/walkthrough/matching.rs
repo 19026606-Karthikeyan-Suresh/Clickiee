@@ -5,6 +5,7 @@
 
 use super::{Role, TargetSpec};
 use crate::platform::Rect;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 /// A match needs at least this score...
@@ -12,7 +13,15 @@ pub const ACCEPT_SCORE: f32 = 0.75;
 /// ...and this much lead over the runner-up, or it is treated as ambiguous.
 pub const ACCEPT_MARGIN: f32 = 0.10;
 
-#[derive(Clone, Debug)]
+/// `Candidate::under` bits: the control sits below a scroll bar...
+pub const UNDER_SCROLLBAR: u8 = 1; // control type 50014
+/// ...a title bar...
+pub const UNDER_TITLEBAR: u8 = 2; // control type 50037
+/// ...or a tab item.
+pub const UNDER_TAB: u8 = 4; // control type 50019
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Candidate {
     pub name: String,
     pub role: Role,
@@ -21,6 +30,19 @@ pub struct Candidate {
     pub offscreen: bool,
     /// 0 for the front-most app window, then increasing with depth in the z-order.
     pub window_rank: usize,
+    /// UI Automation control type id, such as 50000 for a button.
+    pub control_type: u32,
+    /// AutomationId, at most 80 characters.
+    pub id: String,
+    /// ClassName, at most 80 characters.
+    pub class: String,
+    /// Containers above it: the `UNDER_*` bits.
+    pub under: u8,
+    /// 0 off, 1 on, 2 mixed.
+    pub toggle: Option<i32>,
+    /// 0 collapsed, 1 expanded, 2 partly; leaf nodes (3) are `None`.
+    pub expand: Option<i32>,
+    pub selected: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -257,12 +279,45 @@ mod tests {
             role,
             rect,
             enabled: true,
-            offscreen: false,
-            window_rank: 0,
+            ..Default::default()
         }
     }
 
     const BOX: Rect = Rect::new(0, 0, 80, 24);
+
+    #[test]
+    fn a_candidate_round_trips_through_json() {
+        let original = Candidate {
+            name: "Bold (Ctrl+B)".into(),
+            role: Role::Button,
+            rect: Rect::new(10, 20, 30, 40),
+            enabled: true,
+            window_rank: 1,
+            control_type: 50000,
+            id: "BoldButton".into(),
+            class: "ToggleButton".into(),
+            under: UNDER_TAB | UNDER_TITLEBAR,
+            toggle: Some(0),
+            expand: Some(1),
+            selected: Some(false),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&original).unwrap();
+        assert_eq!(serde_json::from_str::<Candidate>(&json).unwrap(), original);
+    }
+
+    #[test]
+    fn a_minimal_json_candidate_loads_with_defaults() {
+        let loaded: Candidate = serde_json::from_str(
+            r#"{"name":"Settings","role":"button","rect":{"x":1,"y":2,"w":3,"h":4}}"#,
+        )
+        .unwrap();
+        assert_eq!(loaded.name, "Settings");
+        assert_eq!(loaded.role, Role::Button);
+        assert_eq!(loaded.rect, Rect::new(1, 2, 3, 4));
+        assert_eq!((loaded.control_type, loaded.under, loaded.toggle), (0, 0, None));
+        assert!(loaded.id.is_empty() && loaded.expand.is_none() && loaded.selected.is_none());
+    }
 
     #[test]
     fn normalization_strips_accelerators_ellipses_colons_and_shortcuts() {

@@ -1134,8 +1134,17 @@ fn walk_cache(uia: &IUIAutomation) -> Option<IUIAutomationCacheRequest> {
             UIA_IsOffscreenPropertyId,
             UIA_IsEnabledPropertyId,
             UIA_IsPasswordPropertyId,
+            UIA_AutomationIdPropertyId,
+            UIA_ClassNamePropertyId,
+            UIA_ToggleToggleStatePropertyId,
+            UIA_ExpandCollapseExpandCollapseStatePropertyId,
+            UIA_SelectionItemIsSelectedPropertyId,
         ] {
             cache.AddProperty(property).ok()?;
+        }
+        // Read-only: these only let the cached state be read, never changed.
+        for pattern in [UIA_TogglePatternId, UIA_ExpandCollapsePatternId, UIA_SelectionItemPatternId] {
+            cache.AddPattern(pattern).ok()?;
         }
         Some(cache)
     }
@@ -1249,6 +1258,23 @@ fn walk_windows(
     Ok(walked)
 }
 
+/// Longest automation id or class name kept on a candidate.
+const IDENT_LIMIT: usize = 80;
+
+fn cached_text(text: Option<windows::core::BSTR>) -> String {
+    text.map(|text| text.to_string().chars().take(IDENT_LIMIT).collect()).unwrap_or_default()
+}
+
+/// The `UNDER_*` bit a container of this control type adds to its descendants.
+fn under_bit(control_type: u32) -> u8 {
+    match control_type {
+        50014 => matching::UNDER_SCROLLBAR,
+        50037 => matching::UNDER_TITLEBAR,
+        50019 => matching::UNDER_TAB,
+        _ => 0,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn collect(
     walker: &IUIAutomationTreeWalker,
@@ -1263,8 +1289,8 @@ fn collect(
     let spent = |walked: &Walked, queued: usize| {
         walked.nodes + queued >= UIA_MAX_NODES || started.elapsed() > UIA_FIND_BUDGET
     };
-    let mut queue = VecDeque::from([(root, 0usize)]);
-    while let Some((element, depth)) = queue.pop_front() {
+    let mut queue = VecDeque::from([(root, 0usize, 0u8)]);
+    while let Some((element, depth, under)) = queue.pop_front() {
         if spent(walked, 0) {
             return;
         }
@@ -1279,6 +1305,7 @@ fn collect(
                 .CachedName()
                 .map(|name| name.to_string())
                 .unwrap_or_default();
+            let control_type = element.CachedControlType().map_or(0, |kind| kind.0 as u32);
             if let Some(bounds) = bounds {
                 if bounds.intersection(frame).is_none() {
                     // Outside the window: prune the subtree, but remember an
@@ -1290,13 +1317,31 @@ fn collect(
                 if !name.trim().is_empty() {
                     walked.candidates.push(Candidate {
                         name: name.chars().take(LABEL_LIMIT).collect(),
-                        role: matching::role_from_control_type(
-                            element.CachedControlType().map_or(0, |kind| kind.0 as u32),
-                        ),
+                        role: matching::role_from_control_type(control_type),
                         rect: bounds,
                         enabled: element.CachedIsEnabled().is_ok_and(|on| on.as_bool()),
                         offscreen: element.CachedIsOffscreen().is_ok_and(|off| off.as_bool()),
                         window_rank: rank,
+                        control_type,
+                        id: cached_text(element.CachedAutomationId().ok()),
+                        class: cached_text(element.CachedClassName().ok()),
+                        under,
+                        toggle: element
+                            .GetCachedPatternAs::<IUIAutomationTogglePattern>(UIA_TogglePatternId)
+                            .and_then(|pattern| pattern.CachedToggleState())
+                            .ok()
+                            .map(|state| state.0),
+                        expand: element
+                            .GetCachedPatternAs::<IUIAutomationExpandCollapsePattern>(UIA_ExpandCollapsePatternId)
+                            .and_then(|pattern| pattern.CachedExpandCollapseState())
+                            .ok()
+                            .map(|state| state.0)
+                            .filter(|state| *state != 3),
+                        selected: element
+                            .GetCachedPatternAs::<IUIAutomationSelectionItemPattern>(UIA_SelectionItemPatternId)
+                            .and_then(|pattern| pattern.CachedIsSelected())
+                            .ok()
+                            .map(|selected| selected.as_bool()),
                     });
                     walked.elements.push(element.clone());
                 }
@@ -1304,6 +1349,7 @@ fn collect(
             if depth >= WALK_DEPTH {
                 continue;
             }
+            let below = under | under_bit(control_type);
             // A provider that throws simply has no (more) children.
             let mut child = walker.GetFirstChildElementBuildCache(&element, cache).ok();
             while let Some(next) = child {
@@ -1311,7 +1357,7 @@ fn collect(
                     break;
                 }
                 child = walker.GetNextSiblingElementBuildCache(&next, cache).ok();
-                queue.push_back((next, depth + 1));
+                queue.push_back((next, depth + 1, below));
             }
         }
     }
