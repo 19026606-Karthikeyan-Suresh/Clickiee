@@ -7,7 +7,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { commands } from "../../ipc/commands";
 import {
-  errorText, type Availability, type Badge, type Booking, type Calendar, type Draft, type EditorField, type Line, type Results, type Review,
+  errorText, type Availability, type Badge, type Booking, type Calendar, type DeadlinePreferences, type Draft, type EditorField, type Line, type PageInfo, type Results, type Review,
 } from "../../ipc/types";
 import { addDays, dated, dayOf, mondayOf, rangeLabel, spanLabel, weekDays } from "./dates";
 import { EventEditor } from "./EventEditor";
@@ -20,12 +20,40 @@ import "./calendar.css";
 export const availabilityLabel: Record<Availability, string> = { Free: "Free", Busy: "Conflict", Unknown: "Can't tell" };
 const MAX_EVENTS = 24;
 
-type Row = { key: string; event: Draft; selected: boolean; original: string };
+type Row = { key: string; event: Draft; selected: boolean; original: string; sourceIndex?: number; practiceFor?: string };
 type Checked = { signature: string; keys: string[]; review: Review };
 
 const fields = (event: Draft) => JSON.stringify(event);
 const signature = (rows: Row[]) => JSON.stringify(rows.map(row => [row.key, row.selected, fields(row.event)]));
-const makeRow = (event: Draft): Row => ({ key: crypto.randomUUID(), event, selected: true, original: fields(event) });
+const makeRow = (event: Draft, sourceIndex: number): Row => ({ key: crypto.randomUUID(), event, selected: true, original: fields(event), sourceIndex });
+
+/** A re-read proposal with the fields the user already changed kept as they edited them. */
+function mergeKeepingEdits(row: Row, next: Draft): Row {
+  const original: Draft = row.original ? JSON.parse(row.original) : next;
+  const event = { ...next };
+  for (const field of ["title", "notes", "location"] as const) {
+    if (row.event[field] !== original[field]) event[field] = row.event[field];
+  }
+  if (row.event.start !== original.start || row.event.end !== original.end || row.event.all_day !== original.all_day) {
+    Object.assign(event, { start: row.event.start, end: row.event.end, all_day: row.event.all_day });
+  }
+  if (JSON.stringify(row.event.assumptions) !== JSON.stringify(original.assumptions)) event.assumptions = row.event.assumptions;
+  if (row.event.assignment_reminder !== original.assignment_reminder) event.assignment_reminder = row.event.assignment_reminder;
+  return { ...row, event, original: fields(next) };
+}
+
+const LEAD_UNITS: [number, string][] = [[10080, "week"], [1440, "day"], [60, "hour"], [1, "minute"]];
+
+/** "1 day and 1 hour before", from the lead times in Settings. */
+export function reminderLabel(leads: number[]) {
+  const names = leads.map(minutes => {
+    const [size, unit] = LEAD_UNITS.find(([size]) => minutes % size === 0) ?? LEAD_UNITS[3];
+    const count = minutes / size;
+    return count + " " + unit + (count === 1 ? "" : "s");
+  });
+  if (!names.length) return "right after I add it";
+  return names.length === 1 ? names[0] + " before" : names.slice(0, -1).join(", ") + " and " + names[names.length - 1] + " before";
+}
 
 function todayIn(zone: string) {
   const parts = new Intl.DateTimeFormat("en", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" })
@@ -49,8 +77,8 @@ function badgeFor(draft: Draft, label: Availability, lines: Line[]): Badge | nul
   return matching.length === 1 ? { rect: matching[0].rect, label } : null;
 }
 
-export function CalendarReview({ drafts, zone, preferred, lines, session, snip, autoFocus, extracting }: {
-  drafts: Draft[]; zone: string; preferred: string; lines: Line[]; session: number; snip: boolean; autoFocus: boolean; extracting: boolean;
+export function CalendarReview({ drafts, zone, preferred, lines, page, session, snip, autoFocus, extracting, warnings }: {
+  drafts: Draft[]; zone: string; preferred: string; lines: Line[]; page?: PageInfo; session: number; snip: boolean; autoFocus: boolean; extracting: boolean; warnings: string[];
 }) {
   const [rows, setRows] = useState<Row[]>(() => drafts.map(makeRow));
   const [checked, setChecked] = useState<Checked | null>(null);
@@ -74,9 +102,18 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
   const forced = useRef(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [retryingRow, setRetryingRow] = useState<string | null>(null);
   const [results, setResults] = useState<Results | null>(null);
   const [undo, setUndo] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [prefs, setPrefs] = useState<DeadlinePreferences | null>(null);
+  const [practiceNote, setPracticeNote] = useState("");
+  const [plannedStarts, setPlannedStarts] = useState<Record<string, string>>({});
+  const planned = useRef(new Set<string>());
+  const [pageName, setPageName] = useState(page?.name ?? "");
+  const [pageAbout, setPageAbout] = useState(page?.about ?? "");
+  const [remember, setRemember] = useState(!!page?.site);
+  const [applying, setApplying] = useState(false);
 
   const current = signature(rows);
   const review = checked?.review ?? null;
@@ -93,6 +130,8 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
   const checkOf = (key: string) => { const index = indexOf(key); return index >= 0 ? review?.drafts[index] : undefined; };
   const selected = rows.filter(row => row.selected);
   const locked = busy || !!results;
+  const rowCount = useRef(rows.length);
+  rowCount.current = rows.length;
   const titleOf = (index: number) => rows.find(row => row.key === checked?.keys[index])?.event.title || "New event";
 
   useEffect(() => {
@@ -103,10 +142,12 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
   }, [autoFocus]);
 
   useEffect(() => {
-    const added = drafts.slice(streamed.current);
+    const offset = streamed.current;
+    const added = drafts.slice(offset);
     if (!added.length) return;
     streamed.current = drafts.length;
-    setRows(previous => [...previous, ...added.map(makeRow)].slice(0, MAX_EVENTS));
+    const incoming = added.map((event, i) => makeRow(event, offset + i));
+    setRows(previous => [...previous, ...incoming].slice(0, MAX_EVENTS));
   }, [drafts]);
 
   // Calendars to add to (writable ones, preferring the skill's, then primary).
@@ -159,7 +200,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
 
   useEffect(() => {
     if (!results) return;
-    setUndo(results.undo_ms > 0 && results.rows.some(row => row.status === "added"));
+    setUndo(results.undo_ms > 0 && results.rows.some(row => row.status === "added" || row.status === "reminder_retry"));
     const timer = window.setTimeout(() => setUndo(false), results.undo_ms);
     return () => window.clearTimeout(timer);
   }, [results]);
@@ -181,6 +222,73 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
   function select(key: string, selected: boolean) {
     setRows(current => current.map(row => row.key === key ? { ...row, selected } : row));
   }
+
+  async function retryRow(target: Row) {
+    if (target.sourceIndex === undefined || locked || extracting || retryingRow) return;
+    setRetryingRow(target.key);
+    setNotice("");
+    try {
+      const next = await commands.retryScheduleRow(session, target.sourceIndex);
+      setRows(current => current.map(row => row.key === target.key ? mergeKeepingEdits(row, next) : row));
+      setNotice("Row re-read. Check the details against the screenshot.");
+    } catch (error) { setNotice(errorText(error)); }
+    finally { setRetryingRow(null); }
+  }
+
+  const isDeadline = (row: Row) => row.event.assignment_reminder !== undefined && !row.practiceFor;
+
+  async function applyPage() {
+    if (!page || locked || extracting || applying) return;
+    setApplying(true);
+    setNotice("");
+    try {
+      const [next] = await commands.applyPageContext(session, pageName, pageAbout, remember);
+      setRows(current => current.map(row => isDeadline(row) ? mergeKeepingEdits(row, next) : row));
+      setNotice(remember && page.site ? "Applied. Clickiee will remember this for " + page.site + "." : "Applied.");
+    } catch (error) { setNotice(errorText(error)); }
+    finally { setApplying(false); }
+  }
+
+  // Proposes practice sessions in free time before a deadline. They are ordinary
+  // unsaved rows: nothing reaches the calendar until Add.
+  async function planPractice(target: Row, replace: boolean) {
+    try {
+      const plan = await commands.planPractice(session, target.event);
+      const room = Math.max(0, MAX_EVENTS - rowCount.current + (replace ? rows.filter(row => row.practiceFor === target.key && fields(row.event) === row.original).length : 0));
+      const added = plan.drafts.slice(0, room).map((event): Row => ({
+        key: crypto.randomUUID(), event, selected: true, original: fields(event), practiceFor: target.key,
+      }));
+      setRows(current => {
+        const kept = replace ? current.filter(row => !(row.practiceFor === target.key && fields(row.event) === row.original)) : current;
+        return [...kept, ...added].slice(0, MAX_EVENTS);
+      });
+      setPlannedStarts(current => ({ ...current, [target.key]: target.event.start }));
+      const day = dated(target.event.start) ? new Date(dayOf(target.event.start) + "T00:00").toLocaleDateString("en", { month: "short", day: "numeric" }) : "the deadline";
+      const found = added.length
+        ? added.length + " practice " + (added.length === 1 ? "session fits" : "sessions fit") + " your free time before " + day + "."
+        : "";
+      const cut = plan.drafts.length > added.length ? "Some practice sessions were left out to stay within " + MAX_EVENTS + " events." : "";
+      setPracticeNote([found, cut, plan.notice].filter(Boolean).join(" "));
+    } catch { /* The session ended or the deadline is not plannable. */ }
+  }
+
+  useEffect(() => {
+    let live = true;
+    commands.deadlinePreferences().then(value => { if (live) setPrefs(value); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  // Once for each deadline row, after reading finishes.
+  useEffect(() => {
+    if (extracting) return;
+    for (const row of rows) {
+      if (!isDeadline(row) || planned.current.has(row.key)) continue;
+      planned.current.add(row.key);
+      void planPractice(row, false);
+    }
+  }, [rows, extracting]);
+
+  const replanFor = rows.find(row => isDeadline(row) && row.key in plannedStarts && plannedStarts[row.key] !== row.event.start && dated(row.event.start));
 
   function open(key: string, field: EditorField = "title") {
     setShowEditor(true);
@@ -255,6 +363,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
   // Everything the grid, month strip and problem list need, from the latest check.
   const statusOf = (key: string) => {
     const status = results?.rows.find(row => row.key === key)?.status;
+    if (status === "reminder_retry" || status === "cancel_retry") return "retry";
     return status === "added" || status === "retry" || status === "failed" || status === "undone" ? status : undefined;
   };
   const proposals: Proposal[] = rows.map((row, index) => {
@@ -292,7 +401,7 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
   const event = focused?.event;
   const detail = event ? spanLabel(event.start, event.end, event.all_day) : "";
   const invalidSelected = selected.some(row => checkOf(row.key)?.issues.some(issue => issue.kind === "invalid"));
-  const canAdd = !locked && !extracting && streamed.current === drafts.length && fresh && !!connection && !!calendarId && selected.length > 0 && !invalidSelected;
+  const canAdd = !locked && !retryingRow && !extracting && streamed.current === drafts.length && fresh && !!connection && !!calendarId && selected.length > 0 && !invalidSelected;
   const addLabel = selected.length === 1 ? "Add 1 event" : "Add " + selected.length + " events";
   const taskUnavailable = !!tasks.error || !!tasks.data?.unavailable.length;
   const calendarUnavailable = !!reviewError || (fresh && !review?.complete);
@@ -319,8 +428,12 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
       </label>
     </header>
     <div className="review-coverage" role="status" aria-live="polite" aria-atomic="true">
-      {extracting && <span>Reading the rest of the selection…</span>}
+      {extracting && <span>{snip ? "Reading the remaining events…" : "Reading the rest of the selection…"}</span>}
       {!extracting && allClear && <span className="good">No conflicts found</span>}
+      {practiceNote && <span>{practiceNote}{replanFor && !locked && !extracting && <>{" "}
+        <button className="text-button" onClick={() => void planPractice(replanFor, true)}>Re-plan practice</button></>}</span>}
+      {!practiceNote && replanFor && !locked && !extracting && <span>
+        <button className="text-button" onClick={() => void planPractice(replanFor, true)}>Re-plan practice</button></span>}
       {checking && <span>Checking calendars…</span>}
       {tasks.loading && <span>Checking Google Tasks…</span>}
       {!checking && calendarUnavailable && <span>
@@ -338,6 +451,19 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
     </div>
     <IssueList problems={allClear ? [] : problems} titleOf={titleOf} onOpen={openIssue} locked={locked}
           onLeaveOut={key => select(key, false)} onExisting={link => void commands.openExisting(session, link).catch(error => setNotice(errorText(error)))} />
+    {snip && page && rows.some(isDeadline) && <details className="page-context" open={!page.remembered}>
+      <summary>About this page{page.remembered ? " · remembered" : ""}</summary>
+      <fieldset disabled={locked || extracting || applying}>
+        <label className="field">Course or site name
+          <input value={pageName} maxLength={60} placeholder="Course or site" onChange={change => setPageName(change.target.value)} /></label>
+        <label className="field">About
+          <textarea rows={3} maxLength={500} value={pageAbout} placeholder="Anything worth keeping with these events"
+            onChange={change => setPageAbout(change.target.value)} /></label>
+        {page.site && <label className="check"><input type="checkbox" checked={remember} onChange={change => setRemember(change.target.checked)} />
+          {" "}Remember for {page.site}</label>}
+        <button type="button" className="secondary" onClick={() => void applyPage()}>{applying ? "Applying…" : "Apply"}</button>
+      </fieldset>
+    </details>}
     <div className="review-body">
       <div className="review-main">
         <div className="week-nav">
@@ -360,15 +486,19 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
         </div>
       </div>
       <aside className="review-side">
+        {focused?.sourceIndex !== undefined && focused.sourceIndex < warnings.length && (warnings[focused.sourceIndex] || showEditor) && <div role="status">
+          {warnings[focused.sourceIndex]} <button className="text-button" disabled={locked || extracting || !!retryingRow}
+            onClick={() => void retryRow(focused)}>{retryingRow === focused.key ? "Reading…" : "Retry this row"}</button>
+        </div>}
         {showEditor && <button className="text-button back-tasks" onClick={() => setShowEditor(false)}>Back to Google Tasks</button>}
         {rows.length > 1 && <label className="field proposal-pick">Proposal
           <select value={focused?.key ?? ""} onChange={event => open(event.target.value)}>
-            {rows.map(row => <option value={row.key} key={row.key}>{row.event.title || "Untitled event"}</option>)}
+            {rows.map(row => <option value={row.key} key={row.key}>{(row.event.title || "Untitled event") + (row.practiceFor ? " · suggested" : "")}</option>)}
           </select>
         </label>}
         {showEditor && focused && <EventEditor key={focused.key} event={focused.event} selected={focused.selected} locked={locked}
           issues={fresh ? checkOf(focused.key)?.issues.filter(issue => issue.kind === "invalid" || issue.kind === "assumption" || issue.kind === "past") ?? [] : []}
-          titleOf={titleOf} focus={fieldFocus}
+          titleOf={titleOf} focus={fieldFocus} reminderLabel={reminderLabel(prefs?.reminders ?? [1440, 60])} practice={!!focused.practiceFor}
           result={results?.rows.find(row => row.key === focused.key)}
           onOpen={results ? () => void commands.openEvent(results.id, focused.key).catch(error => setNotice(errorText(error))) : undefined}
           onEdit={changes => edit(focused.key, changes)} onSelect={on => select(focused.key, on)} />}
@@ -384,13 +514,13 @@ export function CalendarReview({ drafts, zone, preferred, lines, session, snip, 
         const all = selected.length === rows.length;
         setRows(current => current.map(row => ({ ...row, selected: !all })));
       }}>{selected.length === rows.length ? "Select none" : "Select all"}</button>
-      {!results && rows.length < MAX_EVENTS && <button className="text-button" disabled={busy} onClick={addAnother}><Plus size={14} /> Add another</button>}
+      {!results && rows.length < MAX_EVENTS && <button className="text-button" disabled={locked || extracting} onClick={addAnother}><Plus size={14} /> Add another</button>}
       <span className="muted zone">Times in {zone}</span>
       {!results && <button className="primary" disabled={!canAdd} onClick={add}>
         {busy ? "Checking and saving…" : addLabel}</button>}
       {undo && results && <button className="secondary" disabled={busy} onClick={() => void save(() => commands.finishBatch(results.id, true))}>Undo</button>}
-      {results?.rows.some(row => row.status === "retry") && <button className="secondary" disabled={busy}
-        onClick={() => void save(() => commands.finishBatch(results.id, false))}>{busy ? "Trying again…" : "Try saving again"}</button>}
+      {results?.rows.some(row => ["retry", "reminder_retry", "cancel_retry"].includes(row.status)) && <button className="secondary" disabled={busy}
+        onClick={() => void save(() => commands.finishBatch(results.id, false))}>{busy ? "Trying again…" : "Retry unfinished changes"}</button>}
     </footer>
   </section>;
 }

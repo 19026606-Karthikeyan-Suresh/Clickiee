@@ -1,19 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
-import { CalendarDays, Cpu, Download, Keyboard, Link2, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
+import { Bell, CalendarDays, Cpu, Download, Globe, Keyboard, Link2, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { useEvent } from "../ipc/events";
-import { errorText } from "../ipc/types";
+import { errorText, type Calendar } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
 type Server = { name: string; command?: string; args?: string[]; url?: string; gui?: boolean };
+type Site = { site: string; name: string; about: string; calendar_id: string };
+type Practice = { enabled: boolean; sessions: number; minutes: number; day_start: string; day_end: string; buffer_hours: number };
+const REMINDER_CHOICES: [number, string][] = [[10080, "1 week"], [1440, "1 day"], [180, "3 hours"], [60, "1 hour"]];
 type Config = {
   scheduley_url: string; text_model: string; vision_model: string; time_zone: string;
   selection_hotkey: string; snip_hotkey: string; blocklist: string[]; skills: Skill[]; servers: Server[];
   peek_enabled: boolean; highlight_peek: boolean; peek_delay_ms: number; snap_on_double_click: boolean;
   keep_model_minutes: number; show_toggle: boolean; open_hotkey: boolean; toggle_position: [number, number] | null;
   auto_update: boolean; update_dir: string;
+  sites: Site[]; deadline_reminders: number[]; practice: Practice;
 };
 type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; repository: string | null; message: string; enabled: boolean };
 
@@ -40,6 +44,7 @@ export function SettingsView() {
   const [message, setMessage] = useState("");
   const [modelMessage, setModelMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [calendars, setCalendars] = useState<Calendar[] | null>(null);
 
   async function read() {
     const [config, paired] = await invoke<[Config, boolean]>("read_settings");
@@ -52,6 +57,7 @@ export function SettingsView() {
     void read().catch(error => setMessage(errorText(error)));
     void checkModels();
     void invoke<UpdateStatus>("update_status").then(setUpdate).catch(() => {});
+    void invoke<{ calendars: Calendar[] }>("calendars").then(list => setCalendars(list.calendars.filter(calendar => calendar.writable))).catch(() => setCalendars(null));
   }, []);
 
   // The floating button's radial menu flips these settings directly; keep
@@ -60,6 +66,19 @@ export function SettingsView() {
 
   function set<K extends keyof Config>(key: K, value: Config[K]) {
     setConfig(current => current && { ...current, [key]: value });
+  }
+
+  function setPractice<K extends keyof Practice>(key: K, value: Practice[K]) {
+    setConfig(current => current && { ...current, practice: { ...current.practice, [key]: value } });
+  }
+
+  function toggleReminder(minutes: number, on: boolean) {
+    setConfig(current => current && { ...current, deadline_reminders: on
+      ? [...new Set([...current.deadline_reminders, minutes])] : current.deadline_reminders.filter(value => value !== minutes) });
+  }
+
+  function editSite(index: number, changes: Partial<Site>) {
+    setConfig(current => current && { ...current, sites: current.sites.map((site, i) => i === index ? { ...site, ...changes } : site) });
   }
 
   async function save(event: FormEvent<HTMLFormElement> | null, disconnect = false) {
@@ -119,6 +138,46 @@ export function SettingsView() {
         <label className="field">API URL<input type="url" value={config.scheduley_url} placeholder="https://your-scheduley-api.example" onChange={e => set("scheduley_url", e.target.value)} /></label>
         <label className="field">App credential<input type="password" autoComplete="off" value={token} placeholder={paired ? "Saved in Windows Credential Manager" : "sch_…"} onChange={e => setToken(e.target.value)} /></label>
         {paired && <button type="button" className="text-button" disabled={pending} onClick={() => void save(null, true)}><Link2 size={14} /> Disconnect</button>}
+      </section>
+      <section className="card settings-card">
+        <h2><Bell size={18} /> Deadlines</h2>
+        <fieldset className="plain">
+          <legend className="muted">Remind me on this PC before an assignment is due</legend>
+          {REMINDER_CHOICES.map(([minutes, label]) => <label className="check" key={minutes}>
+            <input type="checkbox" checked={config.deadline_reminders.includes(minutes)} onChange={e => toggleReminder(minutes, e.target.checked)} /> {label}</label>)}
+        </fieldset>
+        <p className="muted">Scheduled reminders need the installed Clickiee app.</p>
+        <label className="check"><input type="checkbox" checked={config.practice.enabled} onChange={e => setPractice("enabled", e.target.checked)} /> Suggest practice time before a deadline</label>
+        <fieldset className="plain" disabled={!config.practice.enabled}>
+          <div className="two">
+            <label className="field">Sessions<input type="number" min={0} max={6} value={config.practice.sessions} onChange={e => setPractice("sessions", Number(e.target.value))} /></label>
+            <label className="field">Minutes each<input type="number" min={15} max={240} step={15} value={config.practice.minutes} onChange={e => setPractice("minutes", Number(e.target.value))} /></label>
+          </div>
+          <div className="two">
+            <label className="field">Earliest start<input type="time" value={config.practice.day_start} onChange={e => setPractice("day_start", e.target.value)} /></label>
+            <label className="field">Latest end<input type="time" value={config.practice.day_end} onChange={e => setPractice("day_end", e.target.value)} /></label>
+          </div>
+          <label className="field">Finish practice at least this many hours before the deadline
+            <input type="number" min={0} max={72} value={config.practice.buffer_hours} onChange={e => setPractice("buffer_hours", Number(e.target.value))} /></label>
+        </fieldset>
+        <p className="muted">Practice sessions are proposals in your free time. Nothing is saved until you add them.</p>
+      </section>
+      <section className="card settings-card">
+        <h2><Globe size={18} /> Remembered sites</h2>
+        {!config.sites.length && <p className="muted">Sites you choose to remember from an assignment’s “About this page” box appear here.</p>}
+        {config.sites.map((site, index) => <div className="site-profile" key={site.site}>
+          <strong>{site.site}</strong>
+          <label className="field">Name<input value={site.name} maxLength={60} onChange={e => editSite(index, { name: e.target.value })} /></label>
+          <label className="field">About<textarea rows={2} maxLength={500} value={site.about} onChange={e => editSite(index, { about: e.target.value })} /></label>
+          <label className="field">Calendar
+            {calendars ? <select value={site.calendar_id} onChange={e => editSite(index, { calendar_id: e.target.value })}>
+              <option value="">Default</option>
+              {site.calendar_id && !calendars.some(calendar => calendar.id === site.calendar_id) && <option value={site.calendar_id}>{site.calendar_id}</option>}
+              {calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.name}</option>)}
+            </select> : <input value={site.calendar_id} placeholder="Default" onChange={e => editSite(index, { calendar_id: e.target.value })} />}
+          </label>
+          <button type="button" className="text-button" onClick={() => setConfig(current => current && { ...current, sites: current.sites.filter((_, i) => i !== index) })}>Remove</button>
+        </div>)}
       </section>
       <section className="card settings-card">
         <h2><Cpu size={18} /> Local AI (Ollama)</h2>

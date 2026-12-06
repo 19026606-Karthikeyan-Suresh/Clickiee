@@ -1,6 +1,6 @@
 // The panel: the full surface for typed requests and for results that need
 // review (calendar drafts, guides, tool plans). Opens from hotkeys, the tray,
-// the peek ("Something else...") and the card ("Review and add").
+// the peek, card actions, and automatically detected events.
 
 import { Settings2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import { errorText, type ActionId, type Capture, type Outcome, type Progress, ty
 import { useSurface } from "../motion/useSurface";
 
 const presets: { label: string; action: ActionId; request: string }[] = [
-  { label: "Make it clearer", action: "rewrite", request: "" },
+  { label: "Paraphrase", action: "rewrite", request: "" },
   { label: "Make it shorter", action: "explain", request: "Shorten the selected text. Keep its meaning and language. Return only the shortened text." },
   { label: "Translate", action: "translate", request: "" },
   { label: "Fix the code", action: "explain", request: "Fix any mistakes in the selected code. Return only the corrected code." },
@@ -65,7 +65,7 @@ export function PanelView() {
       setRequest("");
       setShowCommands(false);
       setMode(next.mode === "guide" ? "guide" : modeFor(next.chosen) ??
-        (next.suggestion === "rewrite" || next.suggestion === "highlight" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
+        (next.mode === "selection" || next.suggestion === "rewrite" || next.suggestion === "highlight" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
       setResponse(next.outcome);
       if (next.outcome) {
         automatic.current = next.session;
@@ -277,7 +277,7 @@ export function PanelView() {
               }).catch(() => {});
             }
           }} />}
-        {!response && !loading && ready && mode === "explain" && capture?.selection && <div className="panel-content preset-list reveal">
+        {ready && mode === "explain" && capture?.selection && <div className="panel-content preset-list reveal">
           {presets.map(preset => <button className="secondary" key={preset.label} onClick={() => {
             setRequest(preset.label);
             if (capture) void process(capture.session, preset.request, preset.action);
@@ -287,8 +287,8 @@ export function PanelView() {
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
           onReplace={() => act(session => commands.useAnswer(session, true))} />}
         {response?.kind === "calendar" && capture && <CalendarReview key={capture.session + "-" + revision} drafts={response.drafts} preferred={response.preferred_calendar}
-          lines={response.lines} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"}
-          extracting={!!probing}
+          lines={response.lines} page={response.page} zone={capture.time_zone} session={capture.session} snip={capture.mode === "snip"}
+          extracting={!!probing} warnings={capture.scan_warnings}
           autoFocus={surface.shown && capture.automatic_calendar && manuallyChosen.current !== capture.session} />}
         {response?.kind === "guide" && <GuideView steps={response.steps} step={step}
           onStep={delta => act(session => commands.guideStep(session, delta))} onExit={() => act(commands.dismiss)} />}

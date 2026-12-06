@@ -13,7 +13,7 @@ use crate::{
     },
     interaction::Event,
     platform::{Displays, Native, TextAccess, accessibility},
-    services::{mcp, privacy, settings},
+    services::{mcp, page::{self, PageInfo}, privacy, settings},
 };
 use serde::Serialize;
 use std::{
@@ -66,6 +66,7 @@ pub async fn process(
             active.model_job += 1;
             active.view.calendar_pending = false;
             active.view.automatic_calendar = false;
+            active.view.scan_warnings.clear();
             if action != Some(ActionId::Press) {
                 active.view.activation = None;
             }
@@ -82,6 +83,7 @@ pub async fn process(
     let action = pipeline::resolve(action, &settings, &context, &request).await?;
     let outcome = run_action(&app, session, job, action, request, PANEL, request_id).await?;
     state.with_session(session, |active| {
+        if active.model_job != job { return; }
         active.view.chosen = Some(action);
         active.view.outcome = Some(outcome.clone());
     });
@@ -96,6 +98,84 @@ fn clear_overlay(app: &AppHandle, session: u64) {
         drop(overlay);
         state.surfaces.render_overlay(app);
     }
+}
+
+/// Retry only the scrubbed source row. The webview merges this proposal into
+/// the existing editor row, keeping the user's changes and selection.
+#[tauri::command]
+pub async fn retry_schedule_row(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    index: usize,
+) -> Result<crate::services::calendar::Draft, String> {
+    allow(&window, &[PANEL])?;
+    let state = app.state::<AppState>();
+    let (row, config, job) = state
+        .with_session(session, |active| {
+            if active.running || active.view.calendar_pending {
+                return None;
+            }
+            let row = active.image.as_ref()?.schedule.get(index)?;
+            Some((row.clone(), active.config.clone(), active.model_job))
+        })
+        .flatten()
+        .ok_or("That scanned row is unavailable.")?;
+    let _working = status::begin(&app, Some(ActionId::Calendar));
+    let context = crate::platform::Context {
+        text: row.text(),
+        ..Default::default()
+    };
+    let proposals = crate::services::ai::drafts(&config, &context,
+        "Read this single schedule row. Keep the printed title, notes, explicit year and room alternatives. Use only the supplied OCR readings.", |_| {}).await?;
+    let [proposed] = proposals
+        .try_into()
+        .map_err(|_: Vec<_>| "Could not resolve this row. You can edit its details.")?;
+    state.check(session)?;
+    if state.with_session(session, |active| active.model_job) != Some(job) {
+        return Err("The scan was replaced.".into());
+    }
+    Ok(row.reconcile(proposed, &config.time_zone))
+}
+
+/// Applies a name and notes the user entered for an assignment page, and
+/// remembers them for the site when asked. Returns the updated event.
+#[tauri::command]
+pub fn apply_page_context(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    name: String,
+    about: String,
+    remember: bool,
+) -> Result<(crate::services::calendar::Draft, PageInfo), String> {
+    allow(&window, &[PANEL])?;
+    let state = app.state::<AppState>();
+    state.check(session)?;
+    let clip = |text: &str, max: usize| -> String {
+        privacy::scrub(text.trim()).0.chars().take(max).collect::<String>().trim().to_owned()
+    };
+    let (deadline, site) = state
+        .with_session(session, |active| (active.deadline.clone(), active.context.site.clone()))
+        .ok_or("The capture has expired.")?;
+    let deadline = deadline.ok_or("This page has no deadline to update.")?;
+    let site = if site.contains(privacy::MASK) { String::new() } else { site };
+    let remember = remember && !site.is_empty();
+    let page = PageInfo { site, name: clip(&name, 60), about: clip(&about, 500), remembered: remember };
+    if remember {
+        let mut config = settings::load(&app)?;
+        config.remember_site(&page.site, &page.name, &page.about);
+        settings::save(&app, &config)?;
+        state.with_session(session, |active| active.config.sites.clone_from(&config.sites));
+    }
+    let draft = page::decorate(&deadline, &page);
+    state.check(session)?;
+    state.with_session(session, |active| {
+        if let Some(Outcome::Calendar { page: slot, .. }) = &mut active.view.outcome {
+            *slot = Some(page.clone());
+        }
+    });
+    Ok((draft, page))
 }
 
 #[tauri::command]
@@ -238,8 +318,11 @@ pub async fn use_answer(
         Native::replace(&source, &text, owner, || {
             if let Some(generation) = pointer_generation {
                 verify_cursor_selection(worker, generation, blocklist)?;
-            } else if Native::selection(&source, &blocklist)?.1 != fingerprint {
-                return Err("The selection changed. Capture it again before replacing it.".into());
+            } else {
+                let (_, current, editable) = Native::selection(&source, &blocklist)?;
+                if !editable || current != fingerprint {
+                    return Err("The selection changed. Capture editable text again before replacing it.".into());
+                }
             }
             state.check(session)
         })

@@ -139,6 +139,7 @@ pub async fn save_settings(
     }
     config.peek_delay_ms = config.peek_delay_ms.clamp(250, 3000);
     config.keep_model_minutes = config.keep_model_minutes.min(24 * 60);
+    config.sanitize_deadlines();
     // The button position is saved by dragging, not by this form.
     config.toggle_position = prior.toggle_position;
     // Alt+Shift+C is turned on and off by its switch, not by this form.
@@ -175,6 +176,21 @@ pub async fn save_settings(
     toggle::update(&app);
     let _ = app.emit_to(TOGGLE, "quick-settings", quick);
     Ok(())
+}
+
+/// What the calendar review needs from the deadline settings.
+#[derive(Serialize)]
+pub struct DeadlinePreferences {
+    pub reminders: Vec<u32>,
+    pub practice: settings::Practice,
+}
+
+#[tauri::command]
+pub fn deadline_preferences(app: AppHandle, window: WebviewWindow) -> Result<DeadlinePreferences, String> {
+    allow(&window, &[PANEL])?;
+    let mut config = settings::load(&app)?;
+    config.sanitize_deadlines();
+    Ok(DeadlinePreferences { reminders: config.deadline_reminders, practice: config.practice })
 }
 
 #[tauri::command]

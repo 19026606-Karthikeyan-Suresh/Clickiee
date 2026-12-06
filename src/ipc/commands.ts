@@ -4,7 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   ActionId, Badge, Booking, CalendarList, Candidate, Capture, Card, Chosen, TaskChange, TaskMove, TaskReview, Generation, MenuLayout, ModelStatus, Outcome, Overlay, Peek,
-  Placement, QuickSetting, QuickSettings, Results, Review, Snapshot,
+  DeadlinePreferences, Draft, PageInfo, Placement, PracticePlan, QuickSetting, QuickSettings, Results, Review, Snapshot,
 } from "./types";
 
 export const commands = {
@@ -38,6 +38,11 @@ export const commands = {
   openSettings: () => invoke<void>("open_settings"),
 
   // Calendar review (panel)
+  retryScheduleRow: (session: number, index: number) => invoke<Draft>("retry_schedule_row", { session, index }),
+  applyPageContext: (session: number, name: string, about: string, remember: boolean) =>
+    invoke<[Draft, PageInfo]>("apply_page_context", { session, name, about, remember }),
+  planPractice: (session: number, due: Draft) => invoke<PracticePlan>("plan_practice", { session, due }),
+  deadlinePreferences: () => invoke<DeadlinePreferences>("deadline_preferences"),
   calendars: () => invoke<CalendarList>("calendars"),
   calendarReview: (session: number, drafts: Candidate[], viewWeek: string | null, refresh: boolean) =>
     invoke<Review>("calendar_review", { session, drafts, viewWeek, refresh }),

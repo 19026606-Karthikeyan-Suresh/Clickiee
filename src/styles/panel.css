@@ -70,3 +70,6 @@ summary { color: var(--muted); cursor: pointer; }
 .settings-card h2 { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
 .mono { font-family: "Cascadia Mono", Consolas, monospace; }
 .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
+
+.site-profile { border-top: 1px solid #2a3a30; padding: 8px 0 2px; }
+.site-profile:first-of-type { border-top: 0; }

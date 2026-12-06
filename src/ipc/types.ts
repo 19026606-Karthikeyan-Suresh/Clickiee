@@ -12,6 +12,7 @@ export type Activation = { id: string; action: "Invoke" | "Toggle"; control: str
 export type Draft = {
   title: string; start: string; end: string; all_day: boolean;
   time_zone: string; location: string; notes: string;
+  assignment_reminder?: boolean;
   assumptions?: { assumed_end: boolean; ambiguous_date: string; alternative_venues: string[] };
 };
 export type Step = { instruction: string; rect: Rect };
@@ -51,14 +52,21 @@ export type TaskReview = {
 };
 export type TaskChange = { operation_id: string; version: string; planned_date: string };
 export type TaskMove = { status: "applied" | "conflict" | "failed"; task: Task | null; message: string; retryable: boolean };
-export type SaveStatus = "pending" | "added" | "retry" | "failed" | "undone" | "undo_failed";
+export type SaveStatus = "pending" | "added" | "retry" | "reminder_retry" | "cancel_retry" | "failed" | "undone" | "undo_failed";
 export type SaveRow = { key: string; title: string; status: SaveStatus; message: string; link?: string };
 export type Results = { kind: "results"; id: string; rows: SaveRow[]; undo_ms: number };
 export type Booking = Results | { kind: "review"; changed: string[] };
+/** The page an assignment deadline was read from (src-tauri/src/services/page.rs). */
+export type PageInfo = { site: string; name: string; about: string; remembered: boolean };
+export type PracticePlan = { drafts: Draft[]; notice: string | null };
+export type DeadlinePreferences = {
+  reminders: number[];
+  practice: { enabled: boolean; sessions: number; minutes: number; day_start: string; day_end: string; buffer_hours: number };
+};
 export type Call = { server: string; tool: string; arguments: Record<string, unknown> };
 
 export type Outcome =
-  | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[] }
+  | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[]; page?: PageInfo }
   | { kind: "answer"; text: string; replace: boolean; original: string | null }
   | { kind: "guide"; steps: Step[] }
   | { kind: "agent"; id: string; plan: { steps: Call[] } }
@@ -68,6 +76,7 @@ export type Outcome =
 export type Capture = {
   session: number; mode: Mode; redactions: number; selection: boolean; ready: boolean;
   message: string; time_zone: string; calendar_pending: boolean; automatic_calendar: boolean;
+  scan_warnings: string[];
   suggestion: Suggestion | null;
   activation: Activation | null;
   offers: Offer[];

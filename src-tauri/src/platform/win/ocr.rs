@@ -9,24 +9,138 @@ use windows::{
     Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap},
     Media::Ocr::OcrEngine,
     Storage::Streams::DataWriter,
-    Win32::System::WinRT::*,
 };
+use super::WinRtSession;
 
-struct WinRtSession;
-impl WinRtSession {
-    fn new() -> Option<Self> {
-        unsafe { RoInitialize(RO_INIT_MULTITHREADED).ok().map(|_| Self) }
-    }
-}
-impl Drop for WinRtSession {
-    fn drop(&mut self) {
-        unsafe {
-            RoUninitialize();
+/// The extent of dark ink inside this ruled cell, in frame-local coordinates.
+fn text_bounds(frame: &Frame, area: Rect) -> Rect {
+    let (mut left, mut right, mut top, mut bottom) = (area.right(), area.x, area.bottom(), area.y);
+    for y in area.y..area.bottom() {
+        for x in area.x..area.right() {
+            let i = ((y * frame.rect.w + x) * 4) as usize;
+            if frame.pixels[i..i + 3].iter().all(|&v| v < 140) {
+                left = left.min(x);
+                right = right.max(x + 1);
+                top = top.min(y);
+                bottom = bottom.max(y + 1);
+            }
         }
     }
+    if right <= left {
+        return area;
+    }
+    Rect::new(left, top, right - left, bottom - top)
 }
 
-pub fn mask(mut frame: Frame, vision: bool) -> Result<Masked, String> {
+/// Enlarge a cell in memory, excluding the rules. Interpolation retains letter
+/// shapes on small room codes that the full-page recognizer often confuses.
+fn read_cell(
+    engine: &OcrEngine,
+    frame: &Frame,
+    area: Rect,
+    max: i32,
+    scale: i32,
+) -> Option<String> {
+    let ink = text_bounds(frame, area);
+    let (mut best, mut covered) = read_enlarged(engine, frame, area, max, scale)?;
+    if covered + 3 >= ink.right() {
+        return Some(best);
+    }
+    // A missed suffix is visible as ink beyond every recognized word. Try a
+    // tighter crop at two sizes and keep the reading covering the most ink.
+    let pad = (ink.h / 2).clamp(6, 16);
+    let tight =
+        Rect::new(ink.x - pad, ink.y - pad, ink.w + 2 * pad, ink.h + 2 * pad).intersection(area)?;
+    let interior = Rect::new(area.x + 1, area.y + 1, area.w - 2, area.h - 2);
+    for (crop, zoom) in [(interior, 2), (tight, 2), (tight, 4)] {
+        if let Some((value, right)) = read_enlarged(engine, frame, crop, max, zoom)
+            && right > covered
+            && value.chars().count() >= best.chars().count()
+        {
+            best = value;
+            covered = right;
+        }
+        if covered + 3 >= ink.right() {
+            break;
+        }
+    }
+    Some(best)
+}
+
+fn read_enlarged(
+    engine: &OcrEngine,
+    frame: &Frame,
+    area: Rect,
+    max: i32,
+    scale: i32,
+) -> Option<(String, i32)> {
+    let scale = scale.min(max / area.w).min(max / area.h);
+    if scale < 2 || area.area() * i64::from(scale * scale) > 3_000_000 {
+        return None;
+    }
+    let w = area.w * scale;
+    let h = area.h * scale;
+    let mut pixels = Vec::with_capacity((w * h * 4) as usize);
+    for y in 0..h {
+        let y0 = area.y + y / scale;
+        let y1 = (y0 + 1).min(area.bottom() - 1);
+        for x in 0..w {
+            let x0 = area.x + x / scale;
+            let x1 = (x0 + 1).min(area.right() - 1);
+            let gray = |x, y| {
+                let i = ((y * frame.rect.w + x) * 4) as usize;
+                (i32::from(frame.pixels[i])
+                    + 2 * i32::from(frame.pixels[i + 1])
+                    + i32::from(frame.pixels[i + 2]))
+                    / 4
+            };
+            let dx = x % scale;
+            let dy = y % scale;
+            let top = gray(x0, y0) * (scale - dx) + gray(x1, y0) * dx;
+            let bottom = gray(x0, y1) * (scale - dx) + gray(x1, y1) * dx;
+            let v = ((top * (scale - dy) + bottom * dy) / (scale * scale)) as u8;
+            pixels.extend_from_slice(&[v, v, v, 255]);
+        }
+    }
+    let enlarged = Frame::new(Rect::new(0, 0, w, h), pixels).ok()?;
+    let writer = DataWriter::new().ok()?;
+    writer.WriteBytes(&enlarged.pixels).ok()?;
+    let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
+        &writer.DetachBuffer().ok()?,
+        BitmapPixelFormat::Bgra8,
+        w,
+        h,
+    )
+    .ok()?;
+    let result = engine.RecognizeAsync(&bitmap).ok()?.join().ok()?;
+    let mut right = area.x;
+    for line in result.Lines().ok()? {
+        for word in line.Words().ok()? {
+            let bounds = word.BoundingRect().ok()?;
+            right = right.max(area.x + ((bounds.X + bounds.Width) / scale as f32).ceil() as i32);
+        }
+    }
+    Some((
+        result
+            .Text()
+            .ok()?
+            .to_string()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" "),
+        right,
+    ))
+}
+
+pub fn mask(frame: Frame, vision: bool) -> Result<Masked, String> {
+    scan(frame, vision, |_| true)
+}
+
+pub fn scan(
+    mut frame: Frame,
+    vision: bool,
+    mut progress: impl FnMut(&crate::services::schedule::ScheduleRow) -> bool,
+) -> Result<Masked, String> {
     let error = |_| "Capture paused: Windows OCR could not verify the image.".to_owned();
     let _runtime = WinRtSession::new().ok_or("Windows OCR could not initialize.")?;
     let max = OcrEngine::MaxImageDimension().map_err(error)? as i32;
@@ -127,20 +241,47 @@ pub fn mask(mut frame: Frame, vision: bool) -> Result<Masked, String> {
             .iter()
             .any(|span| span.start < range.end && range.start < span.end)
     };
-    let layout = super::super::layout::table(
-        &words
-            .iter()
-            .map(|(range, area)| super::super::layout::Word {
-                text: if secret(range) {
-                    privacy::MASK
-                } else {
-                    &text[range.clone()]
-                },
-                rect: *area,
-            })
-            .collect::<Vec<_>>(),
-    )
-    .map(|table| privacy::scrub(&table).0);
+    let safe_words = words
+        .iter()
+        .map(|(range, area)| super::super::layout::Word {
+            text: if secret(range) {
+                privacy::MASK
+            } else {
+                &text[range.clone()]
+            },
+            rect: *area,
+        })
+        .collect::<Vec<_>>();
+    let grid = (!vision)
+        .then(|| super::super::layout::ruled_grid(&frame, &safe_words))
+        .flatten();
+    let schedule = grid
+        .as_ref()
+        .map(|rows| {
+            crate::services::schedule::read(
+                rows,
+                |area, scale| read_cell(&engine, &frame, area, max, scale),
+                &mut progress,
+            )
+        })
+        .unwrap_or_default();
+    let layout = grid
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| {
+                    format!(
+                        "| {} |",
+                        row.into_iter()
+                            .map(|cell| cell.text.replace('|', "/"))
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .or_else(|| super::super::layout::table(&safe_words))
+        .map(|table| privacy::scrub(&table).0);
     let lines = lines
         .into_iter()
         .filter_map(|(line, rect)| {
@@ -158,6 +299,7 @@ pub fn mask(mut frame: Frame, vision: bool) -> Result<Masked, String> {
         rect,
         text,
         layout,
+        schedule,
         lines,
         png,
         redactions,
@@ -178,6 +320,15 @@ mod tests {
         let Ok(path) = std::env::var("CLICKIEE_OCR_IMAGE") else {
             return;
         };
+        let masked = mask(image_file(&path), false).unwrap();
+        println!(
+            "--- OCR text ---\n{}\n--- layout ---\n{}",
+            masked.text,
+            masked.layout.unwrap_or_default()
+        );
+    }
+
+    fn image_file(path: &str) -> Frame {
         let mut decoder =
             png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap()));
         decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::ALPHA);
@@ -195,17 +346,104 @@ mod tests {
             };
             bgra.extend_from_slice(&[b, g, r, 255]);
         }
-        let frame =
-            Frame::new(Rect::new(0, 0, info.width as i32, info.height as i32), bgra).unwrap();
-        let masked = mask(frame, false).unwrap();
-        println!(
-            "--- OCR text ---
-{}
---- layout ---
-{}",
-            masked.text,
-            masked.layout.unwrap_or_default()
-        );
+        Frame::new(Rect::new(0, 0, info.width as i32, info.height as i32), bgra).unwrap()
+    }
+
+    #[test]
+    #[ignore = "requires an installed English Windows OCR language pack"]
+    fn windows_ocr_workshop_schedule_opens_once_with_nine_proposals() {
+        use crate::interaction::{Effect, Event, Machine, Surface};
+        use std::time::Instant;
+        let mut machine = Machine::default();
+        let now = Instant::now();
+        machine.step(Event::SnapRequested, now);
+        machine.step(Event::PointerDown((0, 0)), now);
+        machine.step(Event::PointerUp((950, 1180)), now);
+        let session = machine.snapshot().session;
+        let mut shown = 0;
+        let mut drafts = vec![];
+        let frame = image_file(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/workshop-schedule.png"
+        ));
+        let image = scan(frame, false, |row| {
+            drafts.push(row.draft("Asia/Singapore"));
+            for effect in machine.step(
+                Event::Ready {
+                    session,
+                    surface: Surface::Panel,
+                },
+                now,
+            ) {
+                if let Effect::Show {
+                    surface: Surface::Panel,
+                    ..
+                } = effect
+                {
+                    assert_eq!(drafts.len(), 1);
+                    shown += 1;
+                }
+            }
+            true
+        })
+        .unwrap();
+        assert_eq!((shown, image.schedule.len(), drafts.len()), (1, 9, 9));
+        let dry_run = "Set up equipment, test workflow and projector; review setup for EXCOs.";
+        let expected = [
+            ("Dry Run #2", "2026-11-13", dry_run),
+            (
+                "Lesson 2: Version Control",
+                "2026-11-18",
+                "Collaborative development and workflow using GitHub.",
+            ),
+            ("Dry Run #3", "2026-01-08", dry_run),
+            (
+                "Lesson 3: Modern Frameworks (Part 1)",
+                "2026-01-13",
+                "Introduction to building applications with React and Next.js.",
+            ),
+            ("Dry Run #4", "2027-01-15", dry_run),
+            (
+                "Lesson 4: Modern Frameworks (Part 2) / Project Consultation",
+                "2027-01-20",
+                "Advanced React/Next.js concepts and live deployment with Vercel.",
+            ),
+            ("Dry Run #5", "2027-01-22", dry_run),
+            (
+                "Lesson 5: Backend & Support",
+                "2027-01-27",
+                "Database integration using Supabase and dedicated project consultation.",
+            ),
+            ("Dry Run #6", "2027-02-19", dry_run),
+        ];
+        for (draft, (title, day, notes)) in drafts.iter().zip(expected) {
+            assert_eq!(draft.title, title);
+            assert_eq!(draft.notes, notes);
+            assert_eq!(draft.start, format!("{day}T18:00"));
+            assert_eq!(draft.end, format!("{day}T22:00"));
+            assert_eq!(
+                draft.assumptions.alternative_venues,
+                ["SR B5.07/08", "SR B5.11/12"]
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "requires an installed English Windows OCR language pack"]
+    fn windows_ocr_assignment_deadline_reads_one_deadline() {
+        let frame = image_file(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/assignment-deadline.png"
+        ));
+        let image = scan(frame, false, |_| true).unwrap();
+        assert!(image.schedule.is_empty());
+        let now = "2026-12-06T00:00:00Z".parse().unwrap();
+        let found =
+            crate::services::deadline::from_page(&image.text, chrono_tz::Asia::Singapore, now)
+                .expect("one deadline");
+        assert_eq!(found.draft.title, "Topic 1 checklist due");
+        assert_eq!(found.draft.start, "2026-12-14T22:00");
+        assert!(found.details.iter().any(|detail| detail == "Unlimited attempts"));
     }
 
     #[test]

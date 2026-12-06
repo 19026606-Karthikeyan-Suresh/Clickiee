@@ -183,3 +183,9 @@
   .week-body { max-height: 245px; }
   .review-title { flex-basis: 55%; }
 }
+
+.page-context { margin: 8px 0; border: 1px solid var(--edge); border-radius: 8px; padding: 6px 10px; background: #101814; }
+.page-context summary { cursor: pointer; font-size: 12px; font-weight: 600; color: #c3d4c9; }
+.page-context fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.page-context textarea { resize: vertical; }
+.event-editor .suggested { margin: 0 0 6px; }

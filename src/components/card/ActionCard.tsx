@@ -31,7 +31,7 @@ export function decision(outcome: Outcome): { label: string; kind: "copy" | "rep
       label: outcome.preview.state === "On" ? "Turn it off" : outcome.preview.state === "Off" ? "Turn it on" : "Press it",
       kind: "press",
     };
-    case "calendar": return { label: "Review and add", kind: "expand" };
+    case "calendar": return { label: "Open calendar", kind: "expand" };
     case "guide": return { label: "Show me the steps", kind: "expand" };
     case "agent": return { label: "Review the plan", kind: "expand" };
   }

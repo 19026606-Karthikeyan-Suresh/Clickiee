@@ -181,8 +181,8 @@ pub fn start(
                                 if !same(uia, &hit[0], &target.element) {
                                     return None;
                                 }
-                                let selected = selection(uia, &hit)?;
-                                (Some(digest(&selected)) == target.fingerprint).then_some(())
+                                let selected = selected_range(uia, &hit)?;
+                                (selected.editable && Some(digest(&selected.text)) == target.fingerprint).then_some(())
                             })
                             .ok_or_else(|| {
                                 "The selection changed. Reopen the panel at the target.".to_owned()
@@ -321,10 +321,6 @@ fn text_pattern(
     })
 }
 
-fn selection(uia: &IUIAutomation, hit: &[IUIAutomationElement]) -> Option<String> {
-    selected_range(uia, hit).map(|found| found.text)
-}
-
 struct Selected {
     text: String,
     range: IUIAutomationTextRange,
@@ -333,7 +329,7 @@ struct Selected {
 
 /// Whether the focused element holding a selection accepts typing: its
 /// ValuePattern says so, or else the text itself isn't marked read-only.
-fn editable(focus: &IUIAutomationElement, range: &IUIAutomationTextRange) -> bool {
+pub(super) fn editable(focus: &IUIAutomationElement, range: &IUIAutomationTextRange) -> bool {
     unsafe {
         if let Ok(value) =
             focus.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)

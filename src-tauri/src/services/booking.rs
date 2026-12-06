@@ -1,12 +1,14 @@
 use crate::{
     app::{self, AppState},
+    platform::win::reminder,
     services::{
         ai::MAX_EVENTS,
         calendar::{self, Candidate, Client, Draft, Mutation, Schedule},
+        practice,
         settings,
     },
 };
-use chrono::{NaiveDate, Utc};
+use chrono::{NaiveDate, NaiveTime, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -45,6 +47,7 @@ pub struct ResultRow {
 
 struct Entry {
     mutation: Mutation,
+    assignment_reminder: bool,
     result: ResultRow,
     undo: Option<Mutation>,
 }
@@ -61,7 +64,7 @@ pub struct Bookings(Mutex<Vec<Batch>>);
 
 impl Batch {
     fn pending(&self) -> bool {
-        self.rows.iter().any(|entry| entry.result.status == "retry")
+        self.rows.iter().any(|entry| matches!(entry.result.status, "retry" | "reminder_retry" | "cancel_retry"))
     }
 }
 
@@ -223,6 +226,68 @@ pub async fn calendar_review(
     Ok(review)
 }
 
+#[derive(Serialize)]
+pub struct PracticePlan {
+    pub drafts: Vec<Draft>,
+    pub notice: Option<String>,
+}
+
+/// Practice sessions in free time before a deadline. Nothing is written: the
+/// panel shows them as proposals the user may add.
+#[tauri::command]
+pub async fn plan_practice(
+    app: AppHandle,
+    window: WebviewWindow,
+    session: u64,
+    due: Draft,
+) -> Result<PracticePlan, String> {
+    app::allow(&window, &["panel"])?;
+    let state = app.state::<AppState>();
+    state.check(session)?;
+    let mut config = settings::load(&app)?;
+    config.sanitize_deadlines();
+    let none = PracticePlan { drafts: Vec::new(), notice: None };
+    if !config.practice.enabled || config.practice.sessions == 0 { return Ok(none); }
+    let zone: Tz = config.time_zone.parse().map_err(|_| "The configured time zone is invalid.")?;
+    let due = due.normalized()?;
+    let (deadline, _) = due.bounds()?;
+    let now = Utc::now();
+    if deadline <= now { return Ok(none); }
+    let time = |text: &str| NaiveTime::parse_from_str(text, "%H:%M").map_err(|_| "The practice hours are invalid.");
+    let prefs = practice::Prefs {
+        sessions: config.practice.sessions,
+        minutes: config.practice.minutes,
+        day_start: time(&config.practice.day_start)?,
+        day_end: time(&config.practice.day_end)?,
+        buffer: chrono::Duration::hours(i64::from(config.practice.buffer_hours)),
+    };
+    // Calendars are read at most this far back from the deadline.
+    let from = now.max(deadline - chrono::Duration::days(120));
+    let first = from.with_timezone(&zone).date_naive();
+    let last = deadline.with_timezone(&zone).date_naive() + chrono::Duration::days(1);
+    let mut busy = Vec::new();
+    let mut notice = None;
+    let unconnected = "Connect Scheduley to fit practice around your calendar.";
+    match connection(&app) {
+        Ok((client, identity)) => match schedule(&client, identity, zone, first, last).await {
+            Ok(found) => {
+                if !found.complete {
+                    notice = Some("Couldn\u{2019}t see every calendar. Check these times.".to_owned());
+                }
+                busy = found.busy;
+            }
+            Err(_) => notice = Some(unconnected.to_owned()),
+        },
+        Err(_) => notice = Some(unconnected.to_owned()),
+    }
+    let drafts = practice::plan(&due.title, deadline, from, &busy, zone, &prefs);
+    if drafts.is_empty() && notice.is_none() {
+        notice = Some("No free time fits before the deadline.".into());
+    }
+    state.check(session)?;
+    Ok(PracticePlan { drafts, notice })
+}
+
 #[tauri::command]
 pub async fn add_selected(
     app: AppHandle,
@@ -242,6 +307,7 @@ pub async fn add_selected(
         return Err(format!("Select up to {MAX_EVENTS} events to add."));
     }
     let (client, identity) = connection(&app)?;
+    let leads = reminder_leads(&app)?;
     if identity != approved_connection {
         return Err(
             "The Scheduley connection changed. Refresh the calendar list before adding events."
@@ -257,6 +323,7 @@ pub async fn add_selected(
         {
             return Err("Each selected event must be unique.".into());
         }
+        let assignment_reminder = selected.event.assignment_reminder == Some(true);
         let event = selected.event.normalized()?;
         let title = event.title.clone();
         let current = client.preview(&event).await?;
@@ -264,6 +331,7 @@ pub async fn add_selected(
             changed.push(selected.key.clone());
         }
         entries.push(Entry {
+            assignment_reminder,
             mutation: Mutation {
                 operation_id: Uuid::new_v4(),
                 calendar_id: selected.calendar_id,
@@ -286,7 +354,7 @@ pub async fn add_selected(
     }
     state.check(session)?;
     let id = Uuid::new_v4();
-    apply(&client, &mut entries).await;
+    apply(&client, &mut entries, &app.config().identifier, &leads).await;
     forget_schedules();
     let undo_until = Instant::now() + Duration::from_secs(4);
     let output = result(&entries, id, undo_until);
@@ -335,7 +403,50 @@ pub(super) fn safe_link(link: &str) -> bool {
     })
 }
 
-async fn apply(client: &Client, entries: &mut [Entry]) {
+fn reminder_leads(app: &AppHandle) -> Result<Vec<u32>, String> {
+    let mut config = settings::load(app)?;
+    config.sanitize_deadlines();
+    Ok(config.deadline_reminders)
+}
+
+fn schedule_reminder(entry: &mut Entry, app_id: &str, leads: &[u32]) {
+    let event = entry.mutation.event.as_ref().expect("create mutation");
+    let (due, _) = event.bounds().expect("validated before save");
+    entry.result.status = "added";
+    let at = reminder::deliveries(due, Utc::now(), leads);
+    if at.is_empty() {
+        entry.result.message = "Added. The deadline has passed.";
+        return;
+    }
+    let local = due.with_timezone(&event.zone().expect("validated before save"));
+    let date = format!("Due {} ({})", local.format("%b %e at %H:%M"), event.time_zone);
+    match reminder::schedule(app_id, entry.mutation.operation_id, &at, &event.title, &date) {
+        Ok(()) => entry.result.message = "Added with a Windows reminder.",
+        Err(_) => {
+            entry.result.status = "reminder_retry";
+            entry.result.message = "Event added. Windows could not schedule the reminder. Check Clickiee’s notification settings and retry.";
+        }
+    }
+}
+
+fn cancel_reminder(entry: &mut Entry, app_id: &str) {
+    if entry.assignment_reminder && reminder::cancel(app_id, entry.mutation.operation_id).is_err() {
+        entry.result.status = "cancel_retry";
+        entry.result.message = "Event removed. Retry to clear its Windows reminder.";
+    } else {
+        entry.result.status = "undone";
+        entry.result.message = "Undone";
+    }
+}
+
+async fn apply(client: &Client, entries: &mut [Entry], app_id: &str, leads: &[u32]) {
+    for entry in entries.iter_mut() {
+        match entry.result.status {
+            "reminder_retry" => schedule_reminder(entry, app_id, leads),
+            "cancel_retry" => cancel_reminder(entry, app_id),
+            _ => {}
+        }
+    }
     for entry in entries
         .iter_mut()
         .filter(|entry| matches!(entry.result.status, "pending" | "retry"))
@@ -352,6 +463,7 @@ async fn apply(client: &Client, entries: &mut [Entry]) {
                     version: Some(event.version),
                     event: None,
                 });
+                if entry.assignment_reminder { schedule_reminder(entry, app_id, leads); }
             }
             Ok(None) => unreachable!("create requires an event receipt"),
             Err(err) => {
@@ -376,6 +488,7 @@ pub async fn finish_batch(
         .try_lock()
         .map_err(|_| "A calendar change is already in progress.")?;
     let (client, identity) = connection(&app)?;
+    let leads = reminder_leads(&app)?;
     let mut batch = {
         let mut lock = state.bookings.0.lock().unwrap();
         let index = lock
@@ -396,9 +509,8 @@ pub async fn finish_batch(
         for (entry, mutation) in calls {
             match client.mutate(&mutation).await {
                 Ok(_) => {
-                    entry.result.status = "undone";
-                    entry.result.message = "Undone";
                     entry.result.link = None;
+                    cancel_reminder(entry, &app.config().identifier);
                 }
                 Err(err) => {
                     entry.result.status = "undo_failed";
@@ -407,7 +519,7 @@ pub async fn finish_batch(
             }
         }
     } else {
-        apply(&client, &mut batch.rows).await;
+        apply(&client, &mut batch.rows, &app.config().identifier, &leads).await;
         if batch.rows.iter().any(|entry| entry.undo.is_some()) {
             batch.undo_until = Instant::now() + Duration::from_secs(4);
         }

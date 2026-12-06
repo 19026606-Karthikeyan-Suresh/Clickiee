@@ -35,7 +35,10 @@ pub fn mentions_event(text: &str) -> bool {
         Regex::new(r"(?i)\b(lets meet|let['’]s meet|meet(?:ing)?|appointment|schedule|reschedule|book|interview|calendar invite|call|lunch|dinner|sync|workshop|training|session|class|lecture|tutorial|seminar|webinar|rehearsal|dry run|exam|deadline|conference|talk|event)s?\b").unwrap()
     });
     let when = DATE.is_match(text) || TIME.is_match(text);
-    (EVENT.is_match(text) && when)
+    static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:assignment|homework|quiz|assessment|coursework|essay|problem set|submission)s?\b").unwrap());
+    static DUE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:due|deadline|submit by)\b").unwrap());
+    (ASSIGNMENT.is_match(text) && DUE.is_match(text) && DATE.is_match(text))
+        || (EVENT.is_match(text) && when)
         || (DATE.find_iter(text).take(2).count() >= 2 && TIME.find_iter(text).take(2).count() >= 2)
 }
 

@@ -9,11 +9,25 @@ pub mod display;
 pub mod hooks;
 pub mod ocr;
 pub mod overlay;
+pub mod reminder;
 pub mod uia;
 pub mod window;
 
 use super::*;
 use windows_sys::Win32::Foundation::RECT;
+use windows::Win32::System::WinRT::{RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED};
+
+struct WinRtSession;
+impl WinRtSession {
+    fn new() -> Option<Self> {
+        unsafe { RoInitialize(RO_INIT_MULTITHREADED).ok().map(|_| Self) }
+    }
+}
+impl Drop for WinRtSession {
+    fn drop(&mut self) {
+        unsafe { RoUninitialize(); }
+    }
+}
 
 pub(crate) fn rect_from(rect: RECT) -> Rect {
     Rect {
@@ -79,7 +93,7 @@ impl TextRecognition for Windows {
 }
 
 impl TextAccess for Windows {
-    fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32]), String> {
+    fn selection(source: &Source, blocklist: &[String]) -> Result<(Context, [u8; 32], bool), String> {
         clipboard::selection(source, blocklist)
     }
     fn copy(text: &str, owner: isize) -> Result<(), String> {
