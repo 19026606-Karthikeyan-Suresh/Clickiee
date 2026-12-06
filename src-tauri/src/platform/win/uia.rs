@@ -7,7 +7,7 @@ use crate::{
     platform::{BLOCKED, Context, Point, Rect},
     services::{privacy, signals},
     walkthrough::{
-        Role, TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
+        Miss, Role, TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
         matching::{self, Candidate},
     },
 };
@@ -204,8 +204,8 @@ pub struct FindResult {
     /// Up to eight plausible controls (desktop pixels) when no single one is
     /// confident, for snapping a vision box to a real control.
     pub ambiguous: Vec<Rect>,
-    /// A control with exactly this name exists but is scrolled out of view.
-    pub offscreen: bool,
+    /// Why a control that exists is not shown: disabled, or scrolled out of view.
+    pub miss: Option<Miss>,
 }
 
 /// Where a remembered walkthrough control is.
@@ -1173,26 +1173,14 @@ fn find(
 ) -> Result<(FindResult, Option<IUIAutomationElement>), String> {
     let label = matching::normalize(&spec.label);
     let mut walked = walk_windows(uia, roots, pid, blocklist, &label)?;
-    let mut found = FindResult {
-        offscreen: walked.scrolled_away
-            || walked
-                .candidates
-                .iter()
-                .any(|c| c.offscreen && matching::normalize(&c.name) == label),
-        ..FindResult::default()
-    };
+    let settled = matching::settle(&walked.candidates, spec, walked.scrolled_away, AMBIGUOUS_LIMIT, AMBIGUOUS_FLOOR);
+    let mut found = FindResult { miss: settled.miss, ..FindResult::default() };
     let mut element = None;
-    if let Some(best) = matching::best(&walked.candidates, spec) {
-        if best.is_confident() {
-            found.best = Some((walked.candidates[best.index].rect, best.score));
-            element = Some(walked.elements.swap_remove(best.index));
-        } else {
-            found.ambiguous =
-                matching::shortlist(&walked.candidates, spec, AMBIGUOUS_LIMIT, AMBIGUOUS_FLOOR)
-                    .into_iter()
-                    .map(|index| walked.candidates[index].rect)
-                    .collect();
-        }
+    if let Some((index, score)) = settled.best {
+        found.best = Some((walked.candidates[index].rect, score));
+        element = Some(walked.elements.swap_remove(index));
+    } else {
+        found.ambiguous = settled.ambiguous.into_iter().map(|index| walked.candidates[index].rect).collect();
     }
     Ok((found, element))
 }
@@ -1492,6 +1480,7 @@ mod tests {
             label: label.into(),
             role,
             near: String::new(),
+            ..Default::default()
         };
         let started = Instant::now();
         let (found, element) = find(&automation.0, &roots, source.pid(), &spec, &[]).unwrap();

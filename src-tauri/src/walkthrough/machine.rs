@@ -786,6 +786,7 @@ mod tests {
                 label: label.into(),
                 role: Role::Button,
                 near: String::new(),
+                ..Default::default()
             },
             action: ExpectedAction::Click,
             expect: Expectation::TargetGone,

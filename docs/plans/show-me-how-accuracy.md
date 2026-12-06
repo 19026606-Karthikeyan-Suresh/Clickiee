@@ -798,6 +798,8 @@ pub enum Miss { Disabled, Offscreen, Covered }
 
 **Accept:** add the pure test `walk_grounding_offline`. For every fixture hop except `@text`, matching its name with role `Other` picks that node. It must pass for all committed fixtures.
 
+**Done (2.3).** TEST: 350 passed, 0 failed, 27 ignored. BUILD exit 0. `TargetSpec` has `id`; `ranked` gives +0.5 for an equal id, +0.10 / -0.05 for the role, and drops passive control types when a usable one is confident. A new pure `matching::settle` decides best, ambiguous list and `Miss` so it can be tested (`find` in `uia.rs` now calls it); `FindResult.offscreen` became `miss: Option<Miss>`, and `Miss` (with `Covered`, unused until 4.1) is in `walkthrough/mod.rs`. Tests: `a_button_beats_its_own_text_label`, `an_id_breaks_a_name_tie_but_never_matches_alone` (including three expanders sharing `InternalExpander`), `a_disabled_match_is_reported_not_shown`, the updated `a_role_mismatch_is_penalized_unless_the_spec_does_not_care` (0.95), and `walk_grounding_offline`, which passes for all 12 committed fixtures. Every `TargetSpec { .. }` literal gained `..Default::default()`.
+
 #### 2.4 The route planner
 
 **Why:** H4 and H10. This is the main accuracy fix, and the plan becomes one short call.

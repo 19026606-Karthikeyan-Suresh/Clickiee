@@ -3,7 +3,7 @@
 //! Pure: the UIA worker builds [`Candidate`]s from its cached tree walk and
 //! calls [`best`]. Names never leave the worker; callers only see the rect.
 
-use super::{Role, TargetSpec};
+use super::{Miss, Role, TargetSpec};
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -281,6 +281,45 @@ fn labels(other: Rect, rect: Rect) -> bool {
     above || left
 }
 
+/// Control types that only show or hold things: Text, Image, Group, Pane,
+/// Window, ScrollBar and TitleBar. They are scored only when nothing usable is confident.
+const PASSIVE: [u32; 7] = [50020, 50006, 50026, 50033, 50032, 50014, 50037];
+
+/// What a search of `candidates` for `spec` settles on.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Settled {
+    /// The confident match, when it can be shown, with its score.
+    pub best: Option<(usize, f32)>,
+    /// Plausible candidates when no single one is confident, best first.
+    pub ambiguous: Vec<usize>,
+    /// Why a control that exists is not offered as the best.
+    pub miss: Option<Miss>,
+}
+
+/// Picks the control for `spec`. A confident match that is disabled is a
+/// `Miss::Disabled`, not a target; an exact-name control only out of view
+/// (or `scrolled_away`, which the walk saw) is a `Miss::Offscreen`.
+pub fn settle(candidates: &[Candidate], spec: &TargetSpec, scrolled_away: bool, limit: usize, floor: f32) -> Settled {
+    let label = normalize(&spec.label);
+    let mut settled = Settled::default();
+    if scrolled_away || candidates.iter().any(|c| c.offscreen && normalize(&c.name) == label) {
+        settled.miss = Some(Miss::Offscreen);
+    }
+    let Some(found) = best(candidates, spec) else {
+        return settled;
+    };
+    if found.is_confident() {
+        if candidates[found.index].enabled {
+            settled.best = Some((found.index, found.score));
+        } else {
+            settled.miss = Some(Miss::Disabled);
+        }
+    } else {
+        settled.ambiguous = shortlist(candidates, spec, limit, floor);
+    }
+    settled
+}
+
 /// Scores every candidate and returns the best, with its margin over the runner-up.
 pub fn best(candidates: &[Candidate], spec: &TargetSpec) -> Option<Match> {
     let scored = ranked(candidates, spec);
@@ -314,10 +353,13 @@ fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
         .enumerate()
         .map(|(index, candidate)| {
             let mut score = name_score(&normalize(&candidate.name), &label);
+            if !spec.id.is_empty() && candidate.id == spec.id {
+                score += 0.5;
+            }
             if candidate.role == spec.role {
-                score += 0.15;
+                score += 0.10;
             } else if spec.role != Role::Other {
-                score -= 0.25;
+                score -= 0.05;
             }
             if !candidate.enabled {
                 score -= 0.3;
@@ -339,6 +381,11 @@ fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
         })
         .collect();
     scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+    // Text, images and containers only count when no real control is confident.
+    let passive = |index: usize| PASSIVE.contains(&candidates[index].control_type);
+    if scored.iter().any(|(index, score)| !passive(*index) && *score >= ACCEPT_SCORE) {
+        scored.retain(|(index, _)| !passive(*index));
+    }
     scored
 }
 
@@ -472,6 +519,7 @@ mod tests {
             label: label.into(),
             role,
             near: String::new(),
+            ..Default::default()
         }
     }
 
@@ -558,11 +606,73 @@ mod tests {
     fn a_role_mismatch_is_penalized_unless_the_spec_does_not_care() {
         let candidates = [candidate("Format", Role::Button, BOX)];
         let strict = best(&candidates, &spec("Format", Role::MenuItem)).unwrap();
-        assert!((strict.score - 0.75).abs() < 1e-6);
+        assert!((strict.score - 0.95).abs() < 1e-6);
         let loose = best(&candidates, &spec("Format", Role::Other)).unwrap();
         assert_eq!(loose.score, 1.);
         let exact = best(&candidates, &spec("Format", Role::Button)).unwrap();
         assert_eq!(exact.score, 1.);
+    }
+
+    #[test]
+    fn a_button_beats_its_own_text_label() {
+        let mut label = candidate("Font", Role::Other, BOX);
+        label.control_type = 50020;
+        let mut button = candidate("Font", Role::Button, Rect::new(0, 100, 80, 24));
+        button.control_type = 50000;
+        let candidates = [label, button];
+        let found = best(&candidates, &spec("Font", Role::ListItem)).unwrap();
+        assert_eq!(found.index, 1);
+        assert!(found.is_confident(), "{found:?}");
+        // With no real control, the text label can still be the answer.
+        let only = best(&candidates[..1], &spec("Font", Role::Other)).unwrap();
+        assert_eq!(only.index, 0);
+        assert!(only.is_confident());
+    }
+
+    #[test]
+    fn an_id_breaks_a_name_tie_but_never_matches_alone() {
+        let expander = |name: &str, id: &str, y: i32| {
+            let mut found = candidate(name, Role::Button, Rect::new(0, y, 80, 24));
+            found.id = id.into();
+            found
+        };
+        let candidates = [
+            expander("Font", "InternalExpander", 0),
+            expander("Font", "OtherExpander", 100),
+        ];
+        let mut wanted = spec("Font", Role::Button);
+        assert!(!best(&candidates, &wanted).unwrap().is_confident());
+        wanted.id = "OtherExpander".into();
+        let found = best(&candidates, &wanted).unwrap();
+        assert_eq!(found.index, 1);
+        assert!(found.is_confident());
+        // Three controls share one id; the name still decides.
+        let same = [
+            expander("Appearance", "InternalExpander", 0),
+            expander("Font", "InternalExpander", 100),
+            expander("Layout", "InternalExpander", 200),
+        ];
+        wanted.id = "InternalExpander".into();
+        assert_eq!(best(&same, &wanted).unwrap().index, 1);
+        // An id alone, with a name that matches nothing, is not a match.
+        wanted.label = "Something else".into();
+        assert!(!best(&same, &wanted).unwrap().is_confident());
+    }
+
+    #[test]
+    fn a_disabled_match_is_reported_not_shown() {
+        let mut disabled = candidate("Apply", Role::Button, BOX);
+        disabled.enabled = false;
+        let settled = settle(&[disabled], &spec("Apply", Role::Button), false, 8, 0.5);
+        assert_eq!(settled.best, None);
+        assert_eq!(settled.miss, Some(Miss::Disabled));
+        let offscreen = Candidate { offscreen: true, ..candidate("Apply", Role::Button, BOX) };
+        let settled = settle(&[offscreen], &spec("Apply", Role::Button), false, 8, 0.5);
+        assert_eq!((settled.best, settled.miss), (None, Some(Miss::Offscreen)));
+        let shown = settle(&[candidate("Apply", Role::Button, BOX)], &spec("Apply", Role::Button), false, 8, 0.5);
+        assert_eq!(shown.best.map(|(index, _)| index), Some(0));
+        assert_eq!(shown.miss, None);
+        assert_eq!(settle(&[], &spec("Apply", Role::Button), true, 8, 0.5).miss, Some(Miss::Offscreen));
     }
 
     #[test]

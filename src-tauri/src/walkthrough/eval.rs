@@ -373,7 +373,7 @@ async fn walk_vision_live() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("walk-vision");
     let step = |label: &str| PlannedStep {
         instruction: format!("Click {label}."),
-        target: TargetSpec { label: label.into(), role: Role::Button, near: String::new() },
+        target: TargetSpec { label: label.into(), role: Role::Button, near: String::new(), ..Default::default() },
         action: ExpectedAction::Click,
         expect: Expectation::None,
         hint: String::new(),
@@ -422,5 +422,30 @@ fn the_planner_is_offered_real_controls_only() {
     }
     for unwanted in ["Untitled", "Close Tab", "Vertical"] {
         assert!(!names.iter().any(|name| name.starts_with(unwanted)), "{unwanted} offered in {names:?}");
+    }
+}
+
+/// Matching a hop's name with no role must find the recorded node: if it
+/// can't, the planner can name a control and the app still can't point at it.
+#[test]
+fn walk_grounding_offline() {
+    for fixture in Fixture::load_all().unwrap() {
+        for route in &fixture.routes {
+            for hop in route.iter().filter(|hop| hop.name != super::fixture::TEXT_HOP) {
+                let screen = &fixture.screens[hop.screen];
+                let nodes = visible(&fixture, screen);
+                let spec = TargetSpec { label: hop.name.clone(), role: Role::Other, id: hop.id.clone(), ..TargetSpec::default() };
+                let settled = matching::settle(&nodes, &spec, false, 8, 0.5);
+                let found = settled.best.map(|(index, _)| &nodes[index]);
+                assert!(
+                    found.is_some_and(|node| node.name == hop.name && (hop.id.is_empty() || node.id == hop.id)),
+                    "{}: {:?} on screen {} matched {:?}",
+                    fixture.id,
+                    hop.name,
+                    hop.screen,
+                    found.map(|node| (&node.name, &node.id)),
+                );
+            }
+        }
     }
 }

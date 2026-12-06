@@ -1071,6 +1071,7 @@ pub fn parse_outline(json: &str) -> Result<Vec<PlannedStep>, String> {
                 label: clip(&raw.target.label, 80),
                 role: role_from(&raw.target.role),
                 near: clip(&raw.target.near, 80),
+                ..Default::default()
             };
             // "Select" a menu item or tab is a click; only text is dragged across.
             if action == ExpectedAction::Select && !matches!(target.role, Role::TextField | Role::Other) {
@@ -1087,6 +1088,7 @@ pub fn parse_outline(json: &str) -> Result<Vec<PlannedStep>, String> {
                             label: clip(&raw.expect.label, 80),
                             role: role_from(&raw.expect.role),
                             near: String::new(),
+                            ..Default::default()
                         },
                     }
                 }
@@ -1225,7 +1227,7 @@ fn with_selection_first(mut steps: Vec<PlannedStep>, goal: &str) -> Vec<PlannedS
     };
     steps.insert(0, PlannedStep {
         instruction: clip_prose(&format!("Select {text}."), 200),
-        target: TargetSpec { label: "document".into(), role: Role::TextField, near: String::new() },
+        target: TargetSpec { label: "document".into(), role: Role::TextField, near: String::new(), ..Default::default() },
         action: ExpectedAction::Select,
         expect: Expectation::TextSelected,
         hint: "Drag across the text, or click where it starts and Shift+click where it ends.".into(),
@@ -1435,7 +1437,8 @@ mod tests {
                 target: TargetSpec {
                     label: "Font…".into(),
                     role: Role::MenuItem,
-                    near: String::new()
+                    near: String::new(),
+                    ..Default::default()
                 }
             }
         );
@@ -1802,7 +1805,7 @@ mod tests {
     fn checks_that_already_hold_are_dropped() {
         let step = |expect: Expectation| PlannedStep {
             instruction: "Click it".into(),
-            target: TargetSpec { label: "Format".into(), role: Role::MenuItem, near: String::new() },
+            target: TargetSpec { label: "Format".into(), role: Role::MenuItem, near: String::new(), ..Default::default() },
             action: ExpectedAction::Click,
             expect,
             hint: String::new(),
@@ -1810,7 +1813,7 @@ mod tests {
         let context = Context { title: "I want - Notepad".into(), ..Default::default() };
         let controls = ["File (menu item)".to_owned(), "&Format (menu item)".to_owned()];
         let appears = |label: &str| Expectation::ElementAppears {
-            target: TargetSpec { label: label.into(), role: Role::MenuItem, near: String::new() },
+            target: TargetSpec { label: label.into(), role: Role::MenuItem, near: String::new(), ..Default::default() },
         };
         let steps = without_settled_checks(
             vec![
@@ -1837,7 +1840,7 @@ mod tests {
     fn steps_that_only_focus_the_window_or_repeat_are_dropped() {
         let step = |instruction: &str, label: &str| PlannedStep {
             instruction: instruction.into(),
-            target: TargetSpec { label: label.into(), role: Role::Button, near: String::new() },
+            target: TargetSpec { label: label.into(), role: Role::Button, near: String::new(), ..Default::default() },
             action: ExpectedAction::Click,
             expect: Expectation::None,
             hint: String::new(),
@@ -1909,7 +1912,7 @@ mod tests {
     fn a_formatting_plan_without_a_selection_selects_first() {
         let bold = PlannedStep {
             instruction: "Click Bold.".into(),
-            target: TargetSpec { label: "Bold (Ctrl+B)".into(), role: Role::Button, near: String::new() },
+            target: TargetSpec { label: "Bold (Ctrl+B)".into(), role: Role::Button, near: String::new(), ..Default::default() },
             action: ExpectedAction::Click,
             expect: Expectation::TargetGone,
             hint: String::new(),

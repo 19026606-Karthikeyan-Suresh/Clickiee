@@ -155,6 +155,21 @@ pub struct TargetSpec {
     /// Optional nearby visible text for disambiguation, at most 80 characters ("" for none).
     #[serde(default)]
     pub near: String,
+    /// The control's AutomationId when the planner knows it (only known routes do).
+    /// It breaks ties between controls that share a name and never matches alone.
+    #[serde(default)]
+    pub id: String,
+}
+
+/// Why a control that exists is not shown as the target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Miss {
+    Disabled,
+    Offscreen,
+    /// Another window is on top of it; set when the target is checked before it is shown.
+    #[allow(dead_code)]
+    Covered,
 }
 
 /// What the person is expected to do to the target.
