@@ -11,7 +11,7 @@ npm ci
 npm run tauri dev
 ```
 
-Install Ollama and at least one local model, for example `ollama pull qwen3:8b` (add `qwen2.5vl:7b` for on-screen guides). If Ollama isn't running, Clickiee starts `ollama serve` itself with cloud features turned off (`OLLAMA_NO_CLOUD=1`).
+Install Ollama and at least one local model, for example `ollama pull qwen3:8b` (add `qwen2.5vl:7b` for on-screen walkthroughs). If Ollama isn't running, Clickiee starts `ollama serve` itself with cloud features turned off (`OLLAMA_NO_CLOUD=1`).
 
 Use `npm run tauri build` to build the Windows installer. See [Updates](#updates) for signed local builds and GitHub releases.
 
@@ -72,6 +72,17 @@ Drag a rectangle over anything: text, images or parts of several apps, across mo
 The area is then read with Windows OCR, and secrets are hidden before anything reaches the local model.
 
 To start Snap Mode, choose **Menu → Snip an area** on the floating launcher, press **Alt+Shift+S**, or use the tray.
+
+### Show me how
+
+Choose **Show me how** (or press the Guide hotkey, or use `desktopai://guide`) from the app you want help with, then say what you want to do, such as "change the font size". Clickiee looks at that app only, plans a few steps, and walks you through them on screen:
+
+- A glowing ring marks the control to use next, and a small card beside it says what to do. You do the clicking; Clickiee never clicks, types or scrolls for you, and it moves on when you do the step.
+- Clickiee finds controls with Windows accessibility first and uses the local vision model (`qwen2.5vl`) only when it has to, so most steps need no model at all.
+- Use the card's **Back**, **Next**, **Pause**, **Retry** and **Stop** buttons. If you wander off the target, the ring pulses and a hint appears.
+- **Esc** pauses the walkthrough (it still reaches the app, so it can close a menu). Press **Esc** again to stop.
+- It pauses by itself when you switch to another app, minimize the app, or reach a private window such as a password field, and it continues when you come back.
+- Apps running as administrator can't be guided, because Windows stops Clickiee from reading them.
 
 ### Review a highlighted invitation
 

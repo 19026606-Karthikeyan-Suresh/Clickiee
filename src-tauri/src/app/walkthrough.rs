@@ -131,6 +131,10 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
     });
     state.surfaces.sync_walk(app);
     state.surfaces.dismiss(app, super::surfaces::PANEL);
+    if state.driver.get().is_none() {
+        // Without the input hooks nothing can see the person's clicks.
+        state.surfaces.notice(app, "Clickiee can't watch your clicks right now. Use Next on the card to move on.");
+    }
     let revision = Arc::new(AtomicU32::new(0));
     let job = Job {
         app: app.clone(),
@@ -143,6 +147,7 @@ pub fn start(app: &AppHandle, session: u64, goal: String) {
         last_capture: Arc::new(Mutex::new(Instant::now() - MIN_CAPTURE_GAP)),
         worker: state.driver.get().map(|driver| driver.accessibility()),
         inbox,
+        explained_ocr: Arc::new(AtomicBool::new(false)),
     };
     let actor = Actor::new(app.clone(), session, id, job, paused, steps);
     tauri::async_runtime::spawn(actor.run(receiver));
@@ -207,6 +212,8 @@ struct Job {
     last_capture: Arc<Mutex<Instant>>,
     worker: Option<mpsc::Sender<Request>>,
     inbox: UnboundedSender<Inbound>,
+    /// The "can't read this window" notice shows once per walkthrough.
+    explained_ocr: Arc<AtomicBool>,
 }
 
 impl Job {
@@ -477,20 +484,22 @@ impl Actor {
                 self.feed(WalkEvent::DisplaysChanged);
             }
         }
-        if self.tracking && !self.done {
+        if !self.done {
             self.spawn_poll();
         }
     }
 
-    /// Looks at the guided window, the foreground and the target off the actor
-    /// task, at most one pass at a time.
+    /// Looks at the guided window, the foreground and (while tracking) the
+    /// target off the actor task, at most one pass at a time. The window and
+    /// foreground are watched even while paused, which is how a walkthrough
+    /// paused by switching apps notices that the person came back.
     fn spawn_poll(&self) {
         if self.polling.swap(true, Ordering::AcqRel) {
             return;
         }
         let job = self.job.clone();
         let polling = Arc::clone(&self.polling);
-        let shown = self.shown.clone();
+        let shown = self.shown.clone().filter(|_| self.tracking);
         tauri::async_runtime::spawn(async move {
             let blocking = {
                 let job = job.clone();
@@ -843,7 +852,18 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
     let _working = status::begin(&job.app, Some(ActionId::Guide));
     let masked = match look(job, source.clone()).await {
         Ok(masked) => masked,
-        Err(message) => return Some(capture_failure(revision, message, false)),
+        Err(message) => {
+            if message != BLOCKED
+                && message.starts_with("Capture paused")
+                && !job.explained_ocr.swap(true, Ordering::AcqRel)
+            {
+                job.app.state::<AppState>().surfaces.notice(
+                    &job.app,
+                    "Clickiee can't read the text in this window, so it can only use accessibility to find controls.",
+                );
+            }
+            return Some(capture_failure(revision, message, false));
+        }
     };
     if job.stale(revision) {
         return None;
