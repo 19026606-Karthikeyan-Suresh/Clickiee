@@ -6,6 +6,7 @@
 use super::voice_model::{self, ModelFile};
 use crate::platform::audio::Recording;
 use std::{
+    ffi::c_void,
     path::Path,
     sync::{
         Arc,
@@ -52,8 +53,8 @@ impl Transcriber {
         if recording.samples.len() < RATE as usize / 4 {
             return Ok(String::new());
         }
-        // A muted or disconnected microphone delivers digital silence, which
-        // whisper.cpp fails on rather than transcribing as nothing.
+        // A muted or disconnected microphone delivers digital silence; there
+        // is nothing to transcribe, so skip the work.
         if is_silent(recording.samples.as_slice()) {
             return Ok(String::new());
         }
@@ -65,12 +66,19 @@ impl Transcriber {
         params.set_no_context(true);
         params.set_suppress_blank(true);
         params.set_suppress_nst(true);
+        // Context for Whisper: questions are about desktop apps, so "font"
+        // beats "phone" and "menu" beats "many".
+        params.set_initial_prompt(PROMPT);
         params.set_print_progress(false);
         params.set_print_realtime(false);
         params.set_print_special(false);
         params.set_print_timestamps(false);
-        let flag = Arc::clone(cancel);
-        params.set_abort_callback_safe(move || flag.load(Ordering::Relaxed));
+        // SAFETY: the callback only reads the `AtomicBool` behind `cancel`,
+        // which this function borrows until `state.full` has returned.
+        unsafe {
+            params.set_abort_callback(Some(should_abort));
+            params.set_abort_callback_user_data(Arc::as_ptr(cancel).cast_mut().cast());
+        }
         if state.full(params, recording.samples.as_slice()).is_err() {
             return if cancel.load(Ordering::Relaxed) { Ok(String::new()) } else { Err(FAILED.into()) };
         }
@@ -90,6 +98,17 @@ impl Transcriber {
         }
         Ok(text.trim().to_owned())
     }
+}
+
+/// Earlier "speech" Whisper conditions on: the kind of question people ask.
+const PROMPT: &str = "How do I change the font size in this app? Where is the settings menu?";
+
+/// whisper.cpp calls this between compute steps; `data` is the cancel flag.
+/// (whisper-rs 0.16's `set_abort_callback_safe` reads its boxed closure as
+/// the wrong type, so it returned garbage and aborted encoding with -6.)
+unsafe extern "C" fn should_abort(data: *mut c_void) -> bool {
+    // SAFETY: `transcribe` passes a pointer to an `AtomicBool` that outlives the call.
+    unsafe { &*data.cast::<AtomicBool>() }.load(Ordering::Relaxed)
 }
 
 /// Below this peak level (about -80 dBFS) a recording holds no speech.
@@ -167,6 +186,15 @@ mod tests {
     }
 
     #[test]
+    fn the_abort_callback_reads_the_cancel_flag() {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let data = Arc::as_ptr(&cancel).cast_mut().cast();
+        assert!(!unsafe { should_abort(data) });
+        cancel.store(true, Ordering::Relaxed);
+        assert!(unsafe { should_abort(data) });
+    }
+
+    #[test]
     fn threads_stay_in_range() {
         assert!((2..=8).contains(&threads()));
     }
@@ -183,6 +211,25 @@ mod tests {
         let lower = text.to_lowercase();
         // The fixture says "Hey, how do I change the font size in this document?"
         assert!(lower.contains("font size"), "heard {text:?}");
+    }
+
+    /// Speech a laptop mic picks up from across the room: peak about 0.007.
+    #[test]
+    #[ignore = "needs CLICKIEE_VOICE_MODEL_DIR with a Whisper model"]
+    fn voice_transcribe_live_quiet_speech() {
+        let transcriber = loaded();
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hello.wav");
+        let loud = read_wav(&fixture);
+        let peak = loud.samples.as_slice().iter().fold(0f32, |peak, s| peak.max(s.abs()));
+        let quiet = loud.samples.as_slice().iter().map(|sample| sample * 0.007 / peak);
+        let gap = || std::iter::repeat_n(0.0, RATE as usize);
+        let mut samples = Samples::default();
+        samples.extend_up_to(gap().chain(quiet).chain(gap()), RATE as usize * 30);
+        let text = transcriber
+            .transcribe(&Recording { samples, rate: RATE }, &Arc::new(AtomicBool::new(false)))
+            .expect("transcribe");
+        eprintln!("quiet: {text:?}");
+        assert!(text.to_lowercase().contains("font"), "heard {text:?}");
     }
 
     #[test]

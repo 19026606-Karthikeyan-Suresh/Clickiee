@@ -25,7 +25,7 @@ function megabytes(bytes: number) {
   return `${Math.round(bytes / 1_000_000)} MB`;
 }
 
-/** Hold-to-talk questions: the switch, the key, the Whisper model and spoken replies. */
+/** Voice questions: the switch, the key, the Whisper model and spoken replies. */
 function VoiceSection({ config, set }: { config: Config; set: <K extends keyof Config>(key: K, value: Config[K]) => void }) {
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [received, setReceived] = useState<number | null>(null);
@@ -56,10 +56,10 @@ function VoiceSection({ config, set }: { config: Config; set: <K extends keyof C
   const keys = config.voice_hotkey.split("+").map(key => key.trim()).filter(Boolean);
   return <section className="card settings-card">
     <h2><Mic size={18} /> Voice</h2>
-    <label className="check"><input type="checkbox" checked={config.voice_enabled} onChange={e => set("voice_enabled", e.target.checked)} /> Ask out loud while I hold a shortcut</label>
-    <p className="muted">Hold {keys.map((key, i) => <span key={i}><kbd>{key}</kbd>{i < keys.length - 1 ? " " : ""}</span>)} and ask about what’s on screen; let go to send. The microphone is on only while you hold the keys, never over private windows, and your voice is turned into text on this computer.</p>
+    <label className="check"><input type="checkbox" checked={config.voice_enabled} onChange={e => set("voice_enabled", e.target.checked)} /> Ask out loud with a shortcut</label>
+    <p className="muted">Press {keys.map((key, i) => <span key={i}><kbd>{key}</kbd>{i < keys.length - 1 ? " " : ""}</span>)} and ask about what’s on screen when Clickiee says to speak. It stops listening when you pause, or press the keys again or Stop. The microphone is on only while Clickiee is listening, never over private windows, and your voice is turned into text on this computer.</p>
     <div className="two">
-      <label className="field">Shortcut to hold<input value={config.voice_hotkey} onChange={e => set("voice_hotkey", e.target.value)} /></label>
+      <label className="field">Shortcut<input value={config.voice_hotkey} onChange={e => set("voice_hotkey", e.target.value)} /></label>
       <label className="field">Speech model
         <select value={config.voice_model} onChange={e => set("voice_model", e.target.value)}>
           {VOICE_MODELS.map(([name, label]) => <option key={name} value={name}>{name} ({label})</option>)}

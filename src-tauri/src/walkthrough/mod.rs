@@ -96,6 +96,9 @@ pub enum ExpectedAction {
     RightClick,
     Type,
     Scroll,
+    /// Highlight text inside the target (a document or text box) by dragging
+    /// across it. Only a real selection completes the step.
+    Select,
     /// Nothing to do; the step completes through Next.
     Observe,
 }

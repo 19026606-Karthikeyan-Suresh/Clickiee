@@ -1,5 +1,5 @@
-//! Global hotkeys: the configurable selection and snip keys, the hold-to-talk
-//! voice key, plus the fixed cursor-mode keys (Alt+Shift+X toggles,
+//! Global hotkeys: the configurable selection and snip keys, the voice
+//! key, plus the fixed cursor-mode keys (Alt+Shift+X toggles,
 //! Alt+Shift+C opens or focuses; the latter can be switched off in Settings or
 //! the panel).
 
@@ -86,7 +86,7 @@ pub fn register(app: &AppHandle, config: &Settings) -> Result<(), String> {
     Ok(())
 }
 
-/// The hold-to-talk key when voice questions are on. It must parse and must
+/// The voice key when voice questions are on. It must parse and must
 /// not clash with the selection, snip or cursor-mode keys.
 pub fn voice_shortcut(
     config: &Settings,
@@ -190,13 +190,16 @@ fn open_cursor(app: &AppHandle) {
 }
 
 pub fn handle(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
-    // Hold-to-talk: the only key whose release matters.
+    // The voice key starts listening; pressed again while listening, it stops.
     if *app.state::<AppState>().voice_key.lock().unwrap() == Some(*shortcut) {
-        if event.state == ShortcutState::Pressed {
+        if event.state != ShortcutState::Pressed {
+            return;
+        }
+        if voice::listening(app) {
+            voice::stop(app, None);
+        } else {
             voice::key_down(app);
             trigger(app, Mode::Voice);
-        } else {
-            voice::key_up(app);
         }
         return;
     }

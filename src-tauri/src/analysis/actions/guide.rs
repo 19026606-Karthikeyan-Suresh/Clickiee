@@ -1,5 +1,5 @@
 //! "Show me how to ...": plans an on-screen walkthrough from one OCR-masked
-//! picture of the original app. The panel only receives the instructions; the
+//! picture of the original app and the labels of its visible controls. The panel only receives the instructions; the
 //! full steps stay in Rust until the walkthrough starts.
 
 use crate::{
@@ -37,7 +37,11 @@ impl Action for Guide {
             }
             // Always a fresh picture: the app may have changed since the panel opened.
             let image = job.host.recapture(false).await?;
-            let steps = ai::outline(job.settings, job.context, &image, job.request).await?;
+            let controls = job.host.controls().await;
+            if cfg!(debug_assertions) {
+                eprintln!("[clickiee walk] planning with {} controls: {controls:?}", controls.len());
+            }
+            let steps = ai::outline(job.settings, job.context, &image, job.request, &controls).await?;
             let summaries = steps.iter().map(StepSummary::from).collect();
             job.host.walkthrough(steps);
             Ok(Outcome::Guide { steps: summaries })

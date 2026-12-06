@@ -7,7 +7,8 @@
 //! threads only ever `send` into the inbox.
 //!
 //! The microphone opens only after the session's foreground window passed
-//! its privacy guard, and only while the hotkey is still held.
+//! its privacy guard. While it is open the actor measures the level every
+//! [`FRAME`] and closes it when the person pauses (see `voice::endpoint`).
 
 use super::{
     state::AppState,
@@ -24,7 +25,8 @@ use crate::{
         voice_model,
     },
     voice::{
-        MAX_HOLD, Voice, VoiceEffect, VoiceEvent, VoiceState,
+        MAX_LISTEN, Voice, VoiceEffect, VoiceEvent, VoiceState,
+        endpoint::{Endpointer, FRAME},
         speech_text::{SpeechFeed, speakable},
     },
 };
@@ -37,12 +39,23 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, Manager};
 
+/// Debug builds narrate the voice actor on stderr, for manual testing.
+macro_rules! trace {
+    ($($arg:tt)*) => {
+        if cfg!(debug_assertions) {
+            eprintln!("[clickiee voice] {}", format_args!($($arg)*));
+        }
+    };
+}
+
 /// What the rest of the app holds on to for the voice actor.
 pub struct VoiceHandle {
     inbox: mpsc::Sender<Inbound>,
     /// True while listening, transcribing or speaking, so Esc can be routed
     /// here without waiting on the actor.
     busy: Arc<AtomicBool>,
+    /// True while the microphone is open, so the hotkey can stop it.
+    listening: Arc<AtomicBool>,
 }
 
 impl VoiceHandle {
@@ -53,7 +66,8 @@ impl VoiceHandle {
 
 enum Inbound {
     KeyDown,
-    KeyUp,
+    /// The hotkey again (any session), or the panel's Stop button (its session).
+    Stop { session: Option<u64> },
     /// The voice session's foreground window passed its guard.
     Guarded { session: u64 },
     SessionEnded { session: u64 },
@@ -77,15 +91,19 @@ fn send(app: &AppHandle, message: Inbound) {
     let voice = state.voice.get_or_init(|| {
         let (inbox, receiver) = mpsc::channel();
         let busy = Arc::new(AtomicBool::new(false));
+        let listening = Arc::new(AtomicBool::new(false));
         let actor = Actor {
             app: app.clone(),
             inbox: inbox.clone(),
             machine: Voice::default(),
             busy: Arc::clone(&busy),
-            held: false,
+            listening: Arc::clone(&listening),
+            down_at: None,
             recorder: None,
             recording: None,
             cap_at: None,
+            tick_at: None,
+            endpointer: None,
             speaker: None,
             transcriber: Arc::new(Mutex::new(None)),
             cancel: None,
@@ -95,7 +113,7 @@ fn send(app: &AppHandle, message: Inbound) {
         let _ = std::thread::Builder::new()
             .name("clickiee-voice".into())
             .spawn(move || actor.run(receiver));
-        VoiceHandle { inbox, busy }
+        VoiceHandle { inbox, busy, listening }
     });
     voice.send(message);
 }
@@ -105,11 +123,22 @@ pub fn key_down(app: &AppHandle) {
     send(app, Inbound::KeyDown);
 }
 
-pub fn key_up(app: &AppHandle) {
-    send(app, Inbound::KeyUp);
+/// Whether the microphone is open for a voice question right now.
+pub fn listening(app: &AppHandle) -> bool {
+    app.state::<AppState>()
+        .voice
+        .get()
+        .is_some_and(|voice| voice.listening.load(Ordering::Acquire))
 }
 
-/// The voice session's window passed its guard; open the mic if the key is still held.
+/// Stop listening and transcribe what was said: for `session` only, when given.
+pub fn stop(app: &AppHandle, session: Option<u64>) {
+    if let Some(voice) = app.state::<AppState>().voice.get() {
+        voice.send(Inbound::Stop { session });
+    }
+}
+
+/// The voice session's window passed its guard; open the mic.
 pub fn guarded(app: &AppHandle, session: u64) {
     send(app, Inbound::Guarded { session });
 }
@@ -192,12 +221,17 @@ struct Actor {
     inbox: mpsc::Sender<Inbound>,
     machine: Voice,
     busy: Arc<AtomicBool>,
-    /// Whether the hotkey is down right now.
-    held: bool,
+    listening: Arc<AtomicBool>,
+    /// When the hotkey last went down, for timing traces.
+    down_at: Option<Instant>,
     recorder: Option<Recorder>,
     /// Audio between `StopMic` and `Transcribe`.
     recording: Option<Recording>,
     cap_at: Option<Instant>,
+    /// When to measure the microphone level next.
+    tick_at: Option<Instant>,
+    /// Set once the microphone delivers audio; decides when speech ended.
+    endpointer: Option<Endpointer>,
     speaker: Option<Speaker>,
     /// Shared with transcription workers, so a loaded model is reused.
     transcriber: Arc<Mutex<Option<Arc<Transcriber>>>>,
@@ -212,7 +246,8 @@ struct Actor {
 impl Actor {
     fn run(mut self, receiver: mpsc::Receiver<Inbound>) {
         loop {
-            let message = match self.cap_at {
+            let deadline = [self.cap_at, self.tick_at].into_iter().flatten().min();
+            let message = match deadline {
                 Some(at) => match receiver.recv_timeout(at.saturating_duration_since(Instant::now())) {
                     Ok(message) => Some(message),
                     Err(mpsc::RecvTimeoutError::Timeout) => None,
@@ -225,30 +260,58 @@ impl Actor {
             };
             match message {
                 Some(message) => self.handle(message),
-                None => {
-                    self.cap_at = None;
-                    self.feed(VoiceEvent::Cap);
-                }
+                None => self.timer(),
             }
+        }
+    }
+
+    fn timer(&mut self) {
+        let now = Instant::now();
+        if self.cap_at.is_some_and(|at| at <= now) {
+            self.cap_at = None;
+            self.feed(VoiceEvent::Cap);
+        } else if self.tick_at.is_some_and(|at| at <= now) {
+            self.tick_at = Some(now + FRAME);
+            self.measure();
+        }
+    }
+
+    /// Reads the microphone level and ends the question after a pause.
+    fn measure(&mut self) {
+        let Some(level) = self.recorder.as_ref().and_then(|recorder| recorder.level(FRAME)) else {
+            return;
+        };
+        if self.endpointer.is_none() {
+            trace!("mic live {:?} after key down", self.down_at.map(|at| at.elapsed()));
+            self.endpointer = Some(Endpointer::default());
+            self.feed(VoiceEvent::Live);
+        }
+        let Some(endpointer) = self.endpointer.as_mut() else { return };
+        if let Some(end) = endpointer.push(level, FRAME) {
+            trace!("{end:?}: speech {:?}, room level {:.4}", endpointer.speech(), endpointer.floor());
+            self.feed(VoiceEvent::Endpoint(end));
         }
     }
 
     fn handle(&mut self, message: Inbound) {
         match message {
             Inbound::KeyDown => {
-                self.held = true;
+                trace!("key down");
+                self.down_at = Some(Instant::now());
                 if matches!(self.machine.phase(), crate::voice::VoicePhase::Speaking { .. }) {
                     self.feed(VoiceEvent::Escape);
                 }
                 self.preload();
             }
-            Inbound::KeyUp => {
-                self.held = false;
-                self.feed(VoiceEvent::Released);
+            Inbound::Stop { session } => {
+                if session.is_none() || session == self.machine.session() {
+                    self.feed(VoiceEvent::Stop);
+                }
             }
-            // Released before the guard finished: a tap, so the panel stays for typing.
-            Inbound::Guarded { session } if self.held => self.feed(VoiceEvent::Pressed { session }),
-            Inbound::Guarded { .. } => {}
+            Inbound::Guarded { session } => {
+                trace!("guarded {:?} after key down", self.down_at.map(|at| at.elapsed()));
+                self.feed(VoiceEvent::Pressed { session });
+            }
             Inbound::SessionEnded { session } => {
                 if self.reading.as_ref().is_some_and(|(current, ..)| *current == session) {
                     self.reading = None;
@@ -314,7 +377,9 @@ impl Actor {
 
     fn feed(&mut self, event: VoiceEvent) {
         let was_transcribing = self.transcribing();
+        trace!("{event:?} in {:?}", self.machine.phase());
         let effects = self.machine.step(event, Instant::now());
+        trace!("  -> {:?} {effects:?}", self.machine.phase());
         // Anything that leaves transcription early (Esc, a new press, the
         // end of the session) stops the work in flight.
         if was_transcribing
@@ -327,16 +392,22 @@ impl Actor {
             self.apply(effect);
         }
         self.busy.store(self.machine.session().is_some(), Ordering::Release);
+        self.listening.store(
+            matches!(self.machine.phase(), crate::voice::VoicePhase::Listening { .. }),
+            Ordering::Release,
+        );
     }
 
     fn apply(&mut self, effect: VoiceEffect) {
         match effect {
             VoiceEffect::StartMic => {
                 self.recorder = None;
-                match Native::record(MAX_HOLD) {
+                self.endpointer = None;
+                match Native::record(MAX_LISTEN) {
                     Ok(recorder) => {
                         self.recorder = Some(recorder);
-                        self.cap_at = Some(Instant::now() + MAX_HOLD);
+                        self.cap_at = Some(Instant::now() + MAX_LISTEN);
+                        self.tick_at = Some(Instant::now() + FRAME);
                     }
                     Err(error) => {
                         let _ = self.inbox.send(Inbound::Failed(error));
@@ -345,10 +416,18 @@ impl Actor {
             }
             VoiceEffect::StopMic => {
                 self.cap_at = None;
+                self.tick_at = None;
+                self.endpointer = None;
                 self.recording = self.recorder.take().map(|recorder| recorder.finish(stt::RATE));
+                if let Some(recording) = &self.recording {
+                    let peak = recording.samples.as_slice().iter().fold(0f32, |peak, s| peak.max(s.abs()));
+                    trace!("recorded {:.2} s, peak {peak:.4}", recording.samples.len() as f32 / recording.rate.max(1) as f32);
+                }
             }
             VoiceEffect::DiscardMic => {
                 self.cap_at = None;
+                self.tick_at = None;
+                self.endpointer = None;
                 if let Some(recorder) = self.recorder.take() {
                     recorder.discard();
                 }
@@ -430,8 +509,10 @@ impl Actor {
         let spawned = std::thread::Builder::new()
             .name("clickiee-whisper".into())
             .spawn(move || {
+                let started = Instant::now();
                 let result = loaded(&app, &slot)
                     .and_then(|transcriber| transcriber.transcribe(&recording, &cancel));
+                trace!("whisper {:?} in {:?}", result, started.elapsed());
                 drop(recording);
                 let _ = inbox.send(match result {
                     // Transcripts are what the person said; still scrub before they leave Rust.

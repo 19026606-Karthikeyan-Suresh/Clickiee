@@ -77,6 +77,19 @@ impl Recorder {
     /// Closes the microphone and wipes the audio.
     pub fn discard(self) {}
 
+    /// The loudness (RMS) of the latest `window` of audio, or `None` until
+    /// the microphone has delivered any.
+    pub fn level(&self, window: Duration) -> Option<f32> {
+        let samples = self.buffer.lock().unwrap();
+        let all = samples.as_slice();
+        if all.is_empty() {
+            return None;
+        }
+        let count = ((f64::from(self.rate) * window.as_secs_f64()) as usize).clamp(1, all.len());
+        let recent = &all[all.len() - count..];
+        Some((recent.iter().map(|sample| sample * sample).sum::<f32>() / recent.len() as f32).sqrt())
+    }
+
     fn close(&mut self) {
         if let Some(stop) = self.stop.take() {
             let _ = stop.send(());

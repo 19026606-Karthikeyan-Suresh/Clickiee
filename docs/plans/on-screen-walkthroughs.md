@@ -971,6 +971,14 @@ Run each with Ollama `qwen2.5vl:7b` installed and in a **release-like** run (no 
 | 17 | Reduced motion on (Windows Animation effects off) | No beacon draw or pulse; fades only | P7 |
 | 18 | Uninstall the OCR language pack (or use an image-only app) | UIA-only walkthrough with notice; no vision calls | P7 |
 
+### Changed after manual testing
+- **The planner sees the app's control labels.** From the screenshot alone the vision model invented steps (clicking the request's own words, the title bar, Close). `Request::Controls` now walks the app's windows with the same guards as a search and hands the planner up to 80 labels of visible menus, buttons, tabs, checkboxes, radio buttons, drop-downs and sliders, scrubbed and marked untrusted. Text fields, list and tree items (the person's content) and password fields are never included; the labels go only to local Ollama, never to a webview.
+- **Planning uses the text model when labels are available.** Given the picture, `qwen2.5vl:7b` kept planning "click the title bar" (and, on replan, ten copies of it), while `qwen2.5:7b` given only the app, title and control labels planned Settings → Font size → a size. With 5 or more labels the outline and replans go to the text model without the picture; the picture is still used to locate controls, and to plan when UI Automation can't read the app. Steps that only click the title bar or the window's own title, and repeats of a planned or done step, are dropped.
+- **The planner may not end the session's work.** It is told never to suggest closing, quitting, minimizing or restarting the app, or deleting, discarding or overwriting anything, unless asked.
+- **"Done" needs proof.** A check that already holds when the plan is made (the title already contains the text, the control is already visible) is dropped. When the last step settles without a passing check, one more `replan` looks at the screen ("anything left?") before Completed; steps it finds continue the walkthrough.
+- **An empty replan before any step is "not found".** It used to count as "already complete" and ended the walkthrough with nothing shown.
+- **Replay speaks again** in a voice session.
+
 **Command checks for each phase:**
 
 ```powershell

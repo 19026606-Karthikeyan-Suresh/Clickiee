@@ -1,4 +1,4 @@
-//! Voice questions: hold a hotkey, ask out loud, hear the answer.
+//! Voice questions: press a hotkey, ask out loud, hear the answer.
 //!
 //! Everything here is pure: no microphone, no speech synthesis, no model calls
 //! and no I/O. The state machine decides when the microphone opens and closes,
@@ -6,6 +6,7 @@
 //! turns answer text into something worth saying. The actor that runs the
 //! effects lives in `app::voice`.
 
+pub mod endpoint;
 pub mod machine;
 pub mod speech_text;
 
@@ -14,10 +15,11 @@ use std::time::Duration;
 
 pub use machine::{Voice, VoiceEffect, VoiceEvent, VoicePhase};
 
-/// Shorter presses are taps: the audio is dropped and nothing is shown.
-pub const MIN_HOLD: Duration = Duration::from_millis(300);
+/// Stopping sooner than this after the microphone opened is a double press:
+/// the audio is dropped and nothing is shown.
+pub const MIN_LISTEN: Duration = Duration::from_millis(300);
 /// The microphone closes on its own after this long.
-pub const MAX_HOLD: Duration = Duration::from_secs(30);
+pub const MAX_LISTEN: Duration = Duration::from_secs(30);
 /// What Whisper expects.
 pub const SAMPLE_RATE: u32 = 16_000;
 /// Longest transcript passed on; well under `process`'s 8 KB limit.
@@ -28,7 +30,9 @@ pub const MAX_SPOKEN: usize = 1_200;
 pub const SPOKEN_TAIL: &str = "The rest is on screen.";
 
 /// Shown when the microphone heard nothing Whisper could read.
-pub const NOT_HEARD: &str = "Didn\u{2019}t catch that. Hold the key and try again.";
+pub const NOT_HEARD: &str = "Didn\u{2019}t catch that. Press the voice key and try again.";
+/// Shown once the microphone is delivering audio.
+pub const SPEAK_NOW: &str = "Speak now. Clickiee stops listening when you pause.";
 
 /// What the panel shows for the current voice question.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -68,7 +72,7 @@ pub fn clean_transcript(raw: &str) -> String {
     }
     let words: Vec<&str> = out.split_whitespace().collect();
     let joined = words.join(" ");
-    if joined.chars().all(|c| !c.is_alphanumeric()) {
+    if joined.chars().all(|c| !c.is_alphanumeric()) || is_filler(&joined) {
         return String::new();
     }
     match joined.char_indices().nth(MAX_TRANSCRIPT) {
@@ -77,9 +81,32 @@ pub fn clean_transcript(raw: &str) -> String {
     }
 }
 
+/// What Whisper tends to produce from a quiet room rather than from speech.
+/// A question made only of these words is treated as nothing heard.
+const FILLER: [&str; 6] = ["you", "thank you", "thanks", "thank you for watching", "thanks for watching", "bye"];
+
+fn is_filler(transcript: &str) -> bool {
+    let plain: String = transcript
+        .chars()
+        .filter(|c| c.is_alphanumeric() || c.is_whitespace())
+        .collect::<String>()
+        .to_lowercase();
+    let plain = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    FILLER.contains(&plain.as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whispers_silence_fillers_count_as_nothing_heard() {
+        for filler in ["you", " You. ", "Thank you.", "Thanks for watching!", "Bye."] {
+            assert_eq!(clean_transcript(filler), "", "{filler}");
+        }
+        assert_eq!(clean_transcript("Thank you, what does this say?"), "Thank you, what does this say?");
+        assert_eq!(clean_transcript("you there?"), "you there?");
+    }
 
     #[test]
     fn transcripts_lose_markers_and_extra_spaces() {

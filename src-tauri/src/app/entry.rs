@@ -16,8 +16,8 @@ pub enum Mode {
     Palette,
     /// Whatever the pointer rested on in cursor mode.
     Cursor,
-    /// A question asked out loud while the voice hotkey is held. Not reachable
-    /// from deep links or flags: it needs a key to hold.
+    /// A question asked out loud after pressing the voice hotkey. Not
+    /// reachable from deep links or flags: only the key opens the microphone.
     Voice,
 }
 

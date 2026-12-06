@@ -18,6 +18,7 @@ use std::{
 };
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
+pub type Controls<'a> = Pin<Box<dyn Future<Output = Vec<String>> + Send + 'a>>;
 
 /// Desktop-facing services an action may need while it runs.
 pub trait JobHost: Send + Sync {
@@ -29,6 +30,9 @@ pub trait JobHost: Send + Sync {
     /// Captures and OCR-masks the original app again (for vision), sized for
     /// the vision model. The panel stays hidden unless `restore_panel`.
     fn recapture(&self, restore_panel: bool) -> Recapture<'_>;
+    /// The labels of the original app's visible menus, buttons and tabs, for
+    /// planning a walkthrough; empty when UI Automation can't read them.
+    fn controls(&self) -> Controls<'_>;
     /// Hands the planned walkthrough to the session, which keeps the full
     /// steps in Rust (webviews only ever see their summaries).
     fn walkthrough(&self, steps: Vec<PlannedStep>);
@@ -203,6 +207,9 @@ mod tests {
         }
         fn recapture(&self, _: bool) -> Recapture<'_> {
             Box::pin(async { Err("unused".to_owned()) })
+        }
+        fn controls(&self) -> Controls<'_> {
+            Box::pin(async { Vec::new() })
         }
         fn walkthrough(&self, _: Vec<PlannedStep>) {}
     }

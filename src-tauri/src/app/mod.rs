@@ -87,6 +87,7 @@ pub fn run() {
             ollama_models,
             voice_status,
             download_voice_model,
+            stop_listening,
             voices,
             toggle::set_cursor_mode,
             toggle::model_status,

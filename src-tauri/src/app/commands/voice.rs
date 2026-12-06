@@ -1,9 +1,9 @@
-//! Settings window commands for voice questions: the speech model and the
-//! Windows voices. No command records or plays audio; only the voice hotkey
-//! opens the microphone.
+//! Commands for voice questions: the speech model and the Windows voices for
+//! Settings, and Stop for the panel. No command records or plays audio; only
+//! the voice hotkey opens the microphone.
 
 use crate::{
-    app::{allow, hotkeys, state::AppState, surfaces::SETTINGS, voice},
+    app::{allow, hotkeys, state::AppState, surfaces::{PANEL, SETTINGS}, voice},
     platform::{Native, Speech, VoiceInfo},
     services::{settings, voice_model},
 };
@@ -19,7 +19,7 @@ pub struct VoiceStatus {
     pub installed: bool,
     /// Download size in bytes.
     pub size: u64,
-    /// The hold-to-talk key is registered right now.
+    /// The voice key is registered right now.
     pub active: bool,
     pub downloading: bool,
 }
@@ -85,4 +85,12 @@ pub async fn voices(window: WebviewWindow) -> Result<Vec<VoiceInfo>, String> {
     tauri::async_runtime::spawn_blocking(Native::voices)
         .await
         .map_err(|_| "Windows speech is unavailable.".to_owned())?
+}
+
+/// The panel's Stop button: stop listening for `session` and transcribe.
+#[tauri::command]
+pub fn stop_listening(app: AppHandle, window: WebviewWindow, session: u64) -> Result<(), String> {
+    allow(&window, &[PANEL])?;
+    voice::stop(&app, Some(session));
+    Ok(())
 }

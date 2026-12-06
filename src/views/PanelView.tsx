@@ -291,7 +291,8 @@ export function PanelView() {
         <button className="icon-button" title="Close (Esc)" aria-label="Close" onClick={() => act(commands.dismiss)}><X size={18} /></button>
       </header>
       {(!reviewing || showCommands) && <CommandBar input={input} request={request} mode={mode} disabled={!ready || working}
-        voice={voice} onRequest={setRequest} onSubmit={submit} onMode={chooseMode} />}
+        voice={voice} onRequest={setRequest} onSubmit={submit} onMode={chooseMode}
+        onStopVoice={() => void commands.stopListening(activeSession.current).catch(() => {})} />}
       <div className="content">
         {unsaved && !showUnsaved && <UnsavedNotice onOpen={() => setShowUnsaved(true)} />}
         {probing && !reviewing && !loading && <p className="loading" role="status"><i /> Checking the selection on this computer…</p>}

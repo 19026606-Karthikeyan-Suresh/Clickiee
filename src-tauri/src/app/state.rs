@@ -246,7 +246,7 @@ pub struct AppState {
     pub bookings: booking::Bookings,
     pub calendar_lock: tokio::sync::Mutex<()>,
     pub hotkeys: Mutex<Option<(Shortcut, Shortcut)>>,
-    /// The hold-to-talk key, while voice questions are on and the model is installed.
+    /// The voice key, while voice questions are on and the model is installed.
     pub voice_key: Mutex<Option<Shortcut>>,
     /// The voice actor, started the first time it is needed.
     pub voice: OnceLock<super::voice::VoiceHandle>,

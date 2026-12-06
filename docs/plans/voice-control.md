@@ -2,7 +2,7 @@
 
 > Implementer: Claude, phase by phase, on the feature branch `feature/voice-control`.
 > Decisions already made with the user:
-> - **Activation:** hold-to-talk on a global shortcut. No wake word and no background listening.
+> - **Activation:** press a global shortcut to start; listening ends on a pause, the shortcut again, Stop or Esc (changed from hold-to-talk after manual testing). No wake word and no background listening.
 > - **Speech-to-text:** local Whisper (whisper.cpp through `whisper-rs`), English model `base.en`.
 > - **Spoken replies:** the built-in Windows speech synthesizer, fully offline, with an on/off switch in Settings.
 > - **Scope:** voice is a new way to ask, not a new action. Transcripts go through the same request path as typed text.
@@ -97,12 +97,14 @@ States: `Idle`, `Listening { session, started }`, `Transcribing { session, rev }
 |---|---|---|---|
 | Idle | `Pressed { session }` (guard passed) | Listening | `StartMic`, `Stage(Listening)`, `Emit(listening)` |
 | Speaking | `Pressed` | Listening | `StopSpeech`, then as above |
-| Listening | `Released { at }` with hold ≥ `MIN_HOLD` | Transcribing(rev+1) | `StopMic`, `Transcribe(rev)`, `Stage(Transcribing)`, `Emit(transcribing)` |
-| Listening | `Released` with hold < `MIN_HOLD` | Idle | `DiscardMic`, `Stage(Idle)`, `Emit(idle)` |
-| Listening | `Cap` | Transcribing(rev+1) | as for a long release |
+| Listening | `Live` (first audio arrived) | unchanged | `Notice("Speak now…")` |
+| Listening | `Endpoint(SpeechEnded)`, or `Stop` after ≥ `MIN_LISTEN` | Transcribing(rev+1) | `StopMic`, `Transcribe(rev)`, `Stage(Transcribing)`, `Emit(transcribing)` |
+| Listening | `Stop` within `MIN_LISTEN` (double press) | Idle | `DiscardMic`, `Stage(Idle)`, `Emit(idle)` |
+| Listening | `Endpoint(NoSpeech)` | Idle | `DiscardMic`, `Stage(Idle)`, `Emit(idle)`, `Notice("Didn't catch that…")` |
+| Listening | `Cap` | Transcribing(rev+1) | as for `SpeechEnded` |
 | Listening / Transcribing / Speaking | `Escape` or `SessionEnded` | Idle | `DiscardMic` / `StopSpeech`, `Stage(Idle)` |
 | Transcribing(rev) | `Transcribed { rev, text }` (non-empty) | Idle | `Emit(heard { text })` |
-| Transcribing(rev) | `Transcribed { rev, "" }` | Idle | `Notice("Didn't catch that. Hold the key and try again.")` |
+| Transcribing(rev) | `Transcribed { rev, "" }` | Idle | `Notice("Didn't catch that. Press the voice key and try again.")` |
 | Transcribing(rev) | `Transcribed { rev' ≠ rev }` | unchanged | none (stale) |
 | any | `Failed(message)` | Idle | `Notice(message)`, `Stage(Idle)` |
 | Idle | `Speak { session, text }` | Speaking | `Speak(text)` |
@@ -219,10 +221,12 @@ Rules for every phase:
 ### Manual verification matrix
 | # | Scenario | Expect | Phase |
 |---|---|---|---|
-| 1 | Hold Alt+Shift+V in Notepad and ask "what does this say?" | Badge Listening → Transcribing; panel shows "Heard: …"; answer streams and is spoken | P5–6 |
+| 1 | Press Alt+Shift+V in Notepad, wait for "Speak now", ask "what does this say?" and pause | Badge Listening → Transcribing after about a second of quiet; panel shows "Heard: …"; answer streams and is spoken | P5–6 |
 | 2 | "How do I change the font?" in Notepad | Guide walkthrough starts; each coach step is spoken; highlights shown | P5–6 |
-| 3 | Tap the key (< 300 ms) | Nothing happens | P5 |
-| 4 | Hold > 30 s | Auto-stop and transcribe | P5 |
+| 3 | Press the key twice quickly (< 300 ms) | Nothing happens | P5 |
+| 4 | Keep talking > 30 s | Auto-stop and transcribe | P5 |
+| 4a | Press the key and say nothing | "Didn't catch that" after 8 s; mic closes | P5 |
+| 4b | Press the key again, or Stop in the panel, mid-sentence | Stops and transcribes what was said | P5 |
 | 5 | Esc while listening, transcribing or speaking | Stops at once; badge clears | P5 |
 | 6 | Voice key over a blocklisted window or private browser tab | BLOCKED notice; mic never opens | P5 |
 | 7 | Mic access off in Windows privacy | Clear notice | P3, P5 |
@@ -232,11 +236,16 @@ Rules for every phase:
 | 11 | Snipping Tool during Listening | Badge not in the capture | P5 |
 
 ### What changed while building it
-- **No deep link or flag for voice.** A link can't hold a key, so `Mode::Voice` is reachable only from the hotkey.
+- **No deep link or flag for voice.** Only the hotkey may open the microphone, so `Mode::Voice` is reachable only from it.
+- **Press to start, stop on a pause.** Holding the keys while talking was awkward. The key now starts listening; `voice::endpoint` ends it after 1.2 s of quiet following at least 0.4 s of speech (the room's level is learned as it records), or gives up after 8 s with no speech. The key again, the panel's Stop button or Esc also end it.
+- **"Speak now" waits for audio.** WASAPI delivers its first samples a few hundred milliseconds after the stream starts, which cut off people's first word. The notice appears only once audio is arriving.
+- **Follow-ups from the panel.** Pressing the key while Clickiee's panel has focus brings the app behind it (the previous session's window) back to the front and guards it, instead of failing with no source app.
 - **No tray tooltip.** "Clickiee is listening" already means cursor mode; the Listening badge is the microphone indicator.
 - **No local-file model import.** Nothing in the UI could pick a file; the download is the only way in.
-- **The mic opens after the guard.** The first 0.1–0.3 s after the key press can be missed; that is the cost of never opening the microphone over a private window.
-- **Digital silence is "nothing heard".** whisper.cpp fails on all-zero audio, so the transcriber checks the level first.
+- **The mic opens after the guard.** The guard takes about 10 ms; the microphone's own start-up is what's slow, hence "Speak now".
+- **Digital silence is "nothing heard".** A muted microphone delivers all-zero audio, so the transcriber checks the level first and skips Whisper.
+- **Our own abort callback.** whisper-rs 0.16's `set_abort_callback_safe` reads its boxed closure as the wrong type, so it returned garbage and whisper.cpp aborted encoding (`GenericError(-6)`) on most recordings. `stt.rs` sets a plain `extern "C"` callback that reads the cancel flag instead.
+- **Silence fillers are "nothing heard".** Whisper turns a quiet room into "you" or "Thank you."; a transcript made only of those is dropped rather than sent as a question.
 - **The bundled whisper-rs bindings are Linux-only.** Building needs libclang to generate them (the Visual Studio C++ Clang tools work), plus CMake.
 - **Esc inside the focused panel closes it.** The first-Esc-stops-speech rule applies when another app has focus.
 

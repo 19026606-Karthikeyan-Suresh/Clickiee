@@ -127,7 +127,7 @@ pub struct Settings {
     /// Minutes before an assignment deadline for Windows reminders.
     pub deadline_reminders: Vec<u32>,
     pub practice: Practice,
-    /// Hold [`Settings::voice_hotkey`] to ask out loud. Needs the Whisper model.
+    /// Press [`Settings::voice_hotkey`] to ask out loud. Needs the Whisper model.
     pub voice_enabled: bool,
     pub voice_hotkey: String,
     /// One of [`VOICE_MODELS`].
