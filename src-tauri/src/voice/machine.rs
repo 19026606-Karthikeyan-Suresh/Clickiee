@@ -95,6 +95,7 @@ impl Voice {
         }
     }
 
+    #[cfg(test)]
     pub fn is_listening(&self) -> bool {
         matches!(self.phase, VoicePhase::Listening { .. })
     }

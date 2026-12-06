@@ -12,6 +12,7 @@ pub mod surfaces;
 pub mod toggle;
 pub mod tray;
 pub mod updater;
+pub mod voice;
 
 pub use state::AppState;
 
@@ -40,7 +41,7 @@ fn notice(app: &AppHandle, text: &str) {
 }
 
 pub fn run() {
-    use commands::{session::*, settings::*, surface::*, walk::*};
+    use commands::{session::*, settings::*, surface::*, voice::*, walk::*};
     tauri::Builder::default()
         .manage(AppState::default())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _| {
@@ -84,6 +85,9 @@ pub fn run() {
             deadline_preferences,
             apply_page_context,
             ollama_models,
+            voice_status,
+            download_voice_model,
+            voices,
             toggle::set_cursor_mode,
             toggle::model_status,
             toggle::toggle_menu,

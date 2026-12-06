@@ -48,7 +48,8 @@ pub fn voices() -> Result<Vec<VoiceInfo>, String> {
 }
 
 /// A speaker thread. `say` queues text, `stop` silences it at once and drops
-/// the queue. `on_idle` runs on the speaker thread whenever the queue empties.
+/// the queue. `on_idle` runs on the speaker thread when the queue runs out on
+/// its own (not after `stop`).
 pub struct Speaker {
     sender: mpsc::Sender<Message>,
     thread: Option<JoinHandle<()>>,
@@ -166,12 +167,12 @@ fn run(
         };
         match message {
             Message::Say(text) => queue.push_back(text),
+            // The caller asked for silence, so it already knows; no idle callback.
             Message::Stop => {
                 queue.clear();
                 if let Some((_, player)) = playing.take() {
                     halt(&player);
                 }
-                on_idle();
             }
             Message::Ended(id) => {
                 if playing.as_ref().is_some_and(|(current, _)| *current == id) {

@@ -1,4 +1,5 @@
-// What the local model is doing, for the badge beside the pointer. Rust sends
+// What the local model is doing (or that Clickiee is listening to a voice
+// question), for the badge beside the pointer. Rust sends
 // `status` whenever the stage or action changes (src-tauri/src/app/status.rs)
 // and hides the window shortly after it returns to `idle`.
 
@@ -25,6 +26,8 @@ const verbs: Record<ActionId, string> = {
 /** The phrases the badge cycles through for `generation`, in order. */
 export function phrases(generation: Generation): string[] {
   if (generation.stage === "generating") return ["Generating…"];
+  if (generation.stage === "listening") return ["Listening…"];
+  if (generation.stage === "transcribing") return ["Transcribing…"];
   return ["Thinking…", ...(generation.action ? [verbs[generation.action]] : []), "Processing…"];
 }
 

@@ -20,8 +20,6 @@ mod interaction;
 mod platform;
 mod services;
 mod walkthrough;
-// The actor that drives it arrives with the voice wiring (docs/plans/voice-control.md, phase 5).
-#[allow(dead_code)]
 mod voice;
 
 fn main() {

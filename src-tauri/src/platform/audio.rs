@@ -19,6 +19,7 @@ impl Samples {
         self.0.len()
     }
 
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -54,6 +55,7 @@ pub struct Recording {
 }
 
 impl Recording {
+    #[cfg(test)]
     pub fn duration(&self) -> std::time::Duration {
         if self.rate == 0 {
             return std::time::Duration::ZERO;

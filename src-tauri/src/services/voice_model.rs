@@ -179,25 +179,6 @@ async fn fetch(partial: &Path, model: ModelFile, progress: &impl Fn(u64, u64)) -
     Ok(())
 }
 
-/// Copies a model file the person already has into `dir`, after checking it
-/// against the pinned hash.
-pub fn import(dir: &Path, source: &Path, model: ModelFile) -> Result<PathBuf, String> {
-    let meta = fs::metadata(source).map_err(|_| "That file can\u{2019}t be read.")?;
-    if meta.len() != model.size || hash_file(source).map_err(|_| "That file can\u{2019}t be read.")? != model.sha256 {
-        return Err(format!("That file isn\u{2019}t the {} voice model.", model.name));
-    }
-    fs::create_dir_all(dir).map_err(|_| "Could not create the models folder.")?;
-    let target = path(dir, model);
-    let partial = target.with_extension("part");
-    fs::copy(source, &partial)
-        .and_then(|_| fs::rename(&partial, &target))
-        .map_err(|_| {
-            let _ = fs::remove_file(&partial);
-            "Could not save the voice model.".to_owned()
-        })?;
-    Ok(target)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -253,17 +234,6 @@ mod tests {
         let dir = temp_dir("missing");
         let model = model("base.en").unwrap();
         assert!(verify(&path(&dir, model), model).unwrap_err().contains("Settings"));
-        let _ = fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn importing_the_wrong_file_is_refused() {
-        let dir = temp_dir("import");
-        let source = dir.join("random.bin");
-        fs::write(&source, b"nope").unwrap();
-        let model = model("base.en").unwrap();
-        assert!(import(&dir, &source, model).is_err());
-        assert!(!path(&dir, model).exists());
         let _ = fs::remove_dir_all(dir);
     }
 

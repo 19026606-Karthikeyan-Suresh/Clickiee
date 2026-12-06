@@ -4,4 +4,5 @@
 pub mod session;
 pub mod settings;
 pub mod surface;
+pub mod voice;
 pub mod walk;

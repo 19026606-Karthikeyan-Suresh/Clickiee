@@ -75,7 +75,6 @@ impl Recorder {
     }
 
     /// Closes the microphone and wipes the audio.
-    #[allow(dead_code)] // Used by the voice actor (phase 5).
     pub fn discard(self) {}
 
     fn close(&mut self) {

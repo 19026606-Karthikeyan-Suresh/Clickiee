@@ -279,6 +279,8 @@ struct Actor {
     finish_at: Option<Instant>,
     /// Set by `Exit` or a closed app: end the walkthrough and the session.
     done: bool,
+    /// The last step read aloud for a voice question, so each is said once.
+    spoken: Option<(usize, String)>,
 }
 
 impl Actor {
@@ -306,6 +308,7 @@ impl Actor {
             tracking: false,
             polling: Arc::new(AtomicBool::new(false)),
             coach_shown: false,
+            spoken: None,
             foreground: None,
             app_frames: Vec::new(),
             occluded: 0,
@@ -449,6 +452,14 @@ impl Actor {
     }
 
     fn coach(&mut self, state: CoachState) {
+        let step = (state.index, state.instruction.clone());
+        if matches!(state.phase, WalkPhase::StepActive | WalkPhase::WaitingForUserAction)
+            && !step.1.is_empty()
+            && self.spoken.as_ref() != Some(&step)
+        {
+            super::voice::say(&self.app, self.session, &step.1);
+            self.spoken = Some(step);
+        }
         let surfaces = &self.app.state::<AppState>().surfaces;
         surfaces.set_coach(
             &self.app,

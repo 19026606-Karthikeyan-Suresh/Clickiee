@@ -13,12 +13,8 @@ pub mod privacy;
 pub mod settings;
 pub mod schedule;
 pub mod signals;
-// Used by the voice actor (docs/plans/voice-control.md, phase 5).
-#[allow(dead_code)]
 pub mod stt;
 pub mod updates;
-// Used by the voice actor (docs/plans/voice-control.md, phase 5).
-#[allow(dead_code)]
 pub mod voice_model;
 
 pub mod tasks;

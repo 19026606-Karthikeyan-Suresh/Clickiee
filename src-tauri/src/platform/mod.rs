@@ -247,8 +247,6 @@ pub struct VoiceInfo {
 
 /// Microphone capture for voice questions. Audio stays in memory, is never
 /// written to disk and is wiped when dropped.
-// Used by the voice actor (docs/plans/voice-control.md, phase 5).
-#[allow(dead_code)]
 pub trait Microphone {
     /// Opens the default input device and starts recording at once, keeping
     /// at most `max` of audio.
@@ -256,8 +254,6 @@ pub trait Microphone {
 }
 
 /// Offline speech output.
-// Used by the voice actor (docs/plans/voice-control.md, phase 5).
-#[allow(dead_code)]
 pub trait Speech {
     fn voices() -> Result<Vec<VoiceInfo>, String>;
     /// Starts a speaker using the voice with this id (the default voice when

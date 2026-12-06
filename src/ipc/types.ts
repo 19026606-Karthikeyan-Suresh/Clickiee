@@ -2,7 +2,7 @@
 // the serde output exactly; keep both sides in step when changing either.
 
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor";
+export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor" | "voice";
 export type ActionId = "calendar" | "explain" | "summarize" | "rewrite" | "translate" | "guide" | "agent" | "press";
 /** A variant of a text action (src-tauri/src/analysis/registry.rs). `ipc/styles.ts` lists the chips. */
 export type Style = "key-points" | "brief" | "simple"
@@ -108,7 +108,7 @@ export type Snapshot = { phase: Phase; surface: "card" | "panel"; running: boole
 export type ModelStatus = "idle" | "loading" | "ready";
 
 /** What the status badge beside the pointer shows (src-tauri/src/app/status.rs). */
-export type GenStage = "idle" | "thinking" | "generating";
+export type GenStage = "idle" | "thinking" | "generating" | "listening" | "transcribing";
 export type Generation = { stage: GenStage; action: ActionId | null };
 
 /** How the floating launcher menu is laid out (src-tauri/src/app/toggle.rs). */

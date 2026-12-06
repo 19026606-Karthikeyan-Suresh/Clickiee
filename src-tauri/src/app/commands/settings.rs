@@ -174,6 +174,7 @@ pub async fn save_settings(
     if let Some(driver) = app.state::<AppState>().driver.get() {
         driver.send(Command::Settings(Box::new(config)));
     }
+    crate::app::voice::reload(&app);
     toggle::update(&app);
     let _ = app.emit_to(TOGGLE, "quick-settings", quick);
     Ok(())

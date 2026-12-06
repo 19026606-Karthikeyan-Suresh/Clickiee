@@ -12,7 +12,6 @@ pub mod speech_text;
 use serde::Serialize;
 use std::time::Duration;
 
-#[allow(unused_imports)]
 pub use machine::{Voice, VoiceEffect, VoiceEvent, VoicePhase};
 
 /// Shorter presses are taps: the audio is dropped and nothing is shown.

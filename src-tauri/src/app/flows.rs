@@ -4,7 +4,7 @@
 use super::{
     entry::Mode,
     state::{AppState, CardStatus, ModelStatus, OverlayKind, Peek, Session},
-    status, walkthrough,
+    status, voice, walkthrough,
     surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
     toggle::TOGGLE,
 };
@@ -204,6 +204,7 @@ fn cancel(app: &AppHandle, session: u64) {
     status::reset(app);
     let state = app.state::<AppState>();
     walkthrough::stop(app, session);
+    voice::session_ended(app, session);
     *state.task_drag.lock().unwrap() = None;
     let mut active = state.session.lock().unwrap();
     if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {
@@ -262,6 +263,7 @@ fn store(app: &AppHandle, mut session: Session) {
     let previous = state.session.lock().unwrap().replace(session);
     if let Some(previous) = previous {
         previous.cancel();
+        voice::session_ended(app, previous.view.session);
     }
 }
 
@@ -280,7 +282,8 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
     store(app, fresh);
     let source = match source {
         Ok(source) => Some(source),
-        Err(_) if mode == Mode::Palette => None,
+        // Nothing to guard: the question is about no app in particular.
+        Err(_) if matches!(mode, Mode::Palette | Mode::Voice) => None,
         Err(error) => {
             report(app, session, error);
             return;
@@ -310,7 +313,11 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                     Ok((context, Some((hash, editable)), None))
                 }
                 _ => {
-                    if source.guard(&config.blocklist).is_err() {
+                    if let Err(error) = source.guard(&config.blocklist) {
+                        // The microphone never opens over a private window.
+                        if mode == Mode::Voice {
+                            return Err(error);
+                        }
                         return Ok((Default::default(), None, None));
                     }
                     Ok((describe(source), None, None))
@@ -355,6 +362,9 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
                     surface: Surface::Panel,
                 },
             );
+            if mode == Mode::Voice {
+                voice::guarded(&app, session);
+            }
             if let Some(probe) = probe {
                 tauri::async_runtime::spawn(async move { follow_calendar(&app, session, probe).await; });
             }
@@ -824,6 +834,7 @@ impl JobHost for ActionHost {
         *sent = text.len();
         drop(sent);
         status::streaming(&self.app);
+        voice::answer(&self.app, self.session, self.job, text);
         let _ = self.app.emit_to(
             self.target,
             "answer-stream",
@@ -958,6 +969,7 @@ pub async fn run_action(
             Ok(())
         })
         .ok_or("The capture has expired.")??;
+    voice::finished(app, session, job, &outcome);
     if matches!(outcome, Outcome::Guide { .. }) {
         walkthrough::start(app, session, request);
     }
@@ -1011,6 +1023,10 @@ impl Host for AppHost {
     fn consume_escape(&self) -> bool {
         let app = &self.0;
         let state = app.state::<AppState>();
+        // Esc first stops listening or reading aloud, keeping the panel open.
+        if voice::escape(app) {
+            return true;
+        }
         // The first Esc pauses a walkthrough (and still reaches the app, which
         // may be closing a menu with it). A paused one is left to the machine,
         // which cancels the session, so the second Esc ends it.

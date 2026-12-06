@@ -17,7 +17,7 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextPar
 const FAILED: &str = "Clickiee couldn\u{2019}t transcribe that. Try again.";
 
 /// Whisper wants 16 kHz mono.
-pub const RATE: u32 = 16_000;
+pub const RATE: u32 = crate::voice::SAMPLE_RATE;
 
 /// A loaded Whisper model. Loading takes a second or two; keep it while voice
 /// questions are on.
