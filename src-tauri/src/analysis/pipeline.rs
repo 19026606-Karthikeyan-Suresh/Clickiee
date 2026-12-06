@@ -55,8 +55,16 @@ pub struct Job<'a> {
     pub style: Option<Style>,
 }
 
-/// Picks the action for a typed request: the one the user chose, or the
-/// model's classification of the request.
+/// Requests that always mean "show me on screen": they start with one of
+/// these, and no text is selected that the question could be about.
+fn asks_how(request: &str, context: &Context) -> bool {
+    const STARTS: [&str; 4] = ["how do i ", "how can i ", "show me how ", "how do you "];
+    let text = request.trim_start().to_lowercase();
+    context.text.trim().is_empty() && STARTS.iter().any(|start| text.starts_with(start))
+}
+
+/// Picks the action for a typed request: the one the user chose, a
+/// walkthrough for a "how do I" question, or the model's classification.
 pub async fn resolve(
     chosen: Option<ActionId>,
     settings: &Settings,
@@ -65,6 +73,9 @@ pub async fn resolve(
 ) -> Result<ActionId, String> {
     if let Some(action) = chosen {
         return Ok(action);
+    }
+    if asks_how(request, context) {
+        return Ok(ActionId::Guide);
     }
     Ok(match ai::classify(settings, context, request).await? {
         ai::Intent::Calendar => ActionId::Calendar,
@@ -187,6 +198,16 @@ mod tests {
             Outcome::Answer { text, .. } => Some(text),
             _ => None,
         }
+    }
+
+    #[test]
+    fn how_questions_go_straight_to_a_walkthrough() {
+        let none = Context::default();
+        assert!(asks_how("How do I change the font size?", &none));
+        assert!(asks_how("  show me how to print", &none));
+        assert!(!asks_how("Explain how DNS works", &none));
+        let selected = Context { text: "bonjour".into(), ..Context::default() };
+        assert!(!asks_how("how do I say this in French", &selected));
     }
 
     #[test]

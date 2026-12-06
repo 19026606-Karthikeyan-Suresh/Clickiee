@@ -302,12 +302,7 @@ pub enum Warm {
 /// generating anything. Calls within half the keep-alive window are skipped.
 /// `loading` runs once, just before a real load starts.
 pub async fn warm(settings: &Settings, loading: impl FnOnce()) -> Warm {
-    warm_model(settings, false, loading).await
-}
-
-/// Like [`warm`], for the vision model that walkthroughs use.
-pub async fn warm_vision(settings: &Settings, loading: impl FnOnce()) -> Warm {
-    warm_model(settings, true, loading).await
+    warm_model(settings, loading).await
 }
 
 /// The context every short call shares. A different size makes Ollama reload the model.
@@ -354,7 +349,7 @@ fn forget_loaded() {
     *WARMED.lock().unwrap() = None;
 }
 
-async fn warm_model(settings: &Settings, vision: bool, loading: impl FnOnce()) -> Warm {
+async fn warm_model(settings: &Settings, loading: impl FnOnce()) -> Warm {
     let seconds = keep_alive(settings);
     if seconds == 0 {
         return Warm::Skipped;
@@ -362,7 +357,7 @@ async fn warm_model(settings: &Settings, vision: bool, loading: impl FnOnce()) -
     let Ok(http) = client() else {
         return Warm::Skipped;
     };
-    let Ok(model) = resolve(settings, vision).await else {
+    let Ok(model) = resolve(settings, false).await else {
         return Warm::Skipped;
     };
     {
@@ -386,12 +381,7 @@ async fn warm_model(settings: &Settings, vision: bool, loading: impl FnOnce()) -
     .await
     .is_ok_and(|response| response.status().is_success());
     if loaded {
-        if vision {
-            forget_loaded();
-            *WARMED.lock().unwrap() = Some((model.clone(), Instant::now()));
-        } else {
-            *LOADED.lock().unwrap() = Some((model.clone(), BASE_CONTEXT, Instant::now()));
-        }
+        *LOADED.lock().unwrap() = Some((model.clone(), BASE_CONTEXT, Instant::now()));
     } else {
         *WARMED.lock().unwrap() = None;
     }

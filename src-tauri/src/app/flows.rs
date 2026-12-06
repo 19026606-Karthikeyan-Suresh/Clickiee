@@ -307,13 +307,6 @@ fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
         }
     };
     let app = app.clone();
-    if mode == Mode::Guide {
-        // The picture is taken when the request runs; load the vision model meanwhile.
-        let settings = config.clone();
-        tauri::async_runtime::spawn(async move {
-            ai::warm_vision(&settings, || ()).await;
-        });
-    }
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         let _serial = state.capture_lock.lock().unwrap();

@@ -666,6 +666,8 @@ fn asks_how(request: &str, context: &Context) -> bool {
 
 **Risk:** "How do I cook rice?" now starts the guide, which answers that it can't see a way to do that here. The README already says "How do I" questions start a walkthrough.
 
+**Done (1.4).** TEST: 336 passed, 0 failed, 27 ignored. BUILD exit 0. `asks_how` is in `analysis/pipeline.rs`; `resolve` returns `Guide` for it before any classify call. `warm_vision`, the `vision` parameter of `warm_model` and the `warm_vision` block in `app/flows.rs` are gone. New test `how_questions_go_straight_to_a_walkthrough`. The "one model call before step 1" check needs the debug app (see D5).
+
 #### 1.5 Send the vision model a picture it won't resize
 
 **Why:** H2. 9 of 9 boxes missed in small windows.
