@@ -542,6 +542,19 @@ fn context_to_send(needed: u32, loaded: Option<u32>, vision: bool) -> u32 {
 
 **Accept:** EVAL reports `reloads 0`. After a walkthrough, `ollama ps` shows CONTEXT 4096. Warm first step is at most 7 s.
 
+**Done (1.1), partly met (Deviations D4).** TEST: 332 passed, 0 failed, 27 ignored. BUILD exit 0. Two EVAL runs per model after the change:
+
+```
+model qwen3:8b  gpu 100%  tasks 6/12  steps hit 14/26  wrong points 6  can't find 0
+model calls/walk 1.3  first step warm 7258 ms (median)  first step cold 19066 ms  reloads 0
+model qwen3:8b  gpu 100%  tasks 5/12  steps hit 11/26  wrong points 7  can't find 0
+model calls/walk 1.2  first step warm 9128 ms (median)  first step cold 17210 ms  reloads 0
+model qwen2.5:7b  gpu 100%  tasks 3/12  steps hit 7/26  wrong points 5  can't find 4
+model calls/walk 1.5  first step warm 3169 ms (median)  first step cold 16861 ms  reloads 0
+```
+
+`reloads 0`, and the first call after warm-up now loads in 24 to 30 ms (it was 8.8 to 9.0 s). `ollama ps` after the run: `qwen3:8b 5.6 GB 100% GPU CONTEXT 4096`. The extra test is `a_larger_loaded_context_is_kept_for_text_only` and `short_calls_share_one_context` as the plan lists. The warm-first-step target is met for `qwen2.5:7b` and missed for `qwen3:8b`.
+
 **Risk:** a page with long labels could need more than 4,096. `context_window` then picks 8,192 by itself.
 
 #### 1.2 Search the guided window first
@@ -1347,3 +1360,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **D2 (0.4). Fixtures 13 to 26 are not recorded.** They need the user to open each app and menu, and an agent must not click in their windows. Until they are recorded the eval covers Notepad only (plan section 6, question 2). To record one: `$env:CLICKIEE_RECORD = "<id>|<screen number>|<goal>"`, then run the command in 0.3 and bring the app to the front within 5 seconds. Then write that fixture's `routes` by hand, and check the saved title for document text before committing.
 
 **D3 (0.5). No `[clickiee time]` lines from the debug app.** Running `npm run tauri dev` and asking for the font size needs someone to open the panel and type in front of a real Notepad. The only Notepad here holds the user's unsaved text, and the guide would capture and read that window, so I did not do it. **Still to do by the user:** run `npm run tauri dev`, open a blank Notepad, ask "How do I change the font size?", and paste the `[clickiee time]` lines (`capture_ocr`, `controls`, `plan`, `ground`, `first_step`) under 0.5 here.
+
+**D4 (1.1). "Warm first step at most 7 s with either model" is missed for `qwen3:8b`: 7.3 s and 9.1 s medians.** The cause is not the reload any more (`load_ms` is 24 to 30 ms, `reloads 0`, context 4096 throughout). It is output length: with the old outline prompt `qwen3:8b` writes up to 10 steps and hits the 900-token cap on 6 of 12 fixtures (13 to 29 s), while short plans take 3.5 to 5 s. The median of the 12 therefore sits at the boundary. Cutting the answer to a short route is task 2.4 (`num_predict` 300, a route of at most 7 controls), so I did not shorten the old prompt or lower the 7 s threshold. The phase 1 row in section 7 will carry the final number. **To tell the user before phase 2 starts.**

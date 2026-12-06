@@ -310,8 +310,51 @@ pub async fn warm_vision(settings: &Settings, loading: impl FnOnce()) -> Warm {
     warm_model(settings, true, loading).await
 }
 
+/// The context every short call shares. A different size makes Ollama reload the model.
+const BASE_CONTEXT: u32 = 4096;
+/// Most tokens a walkthrough picture takes (1344 x 1344 in 28-pixel patches), rounded up.
+const IMAGE_TOKENS: u32 = 2400;
+
+/// The model last warmed and when, so a second warm-up soon after is skipped.
+static WARMED: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+/// The text model last used, the context it was used with and when.
+static LOADED: Mutex<Option<(String, u32, Instant)>> = Mutex::new(None);
+
+/// The context size to send. `needed` is what this call needs; `loaded` is the
+/// size the same text model is already loaded with. A larger loaded size is
+/// kept for text calls, so a short call after a long one doesn't reload the
+/// model. Vision calls are never padded: they take more memory.
+fn context_to_send(needed: u32, loaded: Option<u32>, vision: bool) -> u32 {
+    let needed = needed.max(BASE_CONTEXT);
+    if vision { needed } else { loaded.map_or(needed, |size| size.max(needed)) }
+}
+
+/// What a call needs: its explicit window, or enough for its prompt, its
+/// answer and a picture if one is attached.
+fn needed_context(call: &Call<'_>) -> u32 {
+    call.context_tokens.unwrap_or_else(|| {
+        let image = if call.image.is_some() { IMAGE_TOKENS } else { 0 };
+        context_window(&format!("{}{}", call.system, call.content), call.max_tokens + image)
+    })
+}
+
+/// The size `model` is loaded with, if it was used within its keep-alive time.
+fn loaded_context(model: &str, keep_alive: u64) -> Option<u32> {
+    LOADED
+        .lock()
+        .unwrap()
+        .as_ref()
+        .filter(|(name, _, at)| name == model && at.elapsed() < Duration::from_secs(keep_alive))
+        .map(|(_, size, _)| *size)
+}
+
+/// A vision call may have pushed the text model out of memory, so forget both.
+fn forget_loaded() {
+    *LOADED.lock().unwrap() = None;
+    *WARMED.lock().unwrap() = None;
+}
+
 async fn warm_model(settings: &Settings, vision: bool, loading: impl FnOnce()) -> Warm {
-    static WARMED: Mutex<Option<(String, Instant)>> = Mutex::new(None);
     let seconds = keep_alive(settings);
     if seconds == 0 {
         return Warm::Skipped;
@@ -333,15 +376,25 @@ async fn warm_model(settings: &Settings, vision: bool, loading: impl FnOnce()) -
     }
     loading();
     if verify(&http, &model).await.is_err() {
+        *WARMED.lock().unwrap() = None;
         return Warm::Failed;
     }
     let started = Instant::now();
-    let loaded = send(
-        http.post(format!("{OLLAMA}/api/chat"))
-            .json(&json!({"model": model, "messages": [], "keep_alive": seconds})),
-    )
+    let loaded = send(http.post(format!("{OLLAMA}/api/chat")).json(&json!({
+        "model": model, "messages": [], "keep_alive": seconds, "options": {"num_ctx": BASE_CONTEXT}
+    })))
     .await
     .is_ok_and(|response| response.status().is_success());
+    if loaded {
+        if vision {
+            forget_loaded();
+            *WARMED.lock().unwrap() = Some((model.clone(), Instant::now()));
+        } else {
+            *LOADED.lock().unwrap() = Some((model.clone(), BASE_CONTEXT, Instant::now()));
+        }
+    } else {
+        *WARMED.lock().unwrap() = None;
+    }
     eprintln!(
         "[clickiee] warm {model}: {} in {} ms",
         if loaded { "ready" } else { "failed" },
@@ -394,6 +447,11 @@ impl<'a> Call<'a> {
 }
 
 async fn request(settings: &Settings, call: Call<'_>) -> Result<reqwest::Response, String> {
+    request_sized(settings, call).await.map(|(response, _)| response)
+}
+
+/// Sends a chat request and also returns the context size it asked for.
+async fn request_sized(settings: &Settings, call: Call<'_>) -> Result<(reqwest::Response, u32), String> {
     let http = client()?;
     let model = resolve(settings, call.vision).await?;
     verify(&http, &model).await?;
@@ -404,20 +462,26 @@ async fn request(settings: &Settings, call: Call<'_>) -> Result<reqwest::Respons
     let mut body = json!({"model": model, "messages":[{"role":"system","content":call.system},message],
         "stream": call.stream, "think":false, "keep_alive": keep_alive(settings),
         "options":{"temperature":0.1,"num_predict":call.max_tokens}});
+    let keep = keep_alive(settings);
+    let size = context_to_send(needed_context(&call), loaded_context(&model, keep), call.vision);
+    body["options"]["num_ctx"] = json!(size);
     if let Some(schema) = call.schema {
         body["format"] = schema;
-    }
-    if let Some(tokens) = call.context_tokens {
-        body["options"]["num_ctx"] = json!(tokens);
     }
     let response = send(http.post(format!("{OLLAMA}/api/chat")).json(&body)).await?;
     if response.status().as_u16() == 404 {
         forget(&model);
         return Err(missing(&model));
     }
-    response
+    let response = response
         .error_for_status()
-        .map_err(|_| "Ollama could not run this model.".into())
+        .map_err(|_| "Ollama could not run this model.".to_owned())?;
+    if call.vision {
+        forget_loaded();
+    } else {
+        *LOADED.lock().unwrap() = Some((model, size, Instant::now()));
+    }
+    Ok((response, size))
 }
 
 /// What one model call cost, as Ollama reported it. Never holds prompt or answer text.
@@ -464,9 +528,9 @@ fn stats_from(response: &Value, model: &str, vision: bool, context: u32) -> Call
 }
 
 async fn chat(settings: &Settings, call: Call<'_>) -> Result<String, String> {
-    let (vision, context) = (call.vision, call.context_tokens.unwrap_or(0));
-    let response: Value = request(settings, call)
-        .await?
+    let vision = call.vision;
+    let (response, context) = request_sized(settings, call).await?;
+    let response: Value = response
         .json()
         .await
         .map_err(|_| "Ollama returned an unreadable response.")?;
@@ -1185,19 +1249,17 @@ const PLAN_FROM_CONTROLS: usize = 5;
 /// enough labels (UI Automation can't read the app) the picture is used.
 async fn plan_call(settings: &Settings, content: String, image: &Masked, controls: &[String]) -> Result<String, String> {
     if controls.len() >= PLAN_FROM_CONTROLS {
-        let mut call = Call::text(
+        let call = Call::text(
             OUTLINE_PROMPT,
             format!("{content}\nNo picture is attached: plan from the app, its window title and the controls listed."),
-            2000,
+            900,
         )
         .schema(outline_schema());
-        call.context_tokens = Some(8192);
         return chat(settings, call).await;
     }
-    let mut call = Call::text(OUTLINE_PROMPT, content, 2000).schema(outline_schema());
+    let mut call = Call::text(OUTLINE_PROMPT, content, 900).schema(outline_schema());
     call.vision = true;
     call.image = Some(&image.png);
-    call.context_tokens = Some(8192);
     chat(settings, call).await
 }
 
@@ -1287,7 +1349,6 @@ pub async fn locate(
         "bbox":{"type":"array","items":{"type":"number"},"minItems":4,"maxItems":4}},"required":["found"]}));
     call.vision = true;
     call.image = Some(&image.png);
-    call.context_tokens = Some(8192);
     parse_locate(&chat(settings, call).await?, image.png_size)
 }
 
@@ -1594,6 +1655,33 @@ mod tests {
         assert_eq!(context_window("short", 900), 4096);
         assert_eq!(context_window(&"x".repeat(12000), 2000), 8192);
         assert_eq!(context_window(&"x".repeat(90000), 4096), 16384);
+    }
+
+    #[test]
+    fn short_calls_share_one_context() {
+        let system = "s".repeat(1700);
+        let call = Call::text(&system, "Task: change the font size".into(), 900);
+        assert_eq!(needed_context(&call), 4096);
+        assert_eq!(context_to_send(needed_context(&call), None, false), BASE_CONTEXT);
+        // Planning from a picture needs more and asks for 8,192 on its own...
+        let long_system = "s".repeat(2100);
+        let mut with_picture = Call::text(&long_system, "x".repeat(1500), 900);
+        with_picture.image = Some(&[0]);
+        assert_eq!(needed_context(&with_picture), 8192);
+        // ...while locating a control, even with a picture, fits the shared size.
+        let short_system = "s".repeat(300);
+        let mut locate = Call::text(&short_system, "x".repeat(200), 120);
+        locate.image = Some(&[0]);
+        assert_eq!(needed_context(&locate), 4096);
+    }
+
+    #[test]
+    fn a_larger_loaded_context_is_kept_for_text_only() {
+        assert_eq!(context_to_send(4096, Some(8192), false), 8192);
+        assert_eq!(context_to_send(4096, Some(8192), true), 4096);
+        assert_eq!(context_to_send(8192, Some(4096), false), 8192);
+        assert_eq!(context_to_send(1000, None, false), BASE_CONTEXT);
+        assert_eq!(context_to_send(16384, Some(8192), true), 16384);
     }
 
     #[test]
