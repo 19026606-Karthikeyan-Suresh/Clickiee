@@ -10,8 +10,6 @@
 //! machine, coordinate math and candidate scoring can be tested exhaustively.
 //! The actor that runs the effects lives in `app::walkthrough`.
 
-#![allow(dead_code)] // Wired up in a later phase.
-
 pub mod geometry;
 pub mod machine;
 pub mod matching;
@@ -20,9 +18,8 @@ use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-#[allow(unused_imports)] // Used by the actor in a later phase.
 pub use machine::{
-    CoachState, Expectation, ForegroundState, GroundError, GroundMode, PauseReason, Recovery,
+    CoachState, Expectation, ForegroundState, GroundError, GroundMode,
     Verification, Walk, WalkCommand, WalkEffect, WalkEvent, WalkPhase,
 };
 

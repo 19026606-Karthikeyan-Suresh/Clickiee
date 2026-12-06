@@ -226,16 +226,13 @@ impl Walk {
         self.phase
     }
 
+    #[cfg(test)]
     pub fn target(&self) -> Option<&Target> {
         self.target.as_ref()
     }
 
     pub fn current(&self) -> Option<&PlannedStep> {
         self.steps.get(self.index)
-    }
-
-    pub fn index(&self) -> usize {
-        self.index
     }
 
     pub fn steps(&self) -> &[PlannedStep] {

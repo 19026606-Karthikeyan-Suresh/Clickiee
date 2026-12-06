@@ -133,7 +133,6 @@ pub struct Session {
     pub deadline: Option<deadline::Deadline>,
     /// The planned walkthrough, kept here (never sent to a webview) until the
     /// walkthrough actor takes it.
-    #[allow(dead_code)] // WALK-PHASE6: read by the walkthrough actor.
     pub walk_steps: Option<Vec<PlannedStep>>,
     pub last_answer: String,
     pub agent: Option<(Uuid, mcp::Plan, Vec<settings::Server>)>,
@@ -241,6 +240,8 @@ pub struct AppState {
     /// Model runs in progress, shown as the status badge beside the pointer.
     pub generation: Mutex<Generation>,
     pub surfaces: Surfaces,
+    /// The running walkthrough, if any.
+    pub walk: Mutex<Option<super::walkthrough::WalkHandle>>,
     pub registry: Registry,
     pub bookings: booking::Bookings,
     pub calendar_lock: tokio::sync::Mutex<()>,

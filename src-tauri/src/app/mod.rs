@@ -7,6 +7,7 @@ pub mod flows;
 pub mod hotkeys;
 pub mod state;
 pub mod status;
+pub mod walkthrough;
 pub mod surfaces;
 pub mod toggle;
 pub mod tray;

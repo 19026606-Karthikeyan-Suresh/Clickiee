@@ -52,8 +52,6 @@ pub enum Invalid {
     TooSmall,
     TooLarge,
     Offscreen,
-    /// Reported by the actor's sampling of what sits over the target, not by [`validate_target`].
-    Occluded,
 }
 
 /// Area covered by the union of `rects`.

@@ -125,7 +125,6 @@ pub struct Masked {
 
 /// What [`Source::window_state`] reports about a window being guided.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 pub struct WindowState {
     pub alive: bool,
     pub minimized: bool,
@@ -136,7 +135,6 @@ pub struct WindowState {
 
 /// Who owns the foreground relative to the app being guided.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 pub enum ForegroundScope {
     /// The guided window itself.
     Source,
@@ -193,7 +191,6 @@ pub trait ScreenCapture {
     /// Pixels of the guided app only: its visible windows (popup menus and
     /// dialogs included) over their joint bounds, with everything else
     /// blacked out. Requires the app to own the foreground.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     fn capture_app(source: &Source, blocklist: &[String]) -> Result<Frame, String>;
 }
 
@@ -202,7 +199,6 @@ pub trait ScreenCapture {
 pub trait TextRecognition {
     /// Like `mask(frame, true)`, but OCR and secret blackout run at full
     /// resolution and only the PNG is downscaled (longest edge `max_edge`).
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     fn mask_scaled(frame: Frame, max_edge: u32) -> Result<Masked, String>;
 }
 

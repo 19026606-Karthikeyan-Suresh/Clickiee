@@ -134,7 +134,6 @@ pub enum Request {
     Reset,
     /// Finds the control a walkthrough step names inside the app's windows and
     /// remembers it under `token` (the walkthrough revision) when confident.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor sends it.
     WalkFind {
         token: u64,
         pid: u32,
@@ -145,13 +144,11 @@ pub enum Request {
         reply: tokio::sync::oneshot::Sender<Result<FindResult, String>>,
     },
     /// Where the remembered control is now.
-    #[allow(dead_code)] // WALK-PHASE6
     WalkBounds {
         token: u64,
         reply: tokio::sync::oneshot::Sender<TargetState>,
     },
     /// The control under a point (after a vision box), remembered as the target.
-    #[allow(dead_code)] // WALK-PHASE6
     WalkElementAt {
         token: u64,
         pid: u32,
@@ -159,12 +156,10 @@ pub enum Request {
         reply: tokio::sync::oneshot::Sender<Option<Rect>>,
     },
     /// Whether keyboard focus is on the remembered control.
-    #[allow(dead_code)] // WALK-PHASE6
     WalkFocusIs {
         token: u64,
         reply: tokio::sync::oneshot::Sender<bool>,
     },
-    #[allow(dead_code)] // WALK-PHASE6
     WalkRelease,
 }
 

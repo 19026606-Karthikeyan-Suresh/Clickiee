@@ -53,7 +53,6 @@ impl Source {
     }
 
     /// The window handle as an integer, for crossing into the UIA worker.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub(crate) fn hwnd_isize(&self) -> isize {
         self.handle
     }
@@ -209,7 +208,6 @@ impl Source {
     }
 
     /// The handle still names a window of the same process.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     fn alive(&self) -> bool {
         unsafe {
             let mut pid = 0;
@@ -221,7 +219,6 @@ impl Source {
 
     /// The same window with its title and bounds re-read. Fails when the
     /// window is gone or its handle now belongs to another process.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub fn refresh(&self) -> Result<Source, String> {
         if !self.alive() {
             return Err("The app's window is gone.".into());
@@ -239,12 +236,10 @@ impl Source {
 
     /// The visible frame (DWM extended bounds, without the invisible resize
     /// border), falling back to the window rectangle.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub fn frame(&self) -> Option<Rect> {
         window_frame(self.hwnd())
     }
 
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 
     pub fn window_state(&self) -> WindowState {
         if !self.alive() {
@@ -266,7 +261,6 @@ impl Source {
     /// Who owns the foreground relative to this window. A foreground window of
     /// this app that fails the privacy guard or has a focused password field
     /// reports `Blocked`, as does one that cannot be checked.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub fn foreground_scope(&self, blocklist: &[String]) -> ForegroundScope {
         let foreground = unsafe { GetForegroundWindow() };
         if foreground.is_null() {
@@ -297,7 +291,6 @@ impl Source {
 
     /// Visible, uncloaked, restored top-level windows of this process with a
     /// real size (popup menus and dialogs included), front to back, at most 16.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub fn app_windows(&self) -> Vec<Source> {
         struct Search {
             pid: u32,
@@ -336,14 +329,22 @@ impl Source {
     /// True when another app's window covers the target: fewer than three of
     /// five sample points (center and the quarter points) lie on this app.
     /// Clickiee's own windows are ignored.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub fn occluded(&self, rect: Rect) -> bool {
         occluded_by(rect, &top_level_frames(), self.pid)
     }
 
+    /// The title of the foreground window with secrets scrubbed, for checking
+    /// that a step landed ("Save As"). Empty when there is no foreground window.
+    pub fn foreground_title() -> String {
+        let foreground = unsafe { GetForegroundWindow() };
+        if foreground.is_null() {
+            return String::new();
+        }
+        privacy::scrub(&window_title(foreground)).0
+    }
+
     /// The window runs elevated while Clickiee does not, so Windows blocks
     /// reading it with UI Automation and watching its input.
-    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
     pub fn elevated_mismatch(&self) -> bool {
         process_elevated(self.pid) == Some(true)
             && process_elevated(std::process::id()) == Some(false)
@@ -396,7 +397,6 @@ fn remember_url(source: &Source, url: &str) {
     *URLS.lock().unwrap() = Some((url_key(source), Instant::now(), url.to_owned()));
 }
 
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 
 fn is_cloaked(hwnd: HWND) -> bool {
     let mut cloaked = 0u32;
@@ -406,7 +406,6 @@ fn is_cloaked(hwnd: HWND) -> bool {
     }
 }
 
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 
 fn window_frame(hwnd: HWND) -> Option<Rect> {
     unsafe {
@@ -427,7 +426,6 @@ fn window_frame(hwnd: HWND) -> Option<Rect> {
 
 /// Frames and owners of every visible top-level window of other processes
 /// (Clickiee's own are skipped), front to back.
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 fn top_level_frames() -> Vec<(Rect, u32)> {
     unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> i32 {
         let found = unsafe { &mut *(data as *mut Vec<(Rect, u32)>) };
@@ -482,7 +480,6 @@ fn occluded_by(rect: Rect, windows: &[(Rect, u32)], pid: u32) -> bool {
 
 /// Whether a process runs elevated. `None` when it cannot be told; a token
 /// that is closed to us is treated as a higher-privilege process.
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 fn process_elevated(pid: u32) -> Option<bool> {
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);

@@ -242,7 +242,6 @@ pub(crate) fn black_out_unkept(frame: &mut Frame, layers: &[(Rect, bool)]) {
 /// window would miss), with every pixel not shown by one of them blacked out.
 /// The app must own the foreground, and each of its windows passes the
 /// privacy guard first.
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor uses it.
 pub fn app(source: &Source, blocklist: &[String]) -> Result<Frame, String> {
     match source.foreground_scope(blocklist) {
         ForegroundScope::Source | ForegroundScope::SameProcess => {}

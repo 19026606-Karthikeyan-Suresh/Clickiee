@@ -871,7 +871,6 @@ fn role_from(text: &str) -> Role {
     serde_json::from_value(Value::String(name)).unwrap_or(Role::Other)
 }
 
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor calls it.
 fn role_name(role: Role) -> String {
     serde_json::to_value(role)
         .ok()
@@ -1038,7 +1037,6 @@ pub fn parse_locate(json: &str, png: (u32, u32)) -> Result<Option<[f64; 4]>, Str
 }
 
 /// Asks where one named control is in a masked picture of the app.
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor calls it.
 pub async fn locate(
     settings: &Settings,
     image: &Masked,
@@ -1073,7 +1071,6 @@ pub async fn locate(
 
 /// Plans the rest of a walkthrough from the current screen after a control
 /// could not be found. An empty plan means the task is already complete.
-#[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor calls it.
 pub async fn replan(
     settings: &Settings,
     context: &Context,

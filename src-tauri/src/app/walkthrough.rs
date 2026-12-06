@@ -1,0 +1,1057 @@
+//! The walkthrough actor: runs the pure state machine in `crate::walkthrough`
+//! against the real desktop.
+//!
+//! One actor task owns the [`Walk`]. Everything that can block (UI Automation,
+//! capture, OCR, the vision model) runs in jobs that post their result back as
+//! an [`Inbound`] message carrying the revision they were started for, and the
+//! machine drops results from a revision that has since changed. The global
+//! input hooks only ever do a non-blocking `send` into the inbox.
+//!
+//! The person always performs the steps. Nothing here clicks, types or scrolls
+//! for them; it highlights a control, watches for their action, and verifies
+//! the result.
+
+use super::{
+    flows::dispatch,
+    state::AppState,
+    status,
+    surfaces::{COACH, WALK_PREFIX},
+};
+use crate::{
+    analysis::ActionId,
+    interaction::Event,
+    platform::{
+        BLOCKED, Context, Displays, ForegroundScope, InputEvent, InputKind, Masked, Native,
+        Rect, ScreenCapture, Source, TextRecognition, WindowState,
+        accessibility::{FindResult, Request, TargetState},
+    },
+    services::{ai, settings::Settings},
+    walkthrough::{
+        CoachPayload, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction, Expectation,
+        ForegroundState, GroundError, GroundMode, Grounding, MIN_CAPTURE_GAP, POLL, PlannedStep,
+        SETTLE, Target, UIA_FIND_BUDGET, VERIFY_POLLS, VISION_MAX_EDGE, Verification, Walk,
+        WalkCommand, WalkEffect, WalkEvent, WalkPhase,
+        geometry::{self, InputFacts, InputTracker, InputVerdict},
+    },
+};
+use std::{
+    sync::{
+        Arc, Mutex, mpsc,
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+    },
+    time::{Duration, Instant},
+};
+use tauri::{AppHandle, Manager};
+use tokio::sync::{mpsc::UnboundedReceiver, mpsc::UnboundedSender, oneshot};
+
+/// How long a UI Automation lookup that is not a search may take.
+const UIA_QUICK: Duration = Duration::from_millis(800);
+/// How long the Enter/Tab check waits for UI Automation before giving up.
+const FOCUS_CHECK: Duration = Duration::from_millis(150);
+/// A click must land this close to a vision-snapped element to count as the same box.
+const SNAP_IOU: f64 = 0.3;
+/// A target that moved by no more than this many pixels has not moved.
+const MOVE_SLOP: i32 = 2;
+/// Id for the verification search, apart from the revisions that name tracked targets.
+const VERIFY_TOKEN: u64 = 1 << 32;
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// What the rest of the app holds on to for the running walkthrough.
+pub struct WalkHandle {
+    pub session: u64,
+    id: u64,
+    inbox: UnboundedSender<Inbound>,
+    paused: Arc<AtomicBool>,
+}
+
+impl WalkHandle {
+    /// Never blocks, so the input hooks can call it.
+    pub fn send(&self, message: Inbound) {
+        let _ = self.inbox.send(message);
+    }
+
+    pub fn paused(&self) -> bool {
+        self.paused.load(Ordering::Acquire)
+    }
+}
+
+pub enum Inbound {
+    /// A button press or release, the wheel, or Enter/Tab. Never a move.
+    Input(InputEvent),
+    Escape,
+    Command(WalkCommand),
+    /// An overlay drew the highlight for `revision`.
+    Presented { revision: u32 },
+    /// A job's result.
+    Event(WalkEvent),
+    Poll(Poll),
+    Stop,
+}
+
+/// What one polling pass saw.
+pub struct Poll {
+    revision: u32,
+    state: WindowState,
+    scope: ForegroundScope,
+    bounds: Option<TargetState>,
+    occluded: bool,
+    /// The visible frames of the guided app's windows, front to back.
+    frames: Vec<Rect>,
+}
+
+/// Starts the walkthrough planned for `session`, replacing any running one,
+/// and gets the panel out of the way.
+pub fn start(app: &AppHandle, session: u64, goal: String) {
+    let state = app.state::<AppState>();
+    let taken = state
+        .with_session(session, |active| {
+            let steps = active.walk_steps.take()?;
+            let source = active.source.clone()?;
+            Some((steps, source, active.config.clone(), Arc::clone(&active.context)))
+        })
+        .flatten();
+    let Some((steps, source, settings, context)) = taken else {
+        state.surfaces.notice(app, "Could not start the walkthrough.");
+        dispatch(app, Event::Dismissed { session });
+        return;
+    };
+    let previous = state.walk.lock().unwrap().take();
+    if let Some(previous) = previous {
+        previous.send(Inbound::Stop);
+    }
+    let (inbox, receiver) = tokio::sync::mpsc::unbounded_channel();
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let paused = Arc::new(AtomicBool::new(false));
+    *state.walk.lock().unwrap() = Some(WalkHandle {
+        session,
+        id,
+        inbox: inbox.clone(),
+        paused: Arc::clone(&paused),
+    });
+    state.surfaces.sync_walk(app);
+    state.surfaces.dismiss(app, super::surfaces::PANEL);
+    let revision = Arc::new(AtomicU32::new(0));
+    let job = Job {
+        app: app.clone(),
+        goal: goal.into(),
+        blocklist: Arc::new(settings.blocklist.clone()),
+        settings: Arc::new(settings),
+        context,
+        source,
+        revision,
+        last_capture: Arc::new(Mutex::new(Instant::now() - MIN_CAPTURE_GAP)),
+        worker: state.driver.get().map(|driver| driver.accessibility()),
+        inbox,
+    };
+    let actor = Actor::new(app.clone(), session, id, job, paused, steps);
+    tauri::async_runtime::spawn(actor.run(receiver));
+}
+
+/// Ends the walkthrough for `session`, if it is the one running. Safe to call
+/// any number of times and from the cancel path the actor itself triggers.
+pub fn stop(app: &AppHandle, session: u64) {
+    let state = app.state::<AppState>();
+    let handle = {
+        let mut running = state.walk.lock().unwrap();
+        if running.as_ref().is_some_and(|handle| handle.session == session) {
+            running.take()
+        } else {
+            None
+        }
+    };
+    if let Some(handle) = handle {
+        handle.send(Inbound::Stop);
+    }
+}
+
+/// Ends whatever walkthrough is running.
+pub fn stop_any(app: &AppHandle) {
+    let handle = app.state::<AppState>().walk.lock().unwrap().take();
+    if let Some(handle) = handle {
+        handle.send(Inbound::Stop);
+    }
+}
+
+/// Forwards a card command (or a panel command) to the running walkthrough
+/// `walk`; a command for one that already ended is ignored.
+pub fn command(app: &AppHandle, walk: u64, command: WalkCommand) {
+    send_to(app, walk, Inbound::Command(command));
+}
+
+/// An overlay painted `revision` of walkthrough `walk`.
+pub fn presented(app: &AppHandle, walk: u64, revision: u32) {
+    send_to(app, walk, Inbound::Presented { revision });
+}
+
+fn send_to(app: &AppHandle, walk: u64, message: Inbound) {
+    if let Some(handle) = app.state::<AppState>().walk.lock().unwrap().as_ref()
+        && handle.id == walk
+    {
+        handle.send(message);
+    }
+}
+
+/// What the jobs the actor spawns share.
+#[derive(Clone)]
+struct Job {
+    app: AppHandle,
+    goal: Arc<str>,
+    settings: Arc<Settings>,
+    blocklist: Arc<Vec<String>>,
+    context: Arc<Context>,
+    source: Source,
+    /// The machine's current revision. A job quits as soon as it differs from
+    /// the one it was started for, so Back, Pause and Stop cancel cheaply.
+    revision: Arc<AtomicU32>,
+    last_capture: Arc<Mutex<Instant>>,
+    worker: Option<mpsc::Sender<Request>>,
+    inbox: UnboundedSender<Inbound>,
+}
+
+impl Job {
+    fn stale(&self, revision: u32) -> bool {
+        self.revision.load(Ordering::Acquire) != revision
+    }
+
+    fn post(&self, event: WalkEvent) {
+        let _ = self.inbox.send(Inbound::Event(event));
+    }
+
+    /// Asks the UI Automation worker something and waits for its answer.
+    async fn ask<T>(
+        &self,
+        build: impl FnOnce(oneshot::Sender<T>) -> Request,
+        wait: Duration,
+    ) -> Option<T> {
+        let (reply, answer) = oneshot::channel();
+        self.worker.as_ref()?.send(build(reply)).ok()?;
+        tokio::time::timeout(wait, answer).await.ok()?.ok()
+    }
+
+    /// Waits until captures are at least [`MIN_CAPTURE_GAP`] apart.
+    async fn pace(&self) {
+        let wait = MIN_CAPTURE_GAP.saturating_sub(self.last_capture.lock().unwrap().elapsed());
+        if !wait.is_zero() {
+            tokio::time::sleep(wait).await;
+        }
+        *self.last_capture.lock().unwrap() = Instant::now();
+    }
+}
+
+/// The highlighted control the actor is watching.
+#[derive(Clone)]
+struct Shown {
+    revision: u32,
+    index: usize,
+    rect: Rect,
+    grounding: Grounding,
+    /// Where the control and the window were when it was grounded.
+    base: (Rect, Rect),
+}
+
+struct Actor {
+    app: AppHandle,
+    session: u64,
+    id: u64,
+    job: Job,
+    walk: Walk,
+    steps: Option<Vec<PlannedStep>>,
+    paused: Arc<AtomicBool>,
+    tracker: InputTracker,
+    shown: Option<Shown>,
+    frame: u32,
+    tracking: bool,
+    polling: Arc<AtomicBool>,
+    coach_shown: bool,
+    foreground: Option<ForegroundState>,
+    app_frames: Vec<Rect>,
+    occluded: u8,
+    monitors: Vec<Rect>,
+    displays_checked: Instant,
+    finish_at: Option<Instant>,
+    /// Set by `Exit` or a closed app: end the walkthrough and the session.
+    done: bool,
+}
+
+impl Actor {
+    fn new(
+        app: AppHandle,
+        session: u64,
+        id: u64,
+        job: Job,
+        paused: Arc<AtomicBool>,
+        steps: Vec<PlannedStep>,
+    ) -> Self {
+        let now = Instant::now();
+        Self {
+            app,
+            session,
+            id,
+            job,
+            // The outline was the first model call.
+            walk: Walk::new(now, 1),
+            steps: Some(steps),
+            paused,
+            tracker: InputTracker::default(),
+            shown: None,
+            frame: 0,
+            tracking: false,
+            polling: Arc::new(AtomicBool::new(false)),
+            coach_shown: false,
+            foreground: None,
+            app_frames: Vec::new(),
+            occluded: 0,
+            monitors: Native::monitors().iter().map(|monitor| monitor.bounds).collect(),
+            displays_checked: now,
+            finish_at: None,
+            done: false,
+        }
+    }
+
+    async fn run(mut self, mut inbox: UnboundedReceiver<Inbound>) {
+        if let Some(steps) = self.steps.take() {
+            self.feed(WalkEvent::Start { steps });
+        }
+        let mut ticker = tokio::time::interval(POLL);
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        while !self.done {
+            tokio::select! {
+                message = inbox.recv() => match message {
+                    Some(Inbound::Stop) | None => break,
+                    Some(message) => self.handle(message).await,
+                },
+                _ = ticker.tick() => self.tick(),
+            }
+        }
+        // Ending on its own ends the session too; being stopped means that is already happening.
+        self.teardown(self.done);
+    }
+
+    async fn handle(&mut self, message: Inbound) {
+        match message {
+            Inbound::Input(event) => self.input(event).await,
+            Inbound::Escape => self.feed(WalkEvent::Escape),
+            Inbound::Command(command) => self.feed(WalkEvent::Command(command)),
+            Inbound::Presented { revision } => self.feed(WalkEvent::Presented { revision }),
+            Inbound::Event(event) => self.feed(event),
+            Inbound::Poll(poll) => self.polled(poll),
+            Inbound::Stop => {}
+        }
+    }
+
+    /// Feeds the machine and runs what it asks for, in order.
+    fn feed(&mut self, event: WalkEvent) {
+        let effects = self.walk.step(event, Instant::now());
+        self.paused
+            .store(self.walk.phase() == WalkPhase::Paused, Ordering::Release);
+        self.job.revision.store(self.walk.revision(), Ordering::Release);
+        for effect in effects {
+            self.execute(effect);
+        }
+    }
+
+    fn execute(&mut self, effect: WalkEffect) {
+        match effect {
+            WalkEffect::Ground { revision, index, mode, after } => {
+                if let Some(step) = self.walk.steps().get(index).cloned() {
+                    let job = self.job.clone();
+                    tauri::async_runtime::spawn(ground(job, revision, step, mode, after));
+                }
+            }
+            WalkEffect::Replan { revision, index } => {
+                let steps = self.walk.steps();
+                if let Some(failed) = steps.get(index).cloned() {
+                    let done = steps[..index].iter().map(|step| step.instruction.clone()).collect();
+                    let job = self.job.clone();
+                    tauri::async_runtime::spawn(replan(job, revision, failed, done));
+                }
+            }
+            WalkEffect::Present { revision, index, target, pulse } => {
+                self.present(revision, index, target, pulse);
+            }
+            WalkEffect::Hide => {
+                self.shown = None;
+                self.send_frames(None, false, 0, self.walk.revision(), None);
+            }
+            WalkEffect::Coach(state) => self.coach(state),
+            WalkEffect::Settle { revision, index } => {
+                let expect = self
+                    .walk
+                    .steps()
+                    .get(index)
+                    .map_or(Expectation::None, |step| step.expect.clone());
+                let job = self.job.clone();
+                tauri::async_runtime::spawn(settle(job, revision, expect));
+            }
+            WalkEffect::Track(on) => {
+                self.tracking = on;
+                self.occluded = 0;
+            }
+            WalkEffect::Finish => self.finish_at = Some(Instant::now() + DONE_LINGER),
+            WalkEffect::Exit => self.done = true,
+        }
+    }
+
+    fn present(&mut self, revision: u32, index: usize, target: Target, pulse: bool) {
+        let new_step = self
+            .shown
+            .as_ref()
+            .is_none_or(|shown| shown.revision != revision || shown.index != index);
+        let base = match &self.shown {
+            Some(shown) if !new_step => shown.base,
+            _ => (target.rect, target.frame),
+        };
+        self.shown = Some(Shown {
+            revision,
+            index,
+            rect: target.rect,
+            grounding: target.grounding,
+            base,
+        });
+        // The pointer hint only draws when a step first appears.
+        let pointer = if new_step { Native::cursor_position() } else { None };
+        self.send_frames(Some(target.rect), pulse, index, revision, pointer);
+        if self.coach_shown {
+            self.app
+                .state::<AppState>()
+                .surfaces
+                .place_coach(&self.app, target.rect);
+        } else {
+            self.coach(self.walk.coach());
+        }
+    }
+
+    fn send_frames(
+        &mut self,
+        target: Option<Rect>,
+        pulse: bool,
+        index: usize,
+        revision: u32,
+        pointer: Option<crate::platform::Point>,
+    ) {
+        self.frame += 1;
+        let monitors = Native::monitors();
+        let frames = geometry::frames(
+            &monitors, target, pointer, index, pulse, self.id, revision, self.frame,
+        )
+        .into_iter()
+        .map(|(monitor, frame)| (format!("{WALK_PREFIX}{monitor}"), frame))
+        .collect();
+        self.app.state::<AppState>().surfaces.walk_frames(&self.app, frames);
+    }
+
+    fn coach(&mut self, state: CoachState) {
+        let surfaces = &self.app.state::<AppState>().surfaces;
+        surfaces.set_coach(
+            &self.app,
+            CoachPayload { walk: self.id, session: self.session, state },
+        );
+        let avoid = self.shown.as_ref().map(|shown| shown.rect);
+        if self.coach_shown {
+            if let Some(avoid) = avoid {
+                surfaces.place_coach(&self.app, avoid);
+            }
+        } else {
+            self.coach_shown = true;
+            surfaces.present_coach(&self.app, avoid);
+        }
+    }
+
+    fn tick(&mut self) {
+        let now = Instant::now();
+        if self.walk.phase() != WalkPhase::Completed {
+            self.finish_at = None;
+        }
+        if self.finish_at.is_some_and(|at| now >= at) {
+            self.done = true;
+            return;
+        }
+        self.feed(WalkEvent::Tick(now));
+        if now.duration_since(self.displays_checked) >= DISPLAY_POLL {
+            self.displays_checked = now;
+            let monitors: Vec<Rect> = Native::monitors().iter().map(|monitor| monitor.bounds).collect();
+            if monitors != self.monitors {
+                self.monitors = monitors;
+                self.app.state::<AppState>().surfaces.sync_walk(&self.app);
+                self.feed(WalkEvent::DisplaysChanged);
+            }
+        }
+        if self.tracking && !self.done {
+            self.spawn_poll();
+        }
+    }
+
+    /// Looks at the guided window, the foreground and the target off the actor
+    /// task, at most one pass at a time.
+    fn spawn_poll(&self) {
+        if self.polling.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let job = self.job.clone();
+        let polling = Arc::clone(&self.polling);
+        let shown = self.shown.clone();
+        tauri::async_runtime::spawn(async move {
+            let blocking = {
+                let job = job.clone();
+                let rect = shown.as_ref().map(|shown| shown.rect);
+                tauri::async_runtime::spawn_blocking(move || {
+                    let state = job.source.window_state();
+                    let scope = job.source.foreground_scope(&job.blocklist);
+                    let occluded = rect.is_some_and(|rect| job.source.occluded(rect));
+                    let frames = job
+                        .source
+                        .app_windows()
+                        .iter()
+                        .map(|window| window.frame().unwrap_or(window.bounds))
+                        .collect();
+                    (state, scope, occluded, frames)
+                })
+                .await
+            };
+            if let Ok((state, scope, occluded, frames)) = blocking {
+                let tracked = shown
+                    .as_ref()
+                    .filter(|shown| shown.grounding != Grounding::Vision);
+                let bounds = match tracked {
+                    Some(shown) => {
+                        let token = u64::from(shown.revision);
+                        job.ask(|reply| Request::WalkBounds { token, reply }, UIA_QUICK).await
+                    }
+                    None => None,
+                };
+                let _ = job.inbox.send(Inbound::Poll(Poll {
+                    revision: shown.as_ref().map_or(0, |shown| shown.revision),
+                    state,
+                    scope,
+                    bounds,
+                    occluded,
+                    frames,
+                }));
+            }
+            polling.store(false, Ordering::Release);
+        });
+    }
+
+    fn polled(&mut self, poll: Poll) {
+        if !poll.state.alive {
+            self.app
+                .state::<AppState>()
+                .surfaces
+                .notice(&self.app, "The app closed, so the walkthrough ended.");
+            self.done = true;
+            return;
+        }
+        let foreground = if poll.state.minimized || poll.state.cloaked {
+            ForegroundState::Minimized
+        } else {
+            match poll.scope {
+                ForegroundScope::Source => ForegroundState::Source,
+                ForegroundScope::SameProcess => ForegroundState::SameProcess,
+                ForegroundScope::Blocked => ForegroundState::Blocked,
+                ForegroundScope::Other | ForegroundScope::Secure => ForegroundState::Other,
+            }
+        };
+        self.app_frames = poll.frames;
+        if self.foreground != Some(foreground) {
+            self.foreground = Some(foreground);
+            self.feed(WalkEvent::Foreground(foreground));
+        }
+        let Some(shown) = self.shown.clone().filter(|shown| shown.revision == poll.revision) else {
+            return;
+        };
+        if !self.tracking {
+            return;
+        }
+        let moved = |rect: Rect| {
+            (rect.x - shown.rect.x).abs() > MOVE_SLOP
+                || (rect.y - shown.rect.y).abs() > MOVE_SLOP
+                || (rect.w - shown.rect.w).abs() > MOVE_SLOP
+                || (rect.h - shown.rect.h).abs() > MOVE_SLOP
+        };
+        let revision = shown.revision;
+        match poll.bounds {
+            Some(TargetState::Present(rect)) if moved(rect) => {
+                self.feed(WalkEvent::TargetMoved { revision, rect });
+            }
+            Some(TargetState::Gone | TargetState::Offscreen) => {
+                self.feed(WalkEvent::TargetLost { revision });
+                return;
+            }
+            _ => {}
+        }
+        if shown.grounding == Grounding::Vision {
+            // A raw vision box has no element to ask: follow the window instead.
+            let (rect, frame) = shown.base;
+            let now = poll.state.frame;
+            if (now.w, now.h) != (frame.w, frame.h) {
+                self.feed(WalkEvent::TargetLost { revision });
+                return;
+            }
+            let rect = rect.translated(now.x - frame.x, now.y - frame.y);
+            if moved(rect) {
+                self.feed(WalkEvent::TargetMoved { revision, rect });
+            }
+        }
+        if poll.occluded {
+            self.occluded += 1;
+            if self.occluded >= 2 {
+                self.occluded = 0;
+                self.feed(WalkEvent::TargetLost { revision });
+            }
+        } else {
+            self.occluded = 0;
+        }
+    }
+
+    async fn input(&mut self, event: InputEvent) {
+        if !self.tracking {
+            return;
+        }
+        let (Some(shown), Some(step)) = (self.shown.clone(), self.walk.current()) else {
+            return;
+        };
+        let action = step.action;
+        let in_app = self
+            .app_frames
+            .iter()
+            .any(|frame| frame.contains(event.point.0, event.point.1));
+        let in_coach = self
+            .app
+            .state::<AppState>()
+            .surfaces
+            .rect(COACH)
+            .is_some_and(|rect| rect.contains(event.point.0, event.point.1));
+        let focus_is_target = if event.kind == InputKind::Commit && action == ExpectedAction::Type {
+            let token = u64::from(shown.revision);
+            self.job
+                .ask(|reply| Request::WalkFocusIs { token, reply }, FOCUS_CHECK)
+                .await
+                .unwrap_or(false)
+        } else {
+            false
+        };
+        let facts = InputFacts {
+            target: shown.rect,
+            action,
+            scale: Native::monitor_at(shown.rect.center()).map_or(1., |monitor| monitor.scale),
+            // The foreground as of the last poll, which is how it was before this press.
+            source_foreground: matches!(
+                self.foreground,
+                Some(ForegroundState::Source | ForegroundState::SameProcess)
+            ),
+            in_app,
+            in_coach,
+            focus_is_target,
+            double_click: Native::double_click(),
+        };
+        match geometry::classify_input(&mut self.tracker, event.kind, event.point, event.at, &facts) {
+            InputVerdict::UserAction => {
+                self.feed(WalkEvent::UserAction { revision: shown.revision });
+            }
+            InputVerdict::OffTarget => {
+                self.feed(WalkEvent::OffTarget { revision: shown.revision });
+            }
+            InputVerdict::Scrolled => self.feed(WalkEvent::Scrolled),
+            InputVerdict::Ignore => {}
+        }
+    }
+
+    /// Releases everything the walkthrough put on screen. When the walkthrough
+    /// ended on its own, the session ends with it; when something else ended
+    /// it, that something is already ending the session.
+    fn teardown(&mut self, end_session: bool) {
+        let state = self.app.state::<AppState>();
+        // Take the handle first: the cancel this triggers calls `stop`, which then does nothing.
+        let own = {
+            let mut running = state.walk.lock().unwrap();
+            if running.as_ref().is_some_and(|handle| handle.id == self.id) {
+                running.take().is_some()
+            } else {
+                false
+            }
+        };
+        if let Some(worker) = &self.job.worker {
+            let _ = worker.send(Request::WalkRelease);
+        }
+        state.surfaces.hide_walk(&self.app);
+        state.surfaces.dismiss_coach(&self.app);
+        if own && end_session {
+            dispatch(&self.app, Event::Dismissed { session: self.session });
+        }
+    }
+}
+
+// ── Jobs ────────────────────────────────────────────────────────────────
+
+/// The windows of the guided app after the safety checks every grounding and
+/// replanning pass starts with.
+struct Gate {
+    source: Source,
+    windows: Vec<Source>,
+}
+
+/// Re-reads the guided window and checks that it may be looked at.
+fn gate(job: &Job, revision: u32) -> Result<Gate, WalkEvent> {
+    let failed = |message: String| WalkEvent::GroundFailed {
+        revision,
+        error: GroundError::Fatal(message),
+        used_vision: false,
+    };
+    let source = job.source.refresh().map_err(failed)?;
+    let state = source.window_state();
+    if state.minimized || state.cloaked {
+        return Err(WalkEvent::Foreground(ForegroundState::Minimized));
+    }
+    match source.foreground_scope(&job.blocklist) {
+        ForegroundScope::Source | ForegroundScope::SameProcess => {}
+        ForegroundScope::Blocked => return Err(WalkEvent::Foreground(ForegroundState::Blocked)),
+        ForegroundScope::Other | ForegroundScope::Secure => {
+            return Err(WalkEvent::Foreground(ForegroundState::Other));
+        }
+    }
+    if source.elevated_mismatch() {
+        return Err(failed(
+            "Clickiee can't guide inside apps running as administrator.".into(),
+        ));
+    }
+    let windows = source.app_windows();
+    Ok(Gate { source, windows })
+}
+
+fn frames_of(windows: &[Source]) -> Vec<Rect> {
+    windows
+        .iter()
+        .map(|window| window.frame().unwrap_or(window.bounds))
+        .collect()
+}
+
+fn monitor_bounds() -> Vec<Rect> {
+    Native::monitors().iter().map(|monitor| monitor.bounds).collect()
+}
+
+/// Captures the guided app and masks it for the vision model, serialized with
+/// the app's other capture work.
+async fn look(job: &Job, source: Source) -> Result<Masked, String> {
+    let app = job.app.clone();
+    let blocklist = Arc::clone(&job.blocklist);
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let _serial = state.capture_lock.lock().unwrap();
+        let frame = Native::capture_app(&source, &blocklist)?;
+        Native::mask_scaled(frame, VISION_MAX_EDGE)
+    })
+    .await
+    .map_err(|_| "The capture did not complete.".to_owned())?
+}
+
+/// How a failed capture reads to the machine: a private window pauses the
+/// walkthrough, a window with nothing to read can only be searched with UI
+/// Automation, and anything else is worth another try.
+fn capture_failure(revision: u32, message: String, used_vision: bool) -> WalkEvent {
+    if message == BLOCKED {
+        WalkEvent::Foreground(ForegroundState::Blocked)
+    } else if message.starts_with("Capture paused") {
+        WalkEvent::GroundFailed { revision, error: GroundError::NotFound, used_vision }
+    } else {
+        WalkEvent::GroundFailed { revision, error: GroundError::Transient(message), used_vision }
+    }
+}
+
+async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, after: Duration) {
+    if !after.is_zero() {
+        tokio::time::sleep(after).await;
+    }
+    if job.stale(revision) {
+        return;
+    }
+    if let Some(event) = try_ground(&job, revision, &step, mode).await
+        && !job.stale(revision)
+    {
+        job.post(event);
+    }
+}
+
+/// The result of grounding one step, or `None` when it was overtaken.
+async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMode) -> Option<WalkEvent> {
+    let not_found = |used_vision| WalkEvent::GroundFailed {
+        revision,
+        error: GroundError::NotFound,
+        used_vision,
+    };
+    let gated = {
+        let job = job.clone();
+        tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
+    };
+    let Gate { source, windows } = match gated {
+        Ok(gate) => gate,
+        Err(event) => return Some(event),
+    };
+    if job.stale(revision) {
+        return None;
+    }
+    let visible = frames_of(&windows);
+    let monitors = monitor_bounds();
+    let frame = source.frame().unwrap_or(source.bounds);
+    let token = u64::from(revision);
+
+    // 1. UI Automation.
+    let mut ambiguous: Vec<Rect> = Vec::new();
+    let found = job
+        .ask(
+            |reply| Request::WalkFind {
+                token,
+                pid: source.pid(),
+                roots: windows.iter().map(Source::hwnd_isize).collect(),
+                spec: step.target.clone(),
+                blocklist: job.blocklist.to_vec(),
+                reply,
+            },
+            UIA_FIND_BUDGET + UIA_QUICK,
+        )
+        .await;
+    match found {
+        Some(Ok(FindResult { best, ambiguous: candidates, .. })) => {
+            if let Some((rect, confidence)) = best
+                && let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia)
+            {
+                return Some(WalkEvent::Grounded {
+                    revision,
+                    target: Target { rect, grounding: Grounding::Uia, frame, confidence },
+                    used_vision: false,
+                });
+            }
+            ambiguous = candidates;
+        }
+        Some(Err(message)) if message == BLOCKED => {
+            return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+        }
+        _ => {}
+    }
+    if job.stale(revision) {
+        return None;
+    }
+    if mode == GroundMode::UiaOnly {
+        return Some(not_found(false));
+    }
+
+    // 2. The vision model, within budget.
+    job.pace().await;
+    if job.stale(revision) {
+        return None;
+    }
+    let _working = status::begin(&job.app, Some(ActionId::Guide));
+    let masked = match look(job, source.clone()).await {
+        Ok(masked) => masked,
+        Err(message) => return Some(capture_failure(revision, message, false)),
+    };
+    if job.stale(revision) {
+        return None;
+    }
+    let located = ai::locate(&job.settings, &masked, step).await;
+    if job.stale(revision) {
+        return None;
+    }
+    let raw = match located {
+        Err(message) => {
+            return Some(WalkEvent::GroundFailed {
+                revision,
+                error: GroundError::Transient(message),
+                used_vision: true,
+            });
+        }
+        Ok(None) => return Some(not_found(true)),
+        Ok(Some(bbox)) => match geometry::image_to_desktop(bbox, masked.rect, masked.png_size) {
+            Some(rect) => rect,
+            None => return Some(not_found(true)),
+        },
+    };
+    drop(masked);
+
+    // Snap the box to the real control under it, which can then be tracked.
+    let (mut rect, mut grounding, mut confidence) = (raw, Grounding::Vision, 0.5);
+    let pid = source.pid();
+    let element_at = |point| {
+        job.ask(
+            move |reply| Request::WalkElementAt { token, pid, point, reply },
+            UIA_QUICK,
+        )
+    };
+    if let Some(element) = element_at(raw.center()).await.flatten()
+        && geometry::iou(raw, element) >= SNAP_IOU
+        && element.area() <= 4 * raw.area()
+    {
+        (rect, grounding, confidence) = (element, Grounding::VisionSnapped, 0.7);
+    } else if let Some(best) = ambiguous
+        .iter()
+        .copied()
+        .filter(|candidate| geometry::iou(raw, *candidate) >= SNAP_IOU)
+        .max_by(|a, b| geometry::iou(raw, *a).total_cmp(&geometry::iou(raw, *b)))
+        && let Some(element) = element_at(best.center()).await.flatten()
+    {
+        (rect, grounding, confidence) = (element, Grounding::VisionSnapped, 0.7);
+    }
+    match geometry::validate_target(rect, &visible, &monitors, grounding) {
+        Ok(rect) => Some(WalkEvent::Grounded {
+            revision,
+            target: Target { rect, grounding, frame, confidence },
+            used_vision: true,
+        }),
+        Err(_) => Some(not_found(true)),
+    }
+}
+
+async fn replan(job: Job, revision: u32, failed: PlannedStep, done: Vec<String>) {
+    if job.stale(revision) {
+        return;
+    }
+    let event = try_replan(&job, revision, &failed, &done).await;
+    if let Some(event) = event
+        && !job.stale(revision)
+    {
+        job.post(event);
+    }
+}
+
+async fn try_replan(job: &Job, revision: u32, failed: &PlannedStep, done: &[String]) -> Option<WalkEvent> {
+    let gated = {
+        let job = job.clone();
+        tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
+    };
+    let message = |message: String| WalkEvent::ReplanFailed { revision, message };
+    let Gate { source, .. } = match gated {
+        Ok(gate) => gate,
+        Err(WalkEvent::GroundFailed { error: GroundError::Fatal(text), .. }) => return Some(message(text)),
+        Err(event) => return Some(event),
+    };
+    job.pace().await;
+    if job.stale(revision) {
+        return None;
+    }
+    let _working = status::begin(&job.app, Some(ActionId::Guide));
+    let masked = match look(job, source).await {
+        Ok(masked) => masked,
+        Err(text) if text == BLOCKED => {
+            return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+        }
+        Err(text) => return Some(message(text)),
+    };
+    if job.stale(revision) {
+        return None;
+    }
+    match ai::replan(&job.settings, &job.context, &masked, &job.goal, done, failed).await {
+        Ok(steps) => Some(WalkEvent::Replanned { revision, steps }),
+        Err(text) => Some(message(text)),
+    }
+}
+
+/// Waits for the person's action to take effect, then checks the step's
+/// expectation. An expectation a small model guessed wrong must never block
+/// the walkthrough, so "unverified" still advances (the next step's grounding
+/// is the real check).
+async fn settle(job: Job, revision: u32, expect: Expectation) {
+    tokio::time::sleep(SETTLE).await;
+    let _ = tauri::async_runtime::spawn_blocking(Native::wait_for_frame).await;
+    let mut verified = false;
+    for attempt in 0..VERIFY_POLLS {
+        if job.stale(revision) {
+            return;
+        }
+        if expectation_holds(&job, revision, &expect).await {
+            verified = true;
+            break;
+        }
+        if attempt + 1 < VERIFY_POLLS {
+            tokio::time::sleep(POLL).await;
+        }
+    }
+    if job.stale(revision) {
+        return;
+    }
+    job.post(WalkEvent::Settled {
+        revision,
+        verification: if verified { Verification::Verified } else { Verification::Unverified },
+    });
+}
+
+async fn expectation_holds(job: &Job, revision: u32, expect: &Expectation) -> bool {
+    match expect {
+        Expectation::None => true,
+        Expectation::TargetGone => {
+            let token = u64::from(revision);
+            matches!(
+                job.ask(|reply| Request::WalkBounds { token, reply }, UIA_QUICK).await,
+                Some(TargetState::Gone | TargetState::Offscreen)
+            )
+        }
+        Expectation::ElementAppears { target } => {
+            let windows = {
+                let job = job.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    job.source.refresh().ok().map(|source| (source.pid(), source.app_windows()))
+                })
+                .await
+                .ok()
+                .flatten()
+            };
+            let Some((pid, windows)) = windows else {
+                return false;
+            };
+            let found = job
+                .ask(
+                    |reply| Request::WalkFind {
+                        token: VERIFY_TOKEN | u64::from(revision),
+                        pid,
+                        roots: windows.iter().map(Source::hwnd_isize).collect(),
+                        spec: target.clone(),
+                        blocklist: job.blocklist.to_vec(),
+                        reply,
+                    },
+                    UIA_FIND_BUDGET + UIA_QUICK,
+                )
+                .await;
+            matches!(found, Some(Ok(FindResult { best: Some(_), .. })))
+        }
+        Expectation::TitleContains { text } => {
+            let wanted = text.to_lowercase();
+            tauri::async_runtime::spawn_blocking(move || {
+                Source::foreground_title().to_lowercase().contains(&wanted)
+            })
+            .await
+            .unwrap_or(false)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_private_window_pauses_and_an_unreadable_one_falls_back_to_ui_automation() {
+        assert_eq!(
+            capture_failure(3, BLOCKED.into(), true),
+            WalkEvent::Foreground(ForegroundState::Blocked)
+        );
+        // OCR found nothing to verify: no vision, but the step may still be findable another way.
+        assert_eq!(
+            capture_failure(3, "Capture paused: Windows OCR found no text to verify.".into(), false),
+            WalkEvent::GroundFailed { revision: 3, error: GroundError::NotFound, used_vision: false }
+        );
+        assert_eq!(
+            capture_failure(3, "Could not refocus the original app.".into(), false),
+            WalkEvent::GroundFailed {
+                revision: 3,
+                error: GroundError::Transient("Could not refocus the original app.".into()),
+                used_vision: false,
+            }
+        );
+    }
+
+    #[test]
+    fn verification_searches_never_collide_with_tracked_targets() {
+        // Tracked targets are named by their u32 revision; the verification search lives above that range.
+        assert!(VERIFY_TOKEN > u64::from(u32::MAX));
+        assert_ne!(VERIFY_TOKEN | 7, 7);
+    }
+}

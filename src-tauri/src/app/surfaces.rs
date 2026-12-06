@@ -75,7 +75,6 @@ pub struct Surfaces {
     hiding: Mutex<HashMap<String, u64>>,
     placed: Mutex<HashMap<String, (Rect, Option<Point>)>>,
     snap: Mutex<Vec<(String, Monitor)>>,
-    #[allow(dead_code)] // WALK-PHASE6
     walk: Mutex<Vec<(String, Monitor)>>,
     walk_last: Mutex<HashMap<String, WalkFrame>>,
     coach_last: Mutex<Option<CoachPayload>>,
@@ -303,10 +302,13 @@ impl Surfaces {
         };
         let monitor = monitor_for(pending.anchor).ok_or("No monitor is available.")?;
         let size = bounded_size(label, size, monitor);
+        // The coach may have been told where the target is since it was presented.
+        let avoid = pending
+            .avoid
+            .or_else(|| if label == COACH { *self.coach_avoid.lock().unwrap() } else { None });
         let rect = match pending.anchor {
-            _ if pending.avoid.is_some() => {
-                let avoid = pending.avoid.unwrap_or_default();
-                beside(monitor.work, avoid, size, monitor.scale, gap(label))
+            _ if avoid.is_some() => {
+                beside(monitor.work, avoid.unwrap_or_default(), size, monitor.scale, gap(label))
             }
             Some(anchor) if label != PANEL || size.0 <= 440. => {
                 place(monitor.work, anchor, size, monitor.scale, gap(label))
@@ -549,7 +551,6 @@ impl Surfaces {
     /// Makes sure there is one `walk-N` overlay per monitor, covering exactly
     /// that monitor, and hides overlays left over from a removed one. Overlays
     /// stay hidden until a frame says they have something to draw.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn sync_walk(&self, app: &AppHandle) {
         let mut active = Vec::new();
         for (index, monitor) in Native::monitors().iter().enumerate() {
@@ -572,16 +573,9 @@ impl Surfaces {
         *self.walk.lock().unwrap() = active;
     }
 
-    /// The walkthrough overlays and the monitor each one covers, in monitor order.
-    #[allow(dead_code)] // WALK-PHASE6
-    pub fn walk_monitors(&self) -> Vec<(String, Monitor)> {
-        self.walk.lock().unwrap().clone()
-    }
-
     /// Sends each overlay its frame and shows the ones that draw something.
     /// An overlay is never hidden here (hiding and showing a WebView2 window
     /// flashes its old content); a frame with `visible: false` clears it.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn walk_frames(&self, app: &AppHandle, frames: Vec<(String, WalkFrame)>) {
         for (label, frame) in frames {
             self.walk_last.lock().unwrap().insert(label.clone(), frame);
@@ -595,13 +589,11 @@ impl Surfaces {
     }
 
     /// The latest frame sent to `label`, for an overlay that just loaded.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn walk_frame(&self, label: &str) -> Option<WalkFrame> {
         self.walk_last.lock().unwrap().get(label).copied()
     }
 
     /// Hides every walkthrough overlay and forgets their frames.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn hide_walk(&self, app: &AppHandle) {
         self.walk_last.lock().unwrap().clear();
         for window in app.webview_windows().into_values() {
@@ -613,7 +605,6 @@ impl Surfaces {
 
     /// Shows the coach card beside `avoid` (the highlighted target). Without a
     /// target (analyzing, paused, an error) it stays where it was.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn present_coach(&self, app: &AppHandle, avoid: Option<Rect>) {
         let avoid = {
             let mut stored = self.coach_avoid.lock().unwrap();
@@ -627,7 +618,6 @@ impl Surfaces {
     }
 
     /// Moves the already shown coach card beside a new target position.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn place_coach(&self, app: &AppHandle, avoid: Rect) {
         *self.coach_avoid.lock().unwrap() = Some(avoid);
         let Some((rect, _)) = self.placed.lock().unwrap().get(COACH).copied() else {
@@ -639,20 +629,17 @@ impl Surfaces {
     }
 
     /// Updates what the coach card shows.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn set_coach(&self, app: &AppHandle, payload: CoachPayload) {
         *self.coach_last.lock().unwrap() = Some(payload.clone());
         let _ = app.emit_to(COACH, "coach", payload);
     }
 
     /// What the coach card shows now, for a card that just loaded.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn coach(&self) -> Option<CoachPayload> {
         self.coach_last.lock().unwrap().clone()
     }
 
     /// Forgets the coach content and placement and plays its exit.
-    #[allow(dead_code)] // WALK-PHASE6
     pub fn dismiss_coach(&self, app: &AppHandle) {
         *self.coach_last.lock().unwrap() = None;
         *self.coach_avoid.lock().unwrap() = None;

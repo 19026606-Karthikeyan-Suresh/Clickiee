@@ -6,7 +6,7 @@
 
 use crate::{
     app::{
-        allow,
+        allow, walkthrough,
         state::AppState,
         surfaces::{COACH, PANEL, WALK_PREFIX},
     },
@@ -26,26 +26,26 @@ fn overlay(window: &WebviewWindow) -> Result<(), String> {
 /// that already ended is ignored.
 #[tauri::command]
 pub fn walk_control(
-    _app: AppHandle,
+    app: AppHandle,
     window: WebviewWindow,
     walk: u64,
     command: WalkCommand,
 ) -> Result<(), String> {
     allow(&window, &[COACH, PANEL])?;
-    let _ = (walk, command); // WALK-PHASE6: forwarded to the walkthrough actor.
+    walkthrough::command(&app, walk, command);
     Ok(())
 }
 
 /// An overlay painted the highlight for `revision`.
 #[tauri::command]
 pub fn walk_presented(
-    _app: AppHandle,
+    app: AppHandle,
     window: WebviewWindow,
     walk: u64,
     revision: u32,
 ) -> Result<(), String> {
     overlay(&window)?;
-    let _ = (walk, revision); // WALK-PHASE6: forwarded to the walkthrough actor.
+    walkthrough::presented(&app, walk, revision);
     Ok(())
 }
 
@@ -68,7 +68,10 @@ mod tests {
     use super::*;
     use crate::{
         platform::Rect,
-        walkthrough::{Beacon, CoachState, PauseReason, Recovery, WalkHighlight, WalkPhase},
+        walkthrough::{
+            Beacon, CoachState, WalkHighlight, WalkPhase,
+            machine::{PauseReason, Recovery},
+        },
     };
     use serde_json::json;
 

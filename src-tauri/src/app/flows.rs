@@ -4,7 +4,7 @@
 use super::{
     entry::Mode,
     state::{AppState, CardStatus, ModelStatus, OverlayKind, Peek, Session},
-    status,
+    status, walkthrough,
     surfaces::{CARD, OVERLAY, PANEL, PEEK, SETTINGS},
     toggle::TOGGLE,
 };
@@ -104,6 +104,7 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
         Effect::Track(on) => state.surfaces.follow(app, on),
         Effect::Cancel { session } => cancel(app, session),
         Effect::HideSurfaces => {
+            walkthrough::stop_any(app);
             state.surfaces.dismiss(app, CARD);
             state.surfaces.dismiss(app, PANEL);
             let mut overlay = state.overlay.lock().unwrap();
@@ -202,6 +203,7 @@ fn cancel(app: &AppHandle, session: u64) {
     // Model calls run on after a cancel; the badge must not wait for them.
     status::reset(app);
     let state = app.state::<AppState>();
+    walkthrough::stop(app, session);
     *state.task_drag.lock().unwrap() = None;
     let mut active = state.session.lock().unwrap();
     if let Some(current) = active.as_ref().filter(|s| s.view.session == session) {
@@ -956,6 +958,9 @@ pub async fn run_action(
             Ok(())
         })
         .ok_or("The capture has expired.")??;
+    if matches!(outcome, Outcome::Guide { .. }) {
+        walkthrough::start(app, session, request);
+    }
     Ok(outcome)
 }
 
@@ -1006,6 +1011,15 @@ impl Host for AppHost {
     fn consume_escape(&self) -> bool {
         let app = &self.0;
         let state = app.state::<AppState>();
+        // The first Esc pauses a walkthrough (and still reaches the app, which
+        // may be closing a menu with it). A paused one is left to the machine,
+        // which cancels the session, so the second Esc ends it.
+        if let Some(handle) = state.walk.lock().unwrap().as_ref()
+            && !handle.paused()
+        {
+            handle.send(walkthrough::Inbound::Escape);
+            return true;
+        }
         if let Some(session) = state.task_drag.lock().unwrap().take() {
             let _ = app.emit_to(PANEL, "task-drag-cancelled", session);
             return true;
@@ -1020,6 +1034,11 @@ impl Host for AppHost {
     fn pointer(&self, event: InputEvent) {
         let app = &self.0;
         let state = app.state::<AppState>();
+        if matches!(event.kind, InputKind::Down(_) | InputKind::Up(_) | InputKind::Wheel | InputKind::Commit)
+            && let Some(handle) = state.walk.lock().unwrap().as_ref()
+        {
+            handle.send(walkthrough::Inbound::Input(event));
+        }
         if matches!(event.kind, InputKind::Down(_) | InputKind::Escape) {
             state.pending_highlight.lock().unwrap().take();
             if event.kind == InputKind::Escape || !state.surfaces.rect(PEEK)
