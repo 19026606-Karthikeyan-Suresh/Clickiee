@@ -123,6 +123,30 @@ fn labels(other: Rect, rect: Rect) -> bool {
 
 /// Scores every candidate and returns the best, with its margin over the runner-up.
 pub fn best(candidates: &[Candidate], spec: &TargetSpec) -> Option<Match> {
+    let scored = ranked(candidates, spec);
+    let (index, top) = *scored.first()?;
+    let second = scored.get(1).map_or(0., |entry| entry.1);
+    Some(Match {
+        index,
+        score: top.clamp(0., 1.),
+        margin: top - second,
+    })
+}
+
+/// Up to `limit` candidate indexes scoring at least `floor`, best first. Used
+/// to snap a vision box to the closest plausible control when no single
+/// candidate is confident.
+pub fn shortlist(candidates: &[Candidate], spec: &TargetSpec, limit: usize, floor: f32) -> Vec<usize> {
+    ranked(candidates, spec)
+        .into_iter()
+        .filter(|(_, score)| *score >= floor)
+        .take(limit)
+        .map(|(index, _)| index)
+        .collect()
+}
+
+/// Every candidate with its raw score (not clamped, so ties stay visible), best first.
+fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
     let label = normalize(&spec.label);
     let near = normalize(&spec.near);
     let mut scored: Vec<(usize, f32)> = candidates
@@ -155,13 +179,7 @@ pub fn best(candidates: &[Candidate], spec: &TargetSpec) -> Option<Match> {
         })
         .collect();
     scored.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let (index, top) = *scored.first()?;
-    let second = scored.get(1).map_or(0., |entry| entry.1);
-    Some(Match {
-        index,
-        score: top.clamp(0., 1.),
-        margin: top - second,
-    })
+    scored
 }
 
 #[cfg(test)]
@@ -290,6 +308,22 @@ mod tests {
         let candidates = [candidate("Zoom", Role::Button, BOX)];
         let found = best(&candidates, &spec("File", Role::MenuItem)).unwrap();
         assert!(!found.is_confident());
+    }
+
+    #[test]
+    fn the_shortlist_keeps_the_best_plausible_candidates_in_order() {
+        let candidates = [
+            candidate("Zoom", Role::Button, BOX),
+            candidate("OK", Role::Button, Rect::new(0, 100, 80, 24)),
+            candidate("OK", Role::Button, Rect::new(0, 200, 80, 24)),
+            candidate("Okay then", Role::Button, Rect::new(0, 300, 80, 24)),
+        ];
+        let picked = shortlist(&candidates, &spec("OK", Role::Button), 2, 0.5);
+        assert_eq!(picked.len(), 2);
+        assert!(picked.contains(&1) && picked.contains(&2));
+        let all = shortlist(&candidates, &spec("OK", Role::Button), 8, 0.5);
+        assert_eq!(all.len(), 3);
+        assert!(!all.contains(&0));
     }
 
     #[test]

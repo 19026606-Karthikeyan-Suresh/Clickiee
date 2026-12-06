@@ -4,14 +4,22 @@
 
 use super::window::{Source, describe};
 use crate::{
-    platform::{Context, Point, Rect},
+    platform::{BLOCKED, Context, Point, Rect},
     services::{privacy, signals},
+    walkthrough::{
+        TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
+        matching::{self, Candidate},
+    },
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    mpsc,
+use std::{
+    collections::VecDeque,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::Instant,
 };
 use uuid::Uuid;
 use windows::{
@@ -124,6 +132,63 @@ pub enum Request {
         reply: Box<dyn FnOnce(bool) + Send>,
     },
     Reset,
+    /// Finds the control a walkthrough step names inside the app's windows and
+    /// remembers it under `token` (the walkthrough revision) when confident.
+    #[allow(dead_code)] // WALK-PHASE6: remove once the walkthrough actor sends it.
+    WalkFind {
+        token: u64,
+        pid: u32,
+        /// Window handles of the app's visible top-level windows, front to back.
+        roots: Vec<isize>,
+        spec: TargetSpec,
+        blocklist: Vec<String>,
+        reply: tokio::sync::oneshot::Sender<Result<FindResult, String>>,
+    },
+    /// Where the remembered control is now.
+    #[allow(dead_code)] // WALK-PHASE6
+    WalkBounds {
+        token: u64,
+        reply: tokio::sync::oneshot::Sender<TargetState>,
+    },
+    /// The control under a point (after a vision box), remembered as the target.
+    #[allow(dead_code)] // WALK-PHASE6
+    WalkElementAt {
+        token: u64,
+        pid: u32,
+        point: Point,
+        reply: tokio::sync::oneshot::Sender<Option<Rect>>,
+    },
+    /// Whether keyboard focus is on the remembered control.
+    #[allow(dead_code)] // WALK-PHASE6
+    WalkFocusIs {
+        token: u64,
+        reply: tokio::sync::oneshot::Sender<bool>,
+    },
+    #[allow(dead_code)] // WALK-PHASE6
+    WalkRelease,
+}
+
+/// The outcome of a walkthrough search. Control names never leave the worker:
+/// callers see only geometry.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FindResult {
+    /// The control and its 0..1 score, only when the match is confident.
+    pub best: Option<(Rect, f32)>,
+    /// Up to eight plausible controls (desktop pixels) when no single one is
+    /// confident, for snapping a vision box to a real control.
+    pub ambiguous: Vec<Rect>,
+    /// A control with exactly this name exists but is scrolled out of view.
+    pub offscreen: bool,
+}
+
+/// Where a remembered walkthrough control is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetState {
+    Present(Rect),
+    Offscreen,
+    Gone,
+    /// Nothing is remembered under that token.
+    Stale,
 }
 
 pub fn start(
@@ -135,6 +200,9 @@ pub fn start(
         .spawn(move || {
             let automation = Automation::new();
             let mut target: Option<Target> = None;
+            // The walkthrough control, kept apart from the hover target so
+            // inspection traffic never disturbs it.
+            let mut walk: Option<(u64, IUIAutomationElement)> = None;
             for request in receiver {
                 let uia = automation.as_ref().map(|automation| &automation.0);
                 match request {
@@ -193,6 +261,55 @@ pub fn start(
                         reply(uia.is_some_and(|uia| empty_at(uia, point)));
                     }
                     Request::Reset => target = None,
+                    Request::WalkFind {
+                        token,
+                        pid,
+                        roots,
+                        spec,
+                        blocklist,
+                        reply,
+                    } => {
+                        walk = None;
+                        let result = uia
+                            .ok_or_else(|| "UI Automation is unavailable.".to_owned())
+                            .and_then(|uia| find(uia, &roots, pid, &spec, &blocklist))
+                            .map(|(found, element)| {
+                                walk = element.map(|element| (token, element));
+                                found
+                            });
+                        let _ = reply.send(result);
+                    }
+                    Request::WalkBounds { token, reply } => {
+                        let state = match &walk {
+                            Some((held, element)) if *held == token => bounds_state(element),
+                            _ => TargetState::Stale,
+                        };
+                        let _ = reply.send(state);
+                    }
+                    Request::WalkElementAt {
+                        token,
+                        pid,
+                        point,
+                        reply,
+                    } => {
+                        let found = uia.and_then(|uia| element_at(uia, pid, point));
+                        let bounds = found.as_ref().map(|(_, bounds)| *bounds);
+                        if let Some((element, _)) = found {
+                            walk = Some((token, element));
+                        }
+                        let _ = reply.send(bounds);
+                    }
+                    Request::WalkFocusIs { token, reply } => {
+                        let focused = uia
+                            .zip(walk.as_ref().filter(|(held, _)| *held == token))
+                            .is_some_and(|(uia, (_, element))| unsafe {
+                                uia.GetFocusedElement().ok().is_some_and(|focus| {
+                                    protected(&focus) == Some(false) && same(uia, &focus, element)
+                                })
+                            });
+                        let _ = reply.send(focused);
+                    }
+                    Request::WalkRelease => walk = None,
                 }
             }
         })?;
@@ -936,9 +1053,256 @@ fn approve(
     result.map_err(|_| "Windows could not complete the approved action. Check the original app before trying again.".into())
 }
 
+/// How deep the control tree is walked.
+const WALK_DEPTH: usize = 40;
+/// Plausible-but-not-confident controls handed back for snapping.
+const AMBIGUOUS_LIMIT: usize = 8;
+const AMBIGUOUS_FLOOR: f32 = 0.5;
+
+/// The properties a search reads, fetched in one cross-process call per element.
+fn walk_cache(uia: &IUIAutomation) -> Option<IUIAutomationCacheRequest> {
+    unsafe {
+        let cache = uia.CreateCacheRequest().ok()?;
+        for property in [
+            UIA_NamePropertyId,
+            UIA_ControlTypePropertyId,
+            UIA_BoundingRectanglePropertyId,
+            UIA_IsOffscreenPropertyId,
+            UIA_IsEnabledPropertyId,
+            UIA_IsPasswordPropertyId,
+        ] {
+            cache.AddProperty(property).ok()?;
+        }
+        Some(cache)
+    }
+}
+
+/// What a search found while walking: candidates and their elements, side by
+/// side, plus whether an exact-name control was seen out of view.
+#[derive(Default)]
+struct Walked {
+    candidates: Vec<Candidate>,
+    elements: Vec<IUIAutomationElement>,
+    nodes: usize,
+    scrolled_away: bool,
+}
+
+/// Searches the app's windows for the control a step names. Each window is
+/// privacy-checked first; password fields (and everything under them) are
+/// never read. The walk is breadth-first and bounded by node count, depth and
+/// time, using cached properties so no element costs more than one call.
+fn find(
+    uia: &IUIAutomation,
+    roots: &[isize],
+    pid: u32,
+    spec: &TargetSpec,
+    blocklist: &[String],
+) -> Result<(FindResult, Option<IUIAutomationElement>), String> {
+    let cache = walk_cache(uia).ok_or("UI Automation could not prepare a search.")?;
+    let walker = unsafe { uia.ControlViewWalker() }
+        .map_err(|_| "UI Automation could not prepare a search.".to_owned())?;
+    let label = matching::normalize(&spec.label);
+    let started = Instant::now();
+    let mut walked = Walked::default();
+    let (mut readable, mut blocked) = (0, false);
+    for (rank, raw) in roots.iter().enumerate() {
+        let Ok(window) = Source::from_window(*raw as *mut std::ffi::c_void, (0, 0)) else {
+            continue;
+        };
+        if window.pid() != pid {
+            continue;
+        }
+        if let Err(message) = window.guard_visible(uia, blocklist) {
+            blocked |= message == BLOCKED;
+            continue;
+        }
+        let Some(frame) = window.frame() else {
+            continue;
+        };
+        let root = unsafe {
+            uia.ElementFromHandleBuildCache(HWND(window.hwnd()), &cache)
+                .ok()
+        };
+        let Some(root) = root else {
+            continue;
+        };
+        readable += 1;
+        collect(&walker, &cache, root, frame, rank, &label, started, &mut walked);
+    }
+    if readable == 0 && blocked {
+        return Err(BLOCKED.into());
+    }
+    let mut found = FindResult {
+        offscreen: walked.scrolled_away
+            || walked
+                .candidates
+                .iter()
+                .any(|c| c.offscreen && matching::normalize(&c.name) == label),
+        ..FindResult::default()
+    };
+    let mut element = None;
+    if let Some(best) = matching::best(&walked.candidates, spec) {
+        if best.is_confident() {
+            found.best = Some((walked.candidates[best.index].rect, best.score));
+            element = Some(walked.elements.swap_remove(best.index));
+        } else {
+            found.ambiguous =
+                matching::shortlist(&walked.candidates, spec, AMBIGUOUS_LIMIT, AMBIGUOUS_FLOOR)
+                    .into_iter()
+                    .map(|index| walked.candidates[index].rect)
+                    .collect();
+        }
+    }
+    Ok((found, element))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect(
+    walker: &IUIAutomationTreeWalker,
+    cache: &IUIAutomationCacheRequest,
+    root: IUIAutomationElement,
+    frame: Rect,
+    rank: usize,
+    label: &str,
+    started: Instant,
+    walked: &mut Walked,
+) {
+    let spent = |walked: &Walked, queued: usize| {
+        walked.nodes + queued >= UIA_MAX_NODES || started.elapsed() > UIA_FIND_BUDGET
+    };
+    let mut queue = VecDeque::from([(root, 0usize)]);
+    while let Some((element, depth)) = queue.pop_front() {
+        if spent(walked, 0) {
+            return;
+        }
+        walked.nodes += 1;
+        unsafe {
+            // Password fields and everything under them are never read.
+            if element.CachedIsPassword().is_ok_and(|password| password.as_bool()) {
+                continue;
+            }
+            let bounds = element.CachedBoundingRectangle().ok().and_then(rect);
+            let name = element
+                .CachedName()
+                .map(|name| name.to_string())
+                .unwrap_or_default();
+            if let Some(bounds) = bounds {
+                if bounds.intersection(frame).is_none() {
+                    // Outside the window: prune the subtree, but remember an
+                    // exact match so the coach can say "scroll to find it".
+                    walked.scrolled_away |=
+                        !label.is_empty() && matching::normalize(&name) == label;
+                    continue;
+                }
+                if !name.trim().is_empty() {
+                    walked.candidates.push(Candidate {
+                        name: name.chars().take(LABEL_LIMIT).collect(),
+                        role: matching::role_from_control_type(
+                            element.CachedControlType().map_or(0, |kind| kind.0 as u32),
+                        ),
+                        rect: bounds,
+                        enabled: element.CachedIsEnabled().is_ok_and(|on| on.as_bool()),
+                        offscreen: element.CachedIsOffscreen().is_ok_and(|off| off.as_bool()),
+                        window_rank: rank,
+                    });
+                    walked.elements.push(element.clone());
+                }
+            }
+            if depth >= WALK_DEPTH {
+                continue;
+            }
+            // A provider that throws simply has no (more) children.
+            let mut child = walker.GetFirstChildElementBuildCache(&element, cache).ok();
+            while let Some(next) = child {
+                if spent(walked, queue.len()) {
+                    break;
+                }
+                child = walker.GetNextSiblingElementBuildCache(&next, cache).ok();
+                queue.push_back((next, depth + 1));
+            }
+        }
+    }
+}
+
+/// Where a remembered control is now, read live (not from the cache).
+fn bounds_state(element: &IUIAutomationElement) -> TargetState {
+    unsafe {
+        match element.CurrentIsOffscreen() {
+            Ok(offscreen) if offscreen.as_bool() => TargetState::Offscreen,
+            Ok(_) => element
+                .CurrentBoundingRectangle()
+                .ok()
+                .and_then(rect)
+                .map_or(TargetState::Gone, TargetState::Present),
+            Err(_) => TargetState::Gone,
+        }
+    }
+}
+
+/// The control under `point` when it belongs to the guided process, is
+/// visible and is not a protected field.
+fn element_at(uia: &IUIAutomation, pid: u32, (x, y): Point) -> Option<(IUIAutomationElement, Rect)> {
+    unsafe {
+        let element = uia.ElementFromPoint(POINT { x, y }).ok()?;
+        if element.CurrentProcessId().ok()? as u32 != pid
+            || protected(&element)? 
+            || element.CurrentIsOffscreen().ok()?.as_bool()
+        {
+            return None;
+        }
+        let bounds = rect(element.CurrentBoundingRectangle().ok()?)?;
+        Some((element, bounds))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        platform::win::{
+            display,
+            window::{Layer, layers},
+        },
+        walkthrough::Role,
+    };
+
+    /// Finds a control the way a walkthrough step does and prints what it got:
+    /// `CLICKIEE_WALK_FIND="notepad.exe|File|menu_item" cargo test walk_find_live
+    /// -- --ignored --nocapture`. Try Notepad "File" (menu_item) and Settings
+    /// "Bluetooth & devices" (list_item).
+    #[test]
+    #[ignore = "inspects the live desktop"]
+    fn walk_find_live() {
+        let Ok(request) = std::env::var("CLICKIEE_WALK_FIND") else {
+            return;
+        };
+        let mut parts = request.split('|');
+        let (exe, label) = (parts.next().unwrap(), parts.next().unwrap());
+        let role = parts.next().unwrap_or("other");
+        let role: Role = serde_json::from_value(role.into()).unwrap();
+        let automation = Automation::new().unwrap();
+        let source = layers(display::virtual_bounds(), 64)
+            .into_iter()
+            .find_map(|layer| match layer {
+                Layer::App(source) if source.exe.eq_ignore_ascii_case(exe) => Some(source),
+                _ => None,
+            })
+            .expect("no visible window of that app");
+        let roots: Vec<isize> = source.app_windows().iter().map(Source::hwnd_isize).collect();
+        let spec = TargetSpec {
+            label: label.into(),
+            role,
+            near: String::new(),
+        };
+        let started = Instant::now();
+        let (found, element) = find(&automation.0, &roots, source.pid(), &spec, &[]).unwrap();
+        println!(
+            "{found:?} remembered {} in {:?} over {} window(s)",
+            element.is_some(),
+            started.elapsed(),
+            roots.len()
+        );
+    }
 
     /// Prints what a highlight at a screen point reads:
     /// `CLICKIEE_POINT=612,461 cargo test inspect_highlight -- --ignored --nocapture`.
