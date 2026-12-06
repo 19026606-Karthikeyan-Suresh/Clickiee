@@ -5,7 +5,7 @@
 > Decisions already made with the user:
 > - **Grounding:** UI Automation (UIA) first, vision fallback.
 > - **Planning:** draft a text outline first, then ground one step at a time against the live screen.
-> - **Input mode:** text only. No microphone and no TTS in v1.
+> - **Input mode:** text only. No microphone and no TTS in v1. (Voice input and spoken replies are planned separately in `voice-control.md`.)
 > - **Scope:** upgrade the existing **Guide** action in place. No separate action.
 
 ## Context
@@ -757,7 +757,7 @@ pub fn warm_vision(settings: &Settings);  // like warm(), but for the vision mod
 | Ollama vision model | needed for outline and locate | `resolve(settings, true)` error | `process` returns the existing "No local vision model is installed. Run "ollama pull qwen2.5vl:7b"." message in the panel. The walkthrough never starts. |
 | Privacy blocklist / password field | n/a | `foreground_scope → Blocked`, `BLOCKED` errors | Paused(Blocked): "Paused: this window is private." Auto-resumes when it leaves. |
 | Secure desktop (UAC, lock) | n/a | null foreground → `Secure` → `Other` | Paused(ForegroundLost), auto-resume |
-| Microphone | not used (text-only v1) | n/a | n/a |
+| Microphone | not used by walkthroughs themselves; voice questions are handled before the walkthrough starts (see `voice-control.md`) | n/a | n/a |
 
 ### 3.11 Runaway, loop and latency guardrails (summary)
 - **Hard caps:** `MAX_MODEL_CALLS` (20), `MAX_VISION_PER_STEP` (2), `MAX_REPLANS` (2) and `MAX_STEPS` (10). Running out goes to ErrorRecovery(Budget), with UIA-only Retry, Skip, Back and Stop. Nothing loops on its own after a second failure.
