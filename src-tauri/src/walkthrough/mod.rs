@@ -105,6 +105,47 @@ pub enum Role {
     Other,
 }
 
+/// Which app is being guided, as the planner needs to know it: the same
+/// program differs by version (Notepad 11 has no Format menu).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AppInfo {
+    pub exe: String,
+    pub name: String,
+    pub version: String,
+    pub store: bool,
+}
+
+impl AppInfo {
+    /// "Notepad 11.2609 (Windows 11 version)", "Microsoft Word 16.0", "Notepad".
+    pub fn describe(&self) -> String {
+        let name = if self.name.trim().is_empty() {
+            self.exe.trim_end_matches(".exe")
+        } else {
+            self.name.trim()
+        };
+        let version = self.version.split('.').take(2).collect::<Vec<_>>().join(".");
+        let mut text = name.to_owned();
+        if !version.is_empty() {
+            text = format!("{text} {version}");
+        }
+        if self.store {
+            text.push_str(" (Windows 11 version)");
+        }
+        text
+    }
+}
+
+/// Reads "Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe" out of a
+/// path under \WindowsApps\ as (package name, version).
+pub fn store_package(path: &str) -> Option<(String, String)> {
+    let lower = path.to_ascii_lowercase();
+    let start = lower.find("\\windowsapps\\")? + "\\windowsapps\\".len();
+    let folder = path[start..].split('\\').next()?;
+    let mut parts = folder.split('_');
+    let (name, version) = (parts.next()?, parts.next()?);
+    (!name.is_empty() && version.chars().next()?.is_ascii_digit()).then(|| (name.to_owned(), version.to_owned()))
+}
+
 /// How a step's control is found on screen.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TargetSpec {
@@ -215,4 +256,34 @@ pub struct WalkFrame {
     pub visible: bool,
     pub highlight: Option<WalkHighlight>,
     pub beacon: Option<Beacon>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn store_package_reads_name_and_version() {
+        let path = r"C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe\Notepad\Notepad.exe";
+        assert_eq!(
+            store_package(path),
+            Some(("Microsoft.WindowsNotepad".into(), "11.2609.11.0".into()))
+        );
+        assert_eq!(store_package(r"C:\Windows\System32\notepad.exe"), None);
+        assert_eq!(store_package(r"C:\Program Files\WindowsApps\Deleted\x.exe"), None);
+    }
+
+    #[test]
+    fn apps_describe_themselves() {
+        let app = |name: &str, version: &str, store: bool| AppInfo {
+            exe: "notepad.exe".into(),
+            name: name.into(),
+            version: version.into(),
+            store,
+        };
+        assert_eq!(app("Notepad", "11.2609.11.0", true).describe(), "Notepad 11.2609 (Windows 11 version)");
+        assert_eq!(app("Microsoft Word", "16.0.17928.20114", false).describe(), "Microsoft Word 16.0");
+        assert_eq!(app("", "", false).describe(), "notepad");
+        assert_eq!(app("Notepad", "", false).describe(), "Notepad");
+    }
 }

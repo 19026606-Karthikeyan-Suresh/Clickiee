@@ -4,6 +4,7 @@ use super::{display, rect_from};
 use crate::{
     platform::{BLOCKED, Context, ForegroundScope, Point, Rect, WindowState},
     services::privacy,
+    walkthrough::AppInfo,
 };
 use std::{
     sync::Mutex,
@@ -18,6 +19,7 @@ use windows_sys::Win32::{
     Foundation::{CloseHandle, ERROR_ACCESS_DENIED, GetLastError, HANDLE, HWND, LPARAM, POINT, RECT},
     Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute},
     Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
+    Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW},
     System::Threading::*,
     UI::WindowsAndMessaging::*,
 };
@@ -56,6 +58,32 @@ impl Source {
     #[cfg(test)]
     pub(crate) fn title(&self) -> &str {
         &self.title
+    }
+
+    /// Which app this is: its name (scrubbed) and version, for planning. The
+    /// program's path is read here and goes no further.
+    pub fn app_info(&self) -> AppInfo {
+        let plain = |name: String| AppInfo { exe: self.exe.clone(), name, ..AppInfo::default() };
+        let stem = self.exe.trim_end_matches(".exe").trim_end_matches(".EXE").to_owned();
+        if self.exe.eq_ignore_ascii_case("ApplicationFrameHost.exe") {
+            // A packaged app drawn by the frame host: the title ends with its name.
+            let name = self.title.rsplit(" - ").next().unwrap_or(&self.title).trim().to_owned();
+            return AppInfo { name: privacy::scrub(&name).0, store: true, ..plain(String::new()) };
+        }
+        let Some(path) = process_path(self.pid) else {
+            return plain(privacy::scrub(&stem).0);
+        };
+        if let Some((_, version)) = crate::walkthrough::store_package(&path) {
+            return AppInfo { name: privacy::scrub(&stem).0, version, store: true, ..plain(String::new()) };
+        }
+        match file_version(&path) {
+            Some((description, version)) => AppInfo {
+                name: privacy::scrub(if description.is_empty() { &stem } else { &description }).0,
+                version,
+                ..plain(String::new())
+            },
+            None => plain(privacy::scrub(&stem).0),
+        }
     }
 
     /// The window handle as an integer, for crossing into the UIA worker.
@@ -554,7 +582,8 @@ pub(crate) fn window_title(hwnd: HWND) -> String {
     }
 }
 
-fn process_name(pid: u32) -> Option<String> {
+/// The full path of a process's program. It stays inside this module.
+fn process_path(pid: u32) -> Option<String> {
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if process.is_null() {
@@ -564,13 +593,52 @@ fn process_name(pid: u32) -> Option<String> {
         let mut length = image.len() as u32;
         let ok = QueryFullProcessImageNameW(process, 0, image.as_mut_ptr(), &mut length);
         CloseHandle(process);
-        (ok != 0).then(|| {
-            String::from_utf16_lossy(&image[..length as usize])
-                .rsplit('\\')
-                .next()
-                .unwrap_or("")
-                .to_string()
-        })
+        (ok != 0).then(|| String::from_utf16_lossy(&image[..length as usize]))
+    }
+}
+
+fn process_name(pid: u32) -> Option<String> {
+    process_path(pid).map(|path| path.rsplit('\\').next().unwrap_or("").to_string())
+}
+
+/// The file description and version a program's resources declare.
+fn file_version(path: &str) -> Option<(String, String)> {
+    let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
+    unsafe {
+        let size = GetFileVersionInfoSizeW(wide.as_ptr(), std::ptr::null_mut());
+        if size == 0 {
+            return None;
+        }
+        let mut block = vec![0u8; size as usize];
+        if GetFileVersionInfoW(wide.as_ptr(), 0, size, block.as_mut_ptr().cast()) == 0 {
+            return None;
+        }
+        let query = |sub: &str| -> Option<(*mut std::ffi::c_void, u32)> {
+            let sub: Vec<u16> = sub.encode_utf16().chain([0]).collect();
+            let (mut data, mut length) = (std::ptr::null_mut(), 0u32);
+            (VerQueryValueW(block.as_ptr().cast(), sub.as_ptr(), &mut data, &mut length) != 0 && !data.is_null())
+                .then_some((data, length))
+        };
+        let (fixed, _) = query("\\")?;
+        let fixed = &*fixed.cast::<VS_FIXEDFILEINFO>();
+        let version = format!(
+            "{}.{}.{}.{}",
+            fixed.dwFileVersionMS >> 16,
+            fixed.dwFileVersionMS & 0xFFFF,
+            fixed.dwFileVersionLS >> 16,
+            fixed.dwFileVersionLS & 0xFFFF
+        );
+        let description = query("\\VarFileInfo\\Translation")
+            .filter(|(_, length)| *length >= 4)
+            .and_then(|(translation, _)| {
+                let pair = translation.cast::<u16>();
+                let (language, page) = (*pair, *pair.add(1));
+                let (text, length) = query(&format!("\\StringFileInfo\\{language:04x}{page:04x}\\FileDescription"))?;
+                let text = std::slice::from_raw_parts(text.cast::<u16>(), length as usize);
+                Some(String::from_utf16_lossy(text).trim_end_matches('\0').trim().to_owned())
+            })
+            .unwrap_or_default();
+        Some((description, version))
     }
 }
 

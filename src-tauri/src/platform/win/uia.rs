@@ -1490,6 +1490,7 @@ mod tests {
             .expect("no visible window of that app");
         let (guided, others) = source.guided_windows();
         println!("guided window(s) {}, other main window(s) {}", guided.len(), others.len());
+        println!("{}", source.app_info().describe());
         let roots: Vec<isize> = guided.iter().map(Source::hwnd_isize).collect();
         let spec = TargetSpec {
             label: label.into(),
