@@ -79,6 +79,8 @@ pub struct Surfaces {
     walk_last: Mutex<HashMap<String, WalkFrame>>,
     coach_last: Mutex<Option<CoachPayload>>,
     coach_avoid: Mutex<Option<Rect>>,
+    /// The card's size in DIP as its webview last reported it.
+    coach_size: Mutex<Option<(f64, f64)>>,
     follow_card: AtomicBool,
 }
 
@@ -228,6 +230,24 @@ fn ready_notice_allowed(kind: OverlayKind) -> bool {
     matches!(kind, OverlayKind::None | OverlayKind::Notice)
 }
 
+/// The monitor `point` is on, or the nearest one.
+fn monitor_containing(monitors: &[Monitor], (x, y): Point) -> Option<Monitor> {
+    monitors
+        .iter()
+        .copied()
+        .find(|monitor| monitor.bounds.contains(x, y))
+        .or_else(|| monitors.iter().copied().min_by_key(|monitor| monitor.bounds.distance_to((x, y))))
+}
+
+/// Where the coach card goes beside `avoid`: on the monitor the target is on,
+/// at its own scale, from the card's size in DIP (never from pixels, which
+/// would change every time the card crossed to a monitor with another scale).
+fn coach_rect(monitors: &[Monitor], avoid: Rect, size: (f64, f64)) -> Option<Rect> {
+    let monitor = monitor_containing(monitors, avoid.center())?;
+    let size = bounded_size(COACH, size, monitor);
+    Some(beside(monitor.work, avoid, size, monitor.scale, gap(COACH)))
+}
+
 fn monitor_for(anchor: Option<Point>) -> Option<Monitor> {
     anchor
         .or_else(Native::cursor_position)
@@ -300,16 +320,21 @@ impl Surfaces {
                 _ => return Err("This surface update is out of date.".into()),
             }
         };
-        let monitor = monitor_for(pending.anchor).ok_or("No monitor is available.")?;
-        let size = bounded_size(label, size, monitor);
         // The coach may have been told where the target is since it was presented.
         let avoid = pending
             .avoid
             .or_else(|| if label == COACH { *self.coach_avoid.lock().unwrap() } else { None });
+        if label == COACH {
+            *self.coach_size.lock().unwrap() = Some(size);
+        }
+        // The card goes on the monitor its target is on.
+        let on = if label == COACH { avoid.map(|rect| rect.center()) } else { None };
+        let monitor = monitor_for(on.or(pending.anchor)).ok_or("No monitor is available.")?;
+        let dip = size;
+        let size = bounded_size(label, size, monitor);
         let rect = match pending.anchor {
-            _ if avoid.is_some() => {
-                beside(monitor.work, avoid.unwrap_or_default(), size, monitor.scale, gap(label))
-            }
+            _ if avoid.is_some() => coach_rect(&Native::monitors(), avoid.unwrap_or_default(), dip)
+                .unwrap_or_else(|| beside(monitor.work, avoid.unwrap_or_default(), size, monitor.scale, gap(label))),
             Some(anchor) if label != PANEL || size.0 <= 440. => {
                 place(monitor.work, anchor, size, monitor.scale, gap(label))
             }
@@ -395,7 +420,12 @@ impl Surfaces {
         let Some((rect, anchor)) = self.placed.lock().unwrap().get(label).copied() else {
             return Ok(());
         };
-        let monitor = monitor_for(anchor.or(Some(rect.center()))).ok_or("No monitor.")?;
+        let avoid = if label == COACH { *self.coach_avoid.lock().unwrap() } else { None };
+        if label == COACH {
+            *self.coach_size.lock().unwrap() = Some(size);
+        }
+        let monitor = monitor_for(avoid.map(|rect| rect.center()).or(anchor).or(Some(rect.center()))).ok_or("No monitor.")?;
+        let dip = size;
         let size = bounded_size(label, size, monitor);
         if label == CARD
             && self.follow_card.load(Ordering::Acquire)
@@ -403,11 +433,9 @@ impl Surfaces {
         {
             driver.send(Command::ResizeCard(size));
         }
-        let avoid = if label == COACH { *self.coach_avoid.lock().unwrap() } else { None };
         let next = match anchor {
-            _ if avoid.is_some() => {
-                beside(monitor.work, avoid.unwrap_or_default(), size, monitor.scale, gap(label))
-            }
+            _ if avoid.is_some() => coach_rect(&Native::monitors(), avoid.unwrap_or_default(), dip)
+                .unwrap_or_else(|| beside(monitor.work, avoid.unwrap_or_default(), size, monitor.scale, gap(label))),
             Some(anchor) if label != PANEL => {
                 place(monitor.work, anchor, size, monitor.scale, gap(label))
             }
@@ -620,11 +648,10 @@ impl Surfaces {
     /// Moves the already shown coach card beside a new target position.
     pub fn place_coach(&self, app: &AppHandle, avoid: Rect) {
         *self.coach_avoid.lock().unwrap() = Some(avoid);
-        let Some((rect, _)) = self.placed.lock().unwrap().get(COACH).copied() else {
+        if !self.placed.lock().unwrap().contains_key(COACH) {
             return;
-        };
-        let scale = monitor_for(Some(avoid.center())).map_or(1., |m| m.scale);
-        let size = (f64::from(rect.w) / scale, f64::from(rect.h) / scale);
+        }
+        let size = self.coach_size.lock().unwrap().unwrap_or_else(|| default_size(COACH));
         let _ = self.resize(app, COACH, size);
     }
 
@@ -720,6 +747,43 @@ impl Surfaces {
 mod tests {
     use super::*;
     use crate::app::state::ModelStatus;
+
+    fn two_scales() -> [Monitor; 2] {
+        let left = Rect::new(-1920, 0, 1920, 1080);
+        let right = Rect::new(0, 0, 2880, 1620);
+        [
+            Monitor { bounds: left, work: Rect::new(-1920, 0, 1920, 1040), scale: 1. },
+            Monitor { bounds: right, work: Rect::new(0, 0, 2880, 1560), scale: 1.5 },
+        ]
+    }
+
+    #[test]
+    fn the_card_keeps_its_size_across_scales() {
+        let monitors = two_scales();
+        let (on_left, on_right) = (Rect::new(-1500, 300, 100, 30), Rect::new(600, 300, 150, 45));
+        let size = (320., 150.);
+        let first = (coach_rect(&monitors, on_left, size).unwrap(), coach_rect(&monitors, on_right, size).unwrap());
+        assert_eq!((first.0.w, first.0.h), (320, 150));
+        assert_eq!((first.1.w, first.1.h), (480, 225));
+        for _ in 0..100 {
+            assert_eq!(coach_rect(&monitors, on_left, size), Some(first.0));
+            assert_eq!(coach_rect(&monitors, on_right, size), Some(first.1));
+        }
+    }
+
+    #[test]
+    fn the_card_follows_the_target_to_its_monitor() {
+        let monitors = two_scales();
+        let size = (320., 150.);
+        let left = coach_rect(&monitors, Rect::new(-300, 500, 100, 30), size).unwrap();
+        let right = coach_rect(&monitors, Rect::new(100, 500, 150, 45), size).unwrap();
+        assert!(monitors[0].work.intersection(left).is_some_and(|part| part == left));
+        assert!(monitors[1].work.intersection(right).is_some_and(|part| part == right));
+        // A target past every monitor still gets a card on the nearest one.
+        let off = coach_rect(&monitors, Rect::new(5000, 100, 100, 30), size).unwrap();
+        assert!(monitors[1].work.intersection(off).is_some_and(|part| part == off));
+        assert_eq!(coach_rect(&[], Rect::new(0, 0, 10, 10), size), None);
+    }
 
     #[test]
     fn a_wide_review_fits_the_scaled_work_area() {

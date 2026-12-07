@@ -289,7 +289,8 @@ struct Actor {
     foreground: Option<ForegroundState>,
     app_frames: Vec<Rect>,
     occluded: u8,
-    monitors: Vec<Rect>,
+    /// Each monitor's bounds and scale: a change of either moves the ring.
+    monitors: Vec<(Rect, f64)>,
     displays_checked: Instant,
     finish_at: Option<Instant>,
     /// Set by `Exit` or a closed app: end the walkthrough and the session.
@@ -331,7 +332,7 @@ impl Actor {
             foreground: None,
             app_frames: Vec::new(),
             occluded: 0,
-            monitors: Native::monitors().iter().map(|monitor| monitor.bounds).collect(),
+            monitors: Native::monitors().iter().map(|monitor| (monitor.bounds, monitor.scale)).collect(),
             displays_checked: now,
             finish_at: None,
             done: false,
@@ -531,7 +532,7 @@ impl Actor {
         self.feed(WalkEvent::Tick(now));
         if now.duration_since(self.displays_checked) >= DISPLAY_POLL {
             self.displays_checked = now;
-            let monitors: Vec<Rect> = Native::monitors().iter().map(|monitor| monitor.bounds).collect();
+            let monitors: Vec<(Rect, f64)> = Native::monitors().iter().map(|monitor| (monitor.bounds, monitor.scale)).collect();
             if monitors != self.monitors {
                 self.monitors = monitors;
                 self.app.state::<AppState>().surfaces.sync_walk(&self.app);

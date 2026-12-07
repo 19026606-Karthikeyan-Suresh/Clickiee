@@ -1210,6 +1210,8 @@ An icon with no accessible name and no text can't be confirmed, so it is reporte
 
 **Accept:** set the two displays to different scales and run a walkthrough on each. The card is the normal size beside the ring. Change the scale during a step, and the ring is right again within 2 seconds.
 
+**Done (4.3).** TEST: 397 passed, 0 failed, 27 ignored. BUILD exit 0. EVAL (qwen3:8b): 12/12, wrong points 0, calls/walk 0.3 (the eval does not cover card placement). `Surfaces.coach_size` holds the card's size in DIP, set from the webview's size in `ready` and at the top of `resize` for `COACH`; `place_coach` passes it to `resize` instead of dividing the old pixel size by a scale, which is what made the card grow or shrink every time it crossed to a monitor with another scale. For `COACH` with a target, `ready` and `resize` choose the monitor from the target's centre (they used the previous anchor before). The pure `coach_rect(monitors, avoid, size)` (with `monitor_containing`, nearest monitor when the point is on none) does the placing and is used by both. `Actor.monitors` is now `Vec<(Rect, f64)>`, so a change of scale alone, with the same bounds, raises `DisplaysChanged` at the next 1 s display check (inside the 2 s limit). Tests: `the_card_keeps_its_size_across_scales` (100 alternations between a 1.0 and a 1.5 monitor, 320x150 and 480x225 px every time) and `the_card_follows_the_target_to_its_monitor` (a monitor with a negative origin, and a target past every monitor). The by-hand check needs two displays: see D14.
+
 ### Phase 5: Card text and GPU status
 
 #### 5.1 Clear step text
@@ -1354,7 +1356,7 @@ Fill this in as the phases finish.
 | Phase 2 | `qwen2.5:7b` | 9 of 12 | 3 | 0 | 0.3 | 0 to 1.5 s | 10.5 s | 0 | 100% | |
 | Phase 3 | `qwen3:8b` | 12 of 12 | 0 | 0 | 0.3 | 0 to 1.3 s | 7.7 s | 0 | 100% | |
 | Phase 3 | `qwen2.5:7b` | 11 of 12 | 1 | 0 | 0.3 | 0 to 1.3 s | 9.7 s | 0 | 100% | |
-| Phase 4 | `qwen3:8b` | | | | | | | | | |
+| Phase 4 | `qwen3:8b` | 12 of 12 | 0 | 0 | 0.3 | 0 to 1.3 s | 7.6 to 10.0 s | 0 | 100% | 11 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
 | Phase 5 | `qwen3:8b` | | | | | | | | | |
 | Phase 5 | `qwen2.5:7b` | | | | | | | | | |
 
@@ -1441,3 +1443,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **D12 (4.1). Hand check pending.** Putting an always-on-top window over Notepad's Settings button and seeing the card say something is covering it, with no ring drawn, needs a person and a second app. `under()` was not exercised against a real covered control, only its pure `classify_hit` rule. The `ElementFromPoint` and ancestor checks are written to fall back to `Coarse` on any failed call, so the risk is a missed cover, not a hidden good target.
 
 **D13 (4.2). Hand check pending, and the confirm step is not replayed by the eval.** The offline and live evals do not run `try_ground`'s picture stage, so the wrong-point figure above does not measure it; the pure rules are unit-tested, and `walk_vision_live` still measures the model's boxes. By hand: in an app where UI Automation finds nothing (for example a canvas-drawn toolbar with visible text), ask for a control by its text and see the ring on that text; ask for an unnamed icon and see "can't find" rather than a ring. Two deliberate differences from the plan text: the 'moved window' check compares the window frame read just before the capture with the frame after the model answers, because the capture rectangle is the union of the app's windows rather than the guided window's own frame; and `WalkElementAt` also clears the remembered control on every call, so a failed confirmation never leaves an earlier control to be tracked.
+
+**D14 (4.3). Hand check pending.** This PC's displays were not changed to different scales, so the accept steps (a walkthrough on each monitor at different scales, and changing the scale during a step) were not run; only the pure placement and the monitor-list comparison are tested. The card's size is still reported by its webview, so on a real mixed-scale pair the thing to look for is the card keeping its normal size on both monitors.
