@@ -121,9 +121,11 @@ pub enum WalkEvent {
 /// How hard a grounding job may try.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GroundMode {
-    /// UI Automation, then the vision model within budget.
-    Full,
-    UiaOnly,
+    /// UI Automation alone, tried again every few moments for a while: a menu
+    /// or page may still be opening.
+    Quick,
+    /// UI Automation once, then the vision model within budget.
+    Look,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -228,7 +230,7 @@ impl Walk {
             entered: now,
             last_input: now,
             hinted: false,
-            mode: GroundMode::Full,
+            mode: GroundMode::Quick,
             transients: 0,
             fatal: false,
             replanning: false,
@@ -372,7 +374,7 @@ impl Walk {
                     self.steps.truncate(MAX_STEPS);
                 }
                 self.reset_step();
-                self.ground(Duration::ZERO, false, now)
+                self.ground(Duration::ZERO, GroundMode::Quick, now)
             }
             E::Replanned { revision, steps } => {
                 if self.stale(revision) || self.phase != WalkPhase::CapturingOrAnalyzing {
@@ -389,15 +391,20 @@ impl Walk {
                     self.steps.truncate(MAX_STEPS);
                     return self.advance(now, false);
                 }
-                // The step could not be found, so nothing left to do is not
-                // "done": say so, and keep the plan so Retry and Skip still work.
-                if steps.is_empty() {
-                    return self.fail(Recovery::NotFound);
+                // Nothing new, or the same control again: the picture is the
+                // next thing to try, on the plan as it was.
+                let same = steps.first().is_none_or(|first| {
+                    self.steps.get(self.index).is_some_and(|step| {
+                        super::matching::normalize(&step.target.label) == super::matching::normalize(&first.target.label)
+                    })
+                });
+                if same {
+                    return self.look_or_fail(now);
                 }
                 self.steps.truncate(self.index);
                 self.steps.extend(steps);
                 self.steps.truncate(MAX_STEPS);
-                self.ground(Duration::ZERO, false, now)
+                self.ground(Duration::ZERO, GroundMode::Quick, now)
             }
             E::ReplanFailed { revision, .. } => {
                 if self.stale(revision) || self.phase != WalkPhase::CapturingOrAnalyzing {
@@ -407,7 +414,7 @@ impl Walk {
                     self.continuing = false;
                     return self.complete(false);
                 }
-                self.fail(Recovery::NotFound)
+                self.look_or_fail(now)
             }
             E::Presented { revision } => {
                 if self.stale(revision) || self.phase != WalkPhase::StepActive {
@@ -484,7 +491,8 @@ impl Walk {
                 if self.phase == WalkPhase::WaitingForUserAction && self.index + 1 < self.steps.len() {
                     return self.settling(false, false, now);
                 }
-                self.ground(REGROUND_DEBOUNCE, false, now)
+                let mode = self.regrounding_mode();
+                self.ground(REGROUND_DEBOUNCE, mode, now)
             }
             E::Scrolled => {
                 if self.phase != WalkPhase::WaitingForUserAction {
@@ -492,7 +500,8 @@ impl Walk {
                 }
                 self.last_input = now;
                 if self.target.as_ref().is_some_and(|t| t.grounding != super::Grounding::Uia) {
-                    self.ground(REGROUND_DEBOUNCE, false, now)
+                    let mode = self.regrounding_mode();
+                    self.ground(REGROUND_DEBOUNCE, mode, now)
                 } else {
                     vec![]
                 }
@@ -503,7 +512,7 @@ impl Walk {
                     self.phase,
                     WalkPhase::StepActive | WalkPhase::WaitingForUserAction | WalkPhase::Advancing
                 ) {
-                    self.ground(REGROUND_DEBOUNCE, true, now)
+                    self.ground(REGROUND_DEBOUNCE, GroundMode::Quick, now)
                 } else {
                     vec![]
                 }
@@ -538,13 +547,13 @@ impl Walk {
         steps.truncate(MAX_STEPS);
         self.steps = steps;
         self.index = 0;
-        self.ground(Duration::ZERO, false, now)
+        self.ground(Duration::ZERO, GroundMode::Quick, now)
     }
 
     /// Starts grounding the current step: hide the old highlight, stop
     /// polling, and ask for a new target. Bumping the revision drops every
     /// result still in flight.
-    fn ground(&mut self, after: Duration, uia_only: bool, now: Instant) -> Vec<WalkEffect> {
+    fn ground(&mut self, after: Duration, mode: GroundMode, now: Instant) -> Vec<WalkEffect> {
         self.revision += 1;
         self.phase = WalkPhase::CapturingOrAnalyzing;
         self.entered = now;
@@ -553,14 +562,7 @@ impl Walk {
         self.pause = None;
         self.transients = 0;
         self.replanning = false;
-        self.mode = if !uia_only
-            && self.model_calls < MAX_MODEL_CALLS
-            && self.vision_this_step < MAX_VISION_PER_STEP
-        {
-            GroundMode::Full
-        } else {
-            GroundMode::UiaOnly
-        };
+        self.mode = if mode == GroundMode::Look && !self.can_look() { GroundMode::Quick } else { mode };
         vec![
             WalkEffect::Hide,
             WalkEffect::Track(false),
@@ -575,6 +577,31 @@ impl Walk {
         ]
     }
 
+    /// Whether the vision model may still be asked about this step.
+    fn can_look(&self) -> bool {
+        self.model_calls < MAX_MODEL_CALLS && self.vision_this_step < MAX_VISION_PER_STEP
+    }
+
+    /// How to look for a step again: a target that was only ever found by
+    /// the picture is not going to turn up in UI Automation.
+    fn regrounding_mode(&self) -> GroundMode {
+        match &self.target {
+            Some(target) if target.grounding != super::Grounding::Uia && self.can_look() => GroundMode::Look,
+            _ => GroundMode::Quick,
+        }
+    }
+
+    /// The step could not be found by quicker means: use the picture, or say so.
+    fn look_or_fail(&mut self, now: Instant) -> Vec<WalkEffect> {
+        if self.can_look() {
+            self.ground(Duration::ZERO, GroundMode::Look, now)
+        } else if self.model_calls >= MAX_MODEL_CALLS {
+            self.fail(Recovery::Budget)
+        } else {
+            self.fail(Recovery::NotFound)
+        }
+    }
+
     fn spend_vision(&mut self) {
         self.vision_this_step = self.vision_this_step.saturating_add(1);
         self.model_calls = self.model_calls.saturating_add(1);
@@ -586,9 +613,15 @@ impl Walk {
                 if used_vision {
                     self.spend_vision();
                 }
-                let out_of_calls = self.model_calls >= MAX_MODEL_CALLS;
-                let tried_everything = used_vision || self.mode == GroundMode::UiaOnly;
-                if tried_everything && self.replans < MAX_REPLANS && !out_of_calls {
+                if self.mode == GroundMode::Look {
+                    // The picture was the last resort.
+                    return if self.model_calls >= MAX_MODEL_CALLS {
+                        self.fail(Recovery::Budget)
+                    } else {
+                        self.fail(Recovery::NotFound)
+                    };
+                }
+                if self.can_replan() {
                     self.revision += 1;
                     self.model_calls += 1;
                     self.replanning = true;
@@ -596,10 +629,8 @@ impl Walk {
                         WalkEffect::Replan { revision: self.revision, index: self.index, done: self.index },
                         WalkEffect::Coach(self.coach()),
                     ]
-                } else if out_of_calls {
-                    self.fail(Recovery::Budget)
                 } else {
-                    self.fail(Recovery::NotFound)
+                    self.look_or_fail(now)
                 }
             }
             GroundError::Transient(message) => {
@@ -607,7 +638,8 @@ impl Walk {
                     self.spend_vision();
                 }
                 if self.transients == 0 {
-                    let effects = self.ground(MIN_CAPTURE_GAP, false, now);
+                    let mode = self.mode;
+                    let effects = self.ground(MIN_CAPTURE_GAP, mode, now);
                     self.transients = 1;
                     effects
                 } else {
@@ -678,7 +710,7 @@ impl Walk {
         if self.current().is_some_and(|step| step.action == ExpectedAction::Select) {
             return match evidence {
                 Evidence::TextSelected => self.advance(now, true),
-                Evidence::Nothing if !clicked => self.ground(REGROUND_DEBOUNCE, false, now),
+                Evidence::Nothing if !clicked => self.ground(REGROUND_DEBOUNCE, GroundMode::Quick, now),
                 _ => {
                     self.hinted = true;
                     self.waiting(now)
@@ -687,7 +719,7 @@ impl Walk {
         }
         let last = self.index + 1 >= self.steps.len();
         match evidence {
-            Evidence::Nothing if !clicked => self.ground(REGROUND_DEBOUNCE, false, now),
+            Evidence::Nothing if !clicked => self.ground(REGROUND_DEBOUNCE, GroundMode::Quick, now),
             Evidence::Nothing if self.clicks < 2 => {
                 self.nothing_changed = true;
                 self.waiting(now)
@@ -722,7 +754,7 @@ impl Walk {
         if self.index + 1 < self.steps.len() {
             self.index += 1;
             self.reset_step();
-            self.ground(Duration::ZERO, false, now)
+            self.ground(Duration::ZERO, GroundMode::Quick, now)
         } else {
             self.complete(proven)
         }
@@ -779,7 +811,7 @@ impl Walk {
                     ))
                 );
                 return if self.phase == WalkPhase::Paused && automatic {
-                    self.ground(Duration::ZERO, false, now)
+                    self.ground(Duration::ZERO, GroundMode::Quick, now)
                 } else {
                     vec![]
                 };
@@ -808,14 +840,15 @@ impl Walk {
                 self.index -= 1;
                 self.back = true;
                 self.reset_step();
-                self.ground(Duration::ZERO, false, now)
+                self.ground(Duration::ZERO, GroundMode::Quick, now)
             }
             C::Retry if self.phase == WalkPhase::ErrorRecovery && !self.fatal => {
+                // Asked to try again: all the means, the picture included.
                 self.vision_this_step = 0;
-                self.ground(Duration::ZERO, false, now)
+                self.ground(Duration::ZERO, GroundMode::Look, now)
             }
             C::Pause if self.is_active() => self.pause(PauseReason::User, now),
-            C::Resume if self.phase == WalkPhase::Paused => self.ground(Duration::ZERO, false, now),
+            C::Resume if self.phase == WalkPhase::Paused => self.ground(Duration::ZERO, GroundMode::Quick, now),
             C::Continue if self.phase == WalkPhase::Completed && !self.proven && self.can_replan() => {
                 self.replan_onward()
             }
@@ -823,7 +856,7 @@ impl Walk {
                 self.index = 0;
                 self.back = false;
                 self.reset_step();
-                self.ground(Duration::ZERO, false, now)
+                self.ground(Duration::ZERO, GroundMode::Quick, now)
             }
             C::Stop => self.stop(),
             _ => vec![],
@@ -879,6 +912,15 @@ mod tests {
 
     fn plan(count: usize) -> Vec<PlannedStep> {
         (0..count).map(|i| planned(&format!("step {i}"))).collect()
+    }
+
+    /// A re-planned route that starts with a different control.
+    fn other_plan(count: usize) -> Vec<PlannedStep> {
+        named_plan("other", count)
+    }
+
+    fn named_plan(name: &str, count: usize) -> Vec<PlannedStep> {
+        (0..count).map(|i| planned(&format!("{name} {i}"))).collect()
     }
 
     fn target(grounding: Grounding) -> Target {
@@ -953,7 +995,7 @@ mod tests {
         assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
         assert!(matches!(effects[0], WalkEffect::Hide));
         assert!(matches!(effects[1], WalkEffect::Track(false)));
-        assert_eq!(grounds(&effects), vec![(1, 0, GroundMode::Full, Duration::ZERO)]);
+        assert_eq!(grounds(&effects), vec![(1, 0, GroundMode::Quick, Duration::ZERO)]);
         let WalkEffect::Coach(coach) = effects.last().unwrap() else {
             panic!("the coach is updated last");
         };
@@ -1438,7 +1480,7 @@ mod tests {
         let (mut walk, now) = waiting(2, Grounding::Uia);
         let effects = walk.step(WalkEvent::DisplaysChanged, now);
         let ground = grounds(&effects);
-        assert_eq!(ground[0].2, GroundMode::UiaOnly);
+        assert_eq!(ground[0].2, GroundMode::Quick);
         assert_eq!(ground[0].3, REGROUND_DEBOUNCE);
         // Nothing to re-ground while idle or paused.
         let (mut paused, now) = waiting(2, Grounding::Uia);
@@ -1457,37 +1499,94 @@ mod tests {
     #[test]
     fn second_not_found_triggers_replan_then_error_recovery() {
         let (mut walk, now) = started(3);
-        // The first failure replans (one outline call + one locate + one replan so far).
-        let effects = fail(&mut walk, true, now);
+        // The first miss re-plans from this screen (one planning call + one re-plan so far).
+        let effects = fail(&mut walk, false, now);
         assert!(matches!(effects[0], WalkEffect::Replan { index: 0, .. }));
         assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
         assert_eq!(walk.coach().status, Some("Looking again…"));
-        // The replan returns new steps and grounding restarts on the first of them.
+        // The re-plan returns new steps and grounding restarts on the first of them.
         let revision = walk.revision();
-        let effects = walk.step(WalkEvent::Replanned { revision, steps: plan(2) }, now);
+        let effects = walk.step(WalkEvent::Replanned { revision, steps: other_plan(2) }, now);
         assert_eq!(grounds(&effects).len(), 1);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Quick);
         assert_eq!(walk.coach().count, 2);
         assert_eq!(walk.coach().status, Some("Finding it…"));
-        // Later failures replan until the budget (three) is spent.
-        for _ in 1..MAX_REPLANS {
-            let effects = fail(&mut walk, true, now);
+        // Later misses re-plan until the budget (three) is spent.
+        for round in 1..MAX_REPLANS {
+            let effects = fail(&mut walk, false, now);
             assert!(matches!(effects[0], WalkEffect::Replan { .. }));
             let revision = walk.revision();
-            walk.step(WalkEvent::Replanned { revision, steps: plan(2) }, now);
+            walk.step(WalkEvent::Replanned { revision, steps: named_plan(&format!("round {round}"), 2) }, now);
         }
-        // The replan budget is spent: the next failure asks the person.
+        // Then the picture is the next thing to try.
+        let effects = fail(&mut walk, false, now);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Look);
+        // When that fails too, the person is asked.
         let effects = fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert!(has(&effects, is_hide));
         let coach = walk.coach();
         assert_eq!(coach.recovery, Some(Recovery::NotFound));
         assert!(coach.can_retry && coach.can_next);
-        assert_eq!(coach.hint.as_deref(), Some("Look for step 0"));
+        let label = &walk.steps()[coach.index].target.label;
+        assert_eq!(coach.hint, Some(format!("Look for {label}")));
     }
 
     #[test]
-    fn a_ui_automation_only_failure_without_vision_goes_straight_to_recovery() {
+    fn a_missing_control_replans_before_using_the_picture() {
+        let (mut walk, now) = started(3);
+        let calls = walk.model_calls;
+        let effects = fail(&mut walk, false, now);
+        assert!(grounds(&effects).is_empty(), "no picture yet");
+        assert!(matches!(effects[0], WalkEffect::Replan { index: 0, done: 0, .. }));
+        assert_eq!(walk.model_calls, calls + 1);
+        // A different first control is grounded the quick way.
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::Replanned { revision, steps: other_plan(2) }, now);
+        assert_eq!(grounds(&effects)[0].1, 0);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Quick);
+        assert_eq!(walk.steps()[0].target.label, "other 0");
+    }
+
+    #[test]
+    fn the_same_answer_twice_uses_the_picture() {
+        let (mut walk, now) = started(3);
+        fail(&mut walk, false, now);
+        let revision = walk.revision();
+        // The re-plan starts with the control that was just missed (in other words).
+        let mut again = plan(2);
+        again[0].target.label = "STEP 0".into();
+        let effects = walk.step(WalkEvent::Replanned { revision, steps: again }, now);
+        let ground = grounds(&effects);
+        assert_eq!((ground.len(), ground[0].1, ground[0].2), (1, 0, GroundMode::Look));
+        // The plan stays as it was.
+        assert_eq!(walk.coach().count, 3);
+        assert_eq!(walk.steps()[0].target.label, "step 0");
+    }
+
+    #[test]
+    fn an_empty_replan_keeps_the_original_step_for_retry() {
+        let (mut walk, now) = started(3);
+        fail(&mut walk, false, now);
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Look);
+        assert_eq!(walk.steps().len(), 3);
+        // The picture finds nothing either.
+        fail(&mut walk, true, now);
+        assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert_eq!(walk.steps().len(), 3);
+        let effects = walk.step(WalkEvent::Command(WalkCommand::Retry), now);
+        assert_eq!((grounds(&effects)[0].1, grounds(&effects)[0].2), (0, GroundMode::Look));
+    }
+
+    #[test]
+    fn with_no_replans_left_a_quick_miss_goes_to_the_picture_and_then_to_recovery() {
         let (mut walk, now) = started(2);
+        walk.replans = MAX_REPLANS;
+        let effects = fail(&mut walk, false, now);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Look);
         // Vision was not available (no OCR): the job reports a plain miss.
         fail(&mut walk, false, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
@@ -1495,12 +1594,13 @@ mod tests {
     }
 
     #[test]
-    fn a_replan_that_finds_nothing_says_so() {
+    fn a_replan_that_finds_nothing_says_so_after_the_picture_finds_nothing() {
         let (mut walk, now) = waiting(3, Grounding::Uia);
         walk.step(WalkEvent::Command(WalkCommand::Next), now);
-        fail(&mut walk, true, now);
+        fail(&mut walk, false, now);
         let revision = walk.revision();
-        let effects = walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
+        walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
+        let effects = fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
         assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish { .. })));
@@ -1509,9 +1609,10 @@ mod tests {
     #[test]
     fn an_empty_replan_before_any_step_is_not_found_rather_than_done() {
         let (mut walk, now) = started(3);
-        fail(&mut walk, true, now);
+        fail(&mut walk, false, now);
         let revision = walk.revision();
-        let effects = walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
+        walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
+        let effects = fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
         assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish { .. })));
@@ -1519,11 +1620,13 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_replan_asks_the_person() {
+    fn a_failed_replan_uses_the_picture_and_then_asks_the_person() {
         let (mut walk, now) = started(3);
-        fail(&mut walk, true, now);
+        fail(&mut walk, false, now);
         let revision = walk.revision();
-        walk.step(WalkEvent::ReplanFailed { revision, message: "model".into() }, now);
+        let effects = walk.step(WalkEvent::ReplanFailed { revision, message: "model".into() }, now);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Look);
+        fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
     }
@@ -1532,28 +1635,28 @@ mod tests {
     fn a_replan_keeps_finished_steps_and_caps_the_total() {
         let (mut walk, now) = waiting(4, Grounding::Uia);
         walk.step(WalkEvent::Command(WalkCommand::Skip), now);
-        fail(&mut walk, true, now);
+        fail(&mut walk, false, now);
         let revision = walk.revision();
-        walk.step(WalkEvent::Replanned { revision, steps: plan(20) }, now);
+        walk.step(WalkEvent::Replanned { revision, steps: other_plan(20) }, now);
         assert_eq!(walk.coach().count, MAX_STEPS);
         assert_eq!(walk.coach().index, 1);
         assert_eq!(walk.steps()[0].instruction, "Click step 0");
     }
 
     #[test]
-    fn budget_exhaustion_lands_in_error_recovery_with_uia_only_retry() {
+    fn budget_exhaustion_lands_in_error_recovery_with_a_quick_retry() {
         let (mut walk, now) = started(3);
-        walk.model_calls = MAX_MODEL_CALLS - 1;
-        // The last allowed call is a vision locate that fails: no replan is possible.
-        fail(&mut walk, true, now);
+        walk.model_calls = MAX_MODEL_CALLS;
+        // No call is left for a re-plan or the picture.
+        fail(&mut walk, false, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::Budget));
         assert_eq!(walk.coach().status, Some("Out of automatic attempts"));
         let effects = walk.step(WalkEvent::Command(WalkCommand::Retry), now);
         let ground = grounds(&effects);
         assert_eq!(ground.len(), 1);
-        assert_eq!(ground[0].2, GroundMode::UiaOnly);
-        // A UI Automation miss with no calls left stays a budget failure.
+        assert_eq!(ground[0].2, GroundMode::Quick);
+        // A miss with no calls left stays a budget failure.
         fail(&mut walk, false, now);
         assert_eq!(walk.coach().recovery, Some(Recovery::Budget));
     }
@@ -1565,10 +1668,16 @@ mod tests {
         // Two vision locates already spent on this step.
         walk.vision_this_step = MAX_VISION_PER_STEP;
         let effects = walk.step(WalkEvent::Command(WalkCommand::Resume), now);
-        assert_eq!(grounds(&effects)[0].2, GroundMode::UiaOnly);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Quick);
         // A miss now replans from the screen instead of spending a third locate.
         let effects = fail(&mut walk, false, now);
         assert!(matches!(effects[0], WalkEffect::Replan { .. }));
+        // With no re-plan left either, it asks the person rather than look again.
+        let (mut walk, now) = started(3);
+        walk.vision_this_step = MAX_VISION_PER_STEP;
+        walk.replans = MAX_REPLANS;
+        fail(&mut walk, false, now);
+        assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
     }
 
     #[test]
@@ -1583,7 +1692,7 @@ mod tests {
         );
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         let effects = walk.step(WalkEvent::Command(WalkCommand::Retry), now);
-        assert_eq!(grounds(&effects)[0].2, GroundMode::Full);
+        assert_eq!(grounds(&effects)[0].2, GroundMode::Look);
     }
 
     #[test]
@@ -1661,7 +1770,9 @@ mod tests {
     #[test]
     fn escape_ends_a_failed_or_finished_walkthrough_instead_of_hanging() {
         let (mut walk, now) = started(2);
+        walk.replans = MAX_REPLANS;
         fail(&mut walk, false, now);
+        fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert!(has(&walk.step(WalkEvent::Escape, now), is_exit));
 

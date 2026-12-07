@@ -50,6 +50,8 @@ use tokio::sync::{mpsc::UnboundedReceiver, mpsc::UnboundedSender, oneshot};
 const UIA_QUICK: Duration = Duration::from_millis(800);
 /// How long the Enter/Tab check waits for UI Automation before giving up.
 const FOCUS_CHECK: Duration = Duration::from_millis(150);
+/// How often a quick search tries again.
+const QUICK_GAP: Duration = Duration::from_millis(250);
 /// A click must land this close to a vision-snapped element to count as the same box.
 const SNAP_IOU: f64 = 0.3;
 /// A target that moved by no more than this many pixels has not moved.
@@ -902,14 +904,14 @@ async fn try_ground(
         let job = job.clone();
         tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
     };
-    let Gate { source, windows, others } = match gated {
+    let Gate { source, mut windows, mut others } = match gated {
         Ok(gate) => gate,
         Err(event) => return Some(event),
     };
     if job.stale(revision) {
         return None;
     }
-    let visible = frames_of(&[windows.as_slice(), others.as_slice()].concat());
+    let mut visible = frames_of(&[windows.as_slice(), others.as_slice()].concat());
     let monitors = monitor_bounds();
     let frame = source.frame().unwrap_or(source.bounds);
     let token = u64::from(revision);
@@ -985,70 +987,94 @@ async fn try_ground(
 
     // 1. UI Automation.
     let mut ambiguous: Vec<Rect> = Vec::new();
-    let found = job
-        .ask(
-            |reply| Request::WalkFind {
-                token,
-                pid: source.pid(),
-                roots: windows.iter().map(Source::hwnd_isize).collect(),
-                spec: step.target.clone(),
-                blocklist: job.blocklist.to_vec(),
-                reply,
-            },
-            UIA_FIND_BUDGET + UIA_QUICK,
-        )
-        .await;
-    // Nothing like it in the guided window: the app's other main windows get
-    // one search, and only a confident match there counts.
-    let found = match found {
-        Some(Ok(FindResult { best: None, ambiguous: ref candidates, .. }))
-            if candidates.is_empty() && !others.is_empty() =>
-        {
-            let elsewhere = job
-                .ask(
-                    |reply| Request::WalkFind {
-                        token,
-                        pid: source.pid(),
-                        roots: others.iter().map(Source::hwnd_isize).collect(),
-                        spec: step.target.clone(),
-                        blocklist: job.blocklist.to_vec(),
-                        reply,
-                    },
-                    UIA_FIND_BUDGET + UIA_QUICK,
-                )
-                .await;
-            match elsewhere {
-                Some(Ok(FindResult { best: Some(best), .. })) => {
-                    Some(Ok(FindResult { best: Some(best), ..FindResult::default() }))
+    // Quick: a menu or page may still be opening, so look again every moment
+    // for a while, with the app's windows read afresh each time.
+    let started = std::time::Instant::now();
+    let mut attempt = 0;
+    loop {
+        if attempt > 0 {
+            let regated = {
+                let job = job.clone();
+                tauri::async_runtime::spawn_blocking(move || gate(&job, revision)).await.ok()?
+            };
+            match regated {
+                Ok(gate) => {
+                    (windows, others) = (gate.windows, gate.others);
+                    visible = frames_of(&[windows.as_slice(), others.as_slice()].concat());
                 }
-                _ => found,
+                Err(event) => return Some(event),
             }
         }
-        other => other,
-    };
-    match found {
-        Some(Ok(FindResult { best, ambiguous: candidates, .. })) => {
-            if let Some((rect, confidence)) = best
-                && let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia)
+        attempt += 1;
+        let found = job
+            .ask(
+                |reply| Request::WalkFind {
+                    token,
+                    pid: source.pid(),
+                    roots: windows.iter().map(Source::hwnd_isize).collect(),
+                    spec: step.target.clone(),
+                    blocklist: job.blocklist.to_vec(),
+                    reply,
+                },
+                UIA_FIND_BUDGET + UIA_QUICK,
+            )
+            .await;
+        // Nothing like it in the guided window: the app's other main windows get
+        // one search, and only a confident match there counts.
+        let found = match found {
+            Some(Ok(FindResult { best: None, ambiguous: ref candidates, .. }))
+                if candidates.is_empty() && !others.is_empty() =>
             {
-                let (open, next_was_visible) = arrival(job, token, step, next).await;
-                return Some(WalkEvent::Grounded {
-                    revision,
-                    target: Target { rect, grounding: Grounding::Uia, frame, confidence, next_was_visible, open },
-                    used_vision: false,
-                });
+                let elsewhere = job
+                    .ask(
+                        |reply| Request::WalkFind {
+                            token,
+                            pid: source.pid(),
+                            roots: others.iter().map(Source::hwnd_isize).collect(),
+                            spec: step.target.clone(),
+                            blocklist: job.blocklist.to_vec(),
+                            reply,
+                        },
+                        UIA_FIND_BUDGET + UIA_QUICK,
+                    )
+                    .await;
+                match elsewhere {
+                    Some(Ok(FindResult { best: Some(best), .. })) => {
+                        Some(Ok(FindResult { best: Some(best), ..FindResult::default() }))
+                    }
+                    _ => found,
+                }
             }
-            ambiguous = candidates;
+            other => other,
+        };
+        match found {
+            Some(Ok(FindResult { best, ambiguous: candidates, .. })) => {
+                if let Some((rect, confidence)) = best
+                    && let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia)
+                {
+                    let (open, next_was_visible) = arrival(job, token, step, next).await;
+                    return Some(WalkEvent::Grounded {
+                        revision,
+                        target: Target { rect, grounding: Grounding::Uia, frame, confidence, next_was_visible, open },
+                        used_vision: false,
+                    });
+                }
+                ambiguous = candidates;
+            }
+            Some(Err(message)) if message == BLOCKED => {
+                return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+            }
+            _ => {}
         }
-        Some(Err(message)) if message == BLOCKED => {
-            return Some(WalkEvent::Foreground(ForegroundState::Blocked));
+        if job.stale(revision) {
+            return None;
         }
-        _ => {}
+        if mode != GroundMode::Quick || started.elapsed() + QUICK_GAP >= UIA_FIND_BUDGET {
+            break;
+        }
+        tokio::time::sleep(QUICK_GAP).await;
     }
-    if job.stale(revision) {
-        return None;
-    }
-    if mode == GroundMode::UiaOnly {
+    if mode == GroundMode::Quick {
         return Some(not_found(false));
     }
 

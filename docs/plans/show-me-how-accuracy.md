@@ -1120,6 +1120,8 @@ pub fn judge(role: Role, before: ControlState, now: Option<ControlState>, clicke
 
 **Accept:** EVAL: at most 1.3 model calls per walkthrough. By hand, a Notepad walkthrough never loads `qwen2.5vl` (`ollama ps`).
 
+**Done (3.4).** TEST: 388 passed, 0 failed, 27 ignored. BUILD exit 0. EVAL: `qwen3:8b` tasks 12/12, steps 26/26, wrong points 0, **calls/walk 0.3** (limit 1.3); `qwen2.5:7b` tasks 11/12, wrong points 1, calls/walk 0.3. `GroundMode` is `Quick` (UI Automation only) or `Look` (UI Automation once, then the vision model within budget). A `Quick` search in `try_ground` repeats every 250 ms for up to `UIA_FIND_BUDGET` (1.5 s), reading the app's windows afresh each time so a menu that is still opening is seen; any miss, a disabled control included, keeps trying. The machine: a `Quick` miss re-plans while re-plans and calls are left; a re-plan whose first control differs is grounded `Quick`; an empty re-plan, a failed one, or one that starts with the same label again grounds the original step `Look` and leaves the plan as it was; a `Look` miss is `Recovery::NotFound` (`Budget` when calls ran out). Retry grounds `Look` (and restores the vision allowance); a target that was only ever found by the picture is re-grounded `Look` after a scroll or loss; every other re-ground, display changes included, is `Quick`. Tests: `a_missing_control_replans_before_using_the_picture`, `the_same_answer_twice_uses_the_picture`, `an_empty_replan_keeps_the_original_step_for_retry`, the updated `second_not_found_triggers_replan_then_error_recovery`, and the other re-plan, budget and vision-allowance tests now written against `Quick` and `Look`. The eval runner does not walk a screen, so its calls/walk counts planning only; re-plans and picture locates in a live walk are counted by the machine's `model_calls`. The by-hand check (`ollama ps` shows no `qwen2.5vl` during a Notepad walkthrough) needs the user: see D11.
+
 ### Phase 4: Finding controls safely
 
 #### 4.1 Check what is under the ring
@@ -1346,7 +1348,8 @@ Fill this in as the phases finish.
 | Phase 1 | `qwen2.5:7b` | 1 of 12 | 4 | 7 | 1.5 | 2.3 s | 19.1 s | 0 | 100% | |
 | Phase 2 | `qwen3:8b` | 10 of 12 | 2 | 0 | 0.3 | 0 to 1.5 s | 11.0 s | 0 | 100% | |
 | Phase 2 | `qwen2.5:7b` | 9 of 12 | 3 | 0 | 0.3 | 0 to 1.5 s | 10.5 s | 0 | 100% | |
-| Phase 3 | `qwen3:8b` | | | | | | | | | |
+| Phase 3 | `qwen3:8b` | 12 of 12 | 0 | 0 | 0.3 | 0 to 1.3 s | 7.7 s | 0 | 100% | |
+| Phase 3 | `qwen2.5:7b` | 11 of 12 | 1 | 0 | 0.3 | 0 to 1.3 s | 9.7 s | 0 | 100% | |
 | Phase 4 | `qwen3:8b` | | | | | | | | | |
 | Phase 5 | `qwen3:8b` | | | | | | | | | |
 | Phase 5 | `qwen2.5:7b` | | | | | | | | | |
@@ -1428,3 +1431,5 @@ The throwaway scripts behind the measurements were kept outside the repository a
 **D9 (3.1). Hand check pending.** The Notepad check in 3.1's Accept (a selected word starts at "Bold", 1 of 1; nothing selected starts at the select step, 1 of 2) needs a person at the keyboard, so I ran only the recorded fixtures. The run-time `WalkSelection` request and the `NeedSelection` loop are covered by machine tests but not exercised live.
 
 **D10 (3.3). Hand checks pending.** The four Notepad checks in 3.3's Accept (font size 1 of 3 to "Done", Ctrl+B instead of a click, Alt+V for word wrap, Esc pauses and a second Esc stops) need a person at the keyboard. The machine paths are covered by tests; the polling, `WalkProbe` states on a real Notepad 11 and the card text were not exercised live, and the Notepad 11 combo-box and menu patterns are untested (`ControlState` may report no state for some of them, in which case a second click still advances).
+
+**D11 (3.4). Hand check pending.** A Notepad walkthrough never loading `qwen2.5vl` (`ollama ps`) needs a person to run the walkthrough, which I did not do. By design nothing loads it unless a control is missed by UI Automation, by two quick searches and by a re-plan; on the recorded fixtures the planner alone answers (0.3 calls per walk). The 1.3-call limit is measured on planning only, since the eval does not replay a walk's misses.
