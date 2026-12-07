@@ -83,14 +83,18 @@ To start Snap Mode, choose **Menu → Snip an area** on the floating launcher, p
 
 ### Show me how
 
-Choose **Show me how** (or press the Guide hotkey, or use `desktopai://guide`) from the app you want help with, then say what you want to do, such as "change the font size". Clickiee looks at that app only, plans a few steps, and walks you through them on screen:
+Choose **Show me how** (in the Ask Clickiee command bar, or use `desktopai://guide`; it has no hotkey of its own) in the app you want help with, then say what you want to do, such as "change the font size". Clickiee looks at that app only, plans a few steps, and walks you through them on screen:
 
-- A glowing ring marks the control to use next, and a small card beside it says what to do. You do the clicking; Clickiee never clicks, types or scrolls for you, and it moves on when you do the step.
-- Clickiee finds controls with Windows accessibility first and uses the local vision model (`qwen2.5vl`) only when it has to, so most steps need no model at all.
-- Use the card's **Back**, **Next**, **Pause**, **Retry** and **Stop** buttons. If you wander off the target, the ring pulses and a hint appears.
+- A glowing ring marks the control to use next, and a small card beside it says what to do, what the control is called on screen, where it is in the window and what comes next ("Click “Settings”. It's at the top right. Next: “Font”."). It adds a keyboard shortcut when the control has one, and says when a switch is on already. You do the clicking; Clickiee never clicks, types or scrolls for you.
+- A step is finished when the control shows that it worked (a menu opens, a value changes, a switch flips), not just when you click it. If it can't tell, it moves on after a second click and says it can't tell; at the end, **Keep going** asks for more steps and **Replay** starts again.
+- For well-known tasks in Notepad (font and size, word wrap, the status bar, bold, italic) Clickiee already knows the route and uses no model for the plan. For other apps, the local text model plans from the names of the controls on screen, and it re-plans when the screen turns out different from what it expected.
+- When a step acts on text (making a word bold), Clickiee first asks you to select the text, and checks that something is selected before it points at the control.
+- Clickiee finds controls with Windows accessibility first, then re-plans from what is on screen, then reads the text on screen (OCR) and uses the local vision model (`qwen2.5vl`) only as the last resort. A picture result is shown only when a name or the text on screen agrees with it; otherwise the card says it can't find the control, and says why when it's disabled, out of view or covered by another window.
+- Use the card's **Back**, **Skip**, **Pause**, **Retry** and **Stop** buttons. If you wander off the target, the ring pulses and a hint appears.
 - **Esc** pauses the walkthrough (it still reaches the app, so it can close a menu). Press **Esc** again to stop.
 - It pauses by itself when you switch to another app, minimize the app, or reach a private window such as a password field, and it continues when you come back.
 - Apps running as administrator can't be guided, because Windows stops Clickiee from reading them.
+- **Settings → Local AI** says whether the text and vision models run on your GPU, only partly on it or on the CPU, and suggests an installed model that fits when the one you chose doesn't. **Check GPU** loads the text model and reads again. If the text model isn't fully on the GPU, Clickiee tells you once, the first time it plans with it.
 
 ### Ask out loud
 
@@ -98,7 +102,7 @@ Turn on **Settings → Voice**, download the speech model once (about 148 MB for
 
 - The badge beside the pointer says **Listening…** while the microphone is on and **Transcribing…** while your words become text. Both happen on this computer with Whisper.
 - The panel shows what it heard and answers it like a typed question. "How do I …" questions start an on-screen walkthrough.
-- With **Read answers aloud** on, Clickiee speaks the answer, or each walkthrough step, with a Windows voice. Press the shortcut again or Esc to stop.
+- With **Read answers aloud** on, Clickiee speaks the answer, or each walkthrough step (the instruction and where the control is, such as "Click “Settings”. It's at the top right."), with a Windows voice. Press the shortcut again or Esc to stop.
 - The microphone opens only while you hold the keys, never over blocked or private windows. A spoken request never approves a calendar event or a tool plan for you.
 
 ### Review a highlighted invitation
@@ -121,7 +125,7 @@ When you release the rectangle, or pick a suggestion in the peek, a card grows o
 | --- | --- | --- | --- |
 | Use my selected text | `desktopai://capture-selection` | `--mode=selection` | Alt+Shift+Space |
 | Select an area | `desktopai://snip` | `--mode=snip` | Alt+Shift+S |
-| Show me how | `desktopai://guide` | `--mode=guide` | |
+| Show me how | `desktopai://guide` | `--mode=guide` | None |
 | Ask Clickiee (command bar) | `desktopai://palette` | `--mode=palette` | |
 | Ask out loud (hold, then let go) | | | Alt+Shift+V, once voice is on |
 | Turn cursor mode on or off | | | Alt+Shift+X |
@@ -186,10 +190,12 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and how to add new 
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored windows_ocr
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture walk_eval_live
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture walk_vision_live
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored voice_
 python scripts/test_scheduley.py C:\dev\Scheduley
 ```
 
-The OCR test needs an installed Windows OCR language pack. The `voice_` tests need a microphone, speakers, and `CLICKIEE_VOICE_MODEL_DIR` set to a folder holding `ggml-tiny.en.bin` or `ggml-base.en.bin`; `voice_model_download_live` downloads tiny.en (about 78 MB) into that folder. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
+The OCR test needs an installed Windows OCR language pack. `walk_eval_live` replays the recorded “Show me how” fixtures (`src-tauri/tests/fixtures/walk`) against your local text model (set `CLICKIEE_EVAL_MODEL`, default `qwen3:8b`) and prints how many tasks and steps it got right, the wrong points, model calls per walkthrough and the first-step times; `walk_vision_live` does the same for the vision model's boxes. Add a fixture from a real app with `walk_record_live`: set `CLICKIEE_RECORD="fixture id|screen number|goal"` (for example `paint-resize|0|resize the picture`), start the test, and within five seconds bring a blank document of the app to the front. It reads only, saves only the masked screenshot and scrubbed control names, and blanks text boxes; look at the files before committing them. The plan for this work is in `docs/plans/show-me-how-accuracy.md`. The `voice_` tests need a microphone, speakers, and `CLICKIEE_VOICE_MODEL_DIR` set to a folder holding `ggml-tiny.en.bin` or `ggml-base.en.bin`; `voice_model_download_live` downloads tiny.en (about 78 MB) into that folder. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
 
 The contract test uses Scheduley’s Python cloud dependencies and a disposable demo database. Pass `--site-packages` if the packages live in a separate environment.

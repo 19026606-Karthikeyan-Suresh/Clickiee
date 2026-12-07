@@ -1309,6 +1309,8 @@ fn suggest(current: &str, available_vram: u64, installed: &[(String, u64)]) -> O
 
 **Accept:** BUILD, TEST and EVAL pass, and every target in section 3 is met or the miss is explained in section 7.
 
+**Done (5.3).** TEST: 406 passed, 0 failed, 27 ignored. BUILD exit 0. EVAL: `qwen3:8b` 12/12 tasks, 26/26 steps, wrong points 0, calls/walk 0.3; `qwen2.5:7b` 11/12 tasks, 24/26 steps, wrong points 1, calls/walk 0.3; `walk_vision_live` (`qwen2.5vl:7b`) 11/12, absent 4/4. README: the nonexistent Guide hotkey is gone (the table says "None" and the text says where Show me how is), and the Show me how section now covers the card's wording, steps that finish on evidence, "Keep going", the known Notepad routes, the select-text step, the UIA, re-plan, OCR, vision order, the reasons the card gives for a missing control, the GPU status in Settings and the voice reading the place; the voice section says what a step reads out; Verification lists `walk_eval_live`, `walk_vision_live` and the `walk_record_live` recorder with its `CLICKIEE_RECORD` format. ARCHITECTURE.md: the `walkthrough/` row lists the new modules, and the Walkthroughs section describes planning from control names and known routes, the grounding order, evidence-based verification, and the card and GPU status. Section 3 targets, against section 7: phase 1 warm first step at most 7 s (0 to 1.3 s now), no context reload (0 reloads) and vision hits at least 10 of 12 (11): met. Phase 2 tasks right at least 80%, or 60% for `qwen2.5:7b` (100% and 92%), wrong points at most 10% (0 and 3.8%, which is 1 of 26 steps), every Notepad 11 font-size fixture right, warm first step at most 2 s: met. Phase 3 both bold fixtures right and at most 1.3 calls per walkthrough (0.3): met. Phase 4 wrong points at most 3% on `qwen3:8b` (0): met. Phase 5 no number worse than phase 4: met. Cold first step (model load) is 6.3 to 10.0 s on these runs; it was not a target. Every figure above comes from fixtures, not the live screen, so see D5 and D9 to D16 for what still needs a person.
+
 ---
 
 ## 5. Out of scope, and deliberately unchanged
@@ -1361,8 +1363,8 @@ Fill this in as the phases finish.
 | Phase 3 | `qwen3:8b` | 12 of 12 | 0 | 0 | 0.3 | 0 to 1.3 s | 7.7 s | 0 | 100% | |
 | Phase 3 | `qwen2.5:7b` | 11 of 12 | 1 | 0 | 0.3 | 0 to 1.3 s | 9.7 s | 0 | 100% | |
 | Phase 4 | `qwen3:8b` | 12 of 12 | 0 | 0 | 0.3 | 0 to 1.3 s | 7.6 to 10.0 s | 0 | 100% | 11 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
-| Phase 5 | `qwen3:8b` | | | | | | | | | |
-| Phase 5 | `qwen2.5:7b` | | | | | | | | | |
+| Phase 5 | `qwen3:8b` | 12 of 12 | 0 | 0 | 0.3 | 0 to 1.3 s | 6.3 to 8.0 s | 0 | 100% | 11 of 12 (`qwen2.5vl:7b`, absent 4 of 4) |
+| Phase 5 | `qwen2.5:7b` | 11 of 12 | 1 | 0 | 0.3 | 0 to 1.3 s | 10.0 s | 0 | 100% | |
 
 ---
 
