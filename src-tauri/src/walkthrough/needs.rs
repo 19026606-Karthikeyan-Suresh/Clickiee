@@ -1,7 +1,7 @@
 //! Which steps act on selected text, and the "select the text" step that must
 //! come first when nothing is selected. Pure.
 
-use super::{Expectation, ExpectedAction, PlannedStep, Role, TargetSpec, matching::normalize};
+use super::{ExpectedAction, PlannedStep, Role, TargetSpec, matching::normalize};
 
 /// Controls that act on the selection in any app that has them.
 const ALWAYS: [&str; 13] = [
@@ -75,7 +75,6 @@ pub fn select_step(text: Option<&str>) -> PlannedStep {
         },
         target: TargetSpec { label: "document".into(), role: Role::TextField, ..Default::default() },
         action: ExpectedAction::Select,
-        expect: Expectation::TextSelected,
         hint: "Drag across the text, or hold Shift and use the arrow keys.".into(),
         needs_selection: false,
     }
@@ -124,7 +123,7 @@ mod tests {
     }
 
     fn click(label: &str) -> PlannedStep {
-        planned_step(label, Role::Button, false, "")
+        planned_step(label, Role::Button, "")
     }
 
     #[test]

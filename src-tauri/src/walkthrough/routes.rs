@@ -8,7 +8,7 @@
 //! takes over.
 
 use super::{
-    AppInfo, ExpectedAction, Expectation, PlannedStep, Role, TargetSpec,
+    AppInfo, ExpectedAction, PlannedStep, Role, TargetSpec,
     matching::{self, Candidate},
 };
 
@@ -92,7 +92,7 @@ const ROUTES: &[KnownRoute] = &[
 ];
 
 /// One step, worded the way the planner words its steps.
-pub fn planned_step(label: &str, role: Role, toggles: bool, id: &str) -> PlannedStep {
+pub fn planned_step(label: &str, role: Role, id: &str) -> PlannedStep {
     let (instruction, action) = match role {
         Role::TextField => (format!("Type in \u{201c}{label}\u{201d}, then press Enter."), ExpectedAction::Type),
         Role::ComboBox | Role::Slider => (format!("Choose a value in \u{201c}{label}\u{201d}."), ExpectedAction::Click),
@@ -102,7 +102,6 @@ pub fn planned_step(label: &str, role: Role, toggles: bool, id: &str) -> Planned
         instruction,
         target: TargetSpec { label: label.to_owned(), role, id: id.to_owned(), ..Default::default() },
         action,
-        expect: if toggles { Expectation::Toggled } else { Expectation::None },
         hint: String::new(),
         needs_selection: false,
     }
@@ -129,22 +128,15 @@ impl KnownRoute {
             && !self.not.iter().any(|word| has(word))
     }
 
-    fn steps(&self, screen: &[Candidate]) -> Vec<PlannedStep> {
-        self.hops
-            .iter()
-            .map(|(id, label, role)| {
-                let on_screen = find(screen, if id.is_empty() { label } else { id });
-                let toggles = on_screen.is_some_and(|c| c.toggle.is_some() && c.expand.is_none());
-                planned_step(label, *role, toggles, id)
-            })
-            .collect()
+    fn steps(&self) -> Vec<PlannedStep> {
+        self.hops.iter().map(|(id, label, role)| planned_step(label, *role, id)).collect()
     }
 }
 
 /// The steps for `goal` in `app` when a known route fits what is on `screen`.
 pub fn known(goal: &str, app: &AppInfo, screen: &[Candidate]) -> Option<Vec<PlannedStep>> {
     let words = words_of(goal);
-    ROUTES.iter().find(|route| route.fits(&words, app, screen)).map(|route| route.steps(screen))
+    ROUTES.iter().find(|route| route.fits(&words, app, screen)).map(|route| route.steps())
 }
 
 #[cfg(test)]
@@ -222,7 +214,6 @@ mod tests {
     fn bold_is_one_toggle_step() {
         let steps = route("How do I make a word bold?").unwrap();
         assert_eq!(labels(&steps), ["Bold"]);
-        assert_eq!(steps[0].expect, Expectation::Toggled);
         assert_eq!(steps[0].target.role, Role::Button);
     }
 

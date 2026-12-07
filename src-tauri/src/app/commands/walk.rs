@@ -78,12 +78,13 @@ mod tests {
     #[test]
     fn commands_arrive_from_the_webview_in_snake_case() {
         let commands: Vec<WalkCommand> = serde_json::from_value(json!([
-            "next", "back", "skip", "pause", "resume", "retry", "replay", "stop"
+            "next", "back", "skip", "pause", "resume", "retry", "replay", "stop", "continue"
         ]))
         .unwrap();
-        assert_eq!(commands.len(), 8);
+        assert_eq!(commands.len(), 9);
         assert_eq!(commands[0], WalkCommand::Next);
         assert_eq!(commands[7], WalkCommand::Stop);
+        assert_eq!(commands[8], WalkCommand::Continue);
         assert!(serde_json::from_value::<WalkCommand>(json!("Next")).is_err());
     }
 
@@ -127,6 +128,9 @@ mod tests {
                 can_next: true,
                 can_retry: false,
                 can_replay: false,
+                proven: false,
+                can_continue: false,
+                label: String::new(),
             },
         };
         let value = serde_json::to_value(&payload).unwrap();

@@ -9,7 +9,7 @@
 use crate::{
     platform::{Context, Masked},
     services::{calendar::Draft, privacy, settings::Settings},
-    walkthrough::{self, AppInfo, ExpectedAction, Expectation, PlannedStep, Role, matching},
+    walkthrough::{self, AppInfo, ExpectedAction, PlannedStep, Role, matching},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
@@ -1145,10 +1145,7 @@ fn route_steps(reply: &RawRoute, input: &PlanInput<'_>) -> Vec<PlannedStep> {
     wanted
         .into_iter()
         .take(walkthrough::MAX_STEPS)
-        .map(|(label, role)| {
-            let toggles = control(&label).is_some_and(|control| control.toggle && !control.expands());
-            walkthrough::routes::planned_step(&label, role, toggles, "")
-        })
+        .map(|(label, role)| walkthrough::routes::planned_step(&label, role, ""))
         .collect()
 }
 
@@ -1364,13 +1361,11 @@ mod tests {
         bold.toggle = true;
         let steps = steps_for("turn on bold", &[bold], &[], &reply("Bold", &[("On", "button")]));
         assert_eq!(labels(&steps), ["Bold"]);
-        assert_eq!(steps[0].expect, Expectation::Toggled);
         // An expander is not a switch: its route continues.
         let mut font = control("Font", "expander");
         font.toggle = true;
         let steps = steps_for("x", &[font], &[], &reply("Font", &[("Size", "combo_box")]));
         assert_eq!(labels(&steps), ["Font", "Size"]);
-        assert_eq!(steps[0].expect, Expectation::None);
     }
 
     #[test]
@@ -1393,7 +1388,7 @@ mod tests {
     }
 
     #[test]
-    fn steps_say_what_to_do_and_expect_a_toggle_only_for_a_known_one() {
+    fn steps_say_what_to_do() {
         let mut wrap = control("Word wrap", "switch");
         wrap.toggle = true;
         let controls = [control("Size", "drop-down"), control("Name", "button"), wrap];
@@ -1406,7 +1401,6 @@ mod tests {
         // The switch ends the route (rule 4), so check the wording on a route without it.
         assert_eq!(steps.len(), 1);
         assert_eq!(steps[0].instruction, "Click \u{201c}Word wrap\u{201d}.");
-        assert_eq!(steps[0].expect, Expectation::Toggled);
         let steps = steps_for(
             "x",
             &controls[..2],
@@ -1417,7 +1411,7 @@ mod tests {
         assert_eq!(steps[1].instruction, "Type in \u{201c}Name\u{201d}, then press Enter.");
         assert_eq!(steps[1].action, ExpectedAction::Type);
         assert_eq!(steps[2].instruction, "Click \u{201c}Next\u{201d}.");
-        assert!(steps.iter().all(|step| step.expect == Expectation::None && step.hint.is_empty()));
+        assert!(steps.iter().all(|step| step.hint.is_empty()));
     }
 
     #[test]

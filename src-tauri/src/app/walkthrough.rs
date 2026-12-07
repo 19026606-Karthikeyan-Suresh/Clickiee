@@ -27,10 +27,11 @@ use crate::{
     },
     services::{ai, settings::Settings},
     walkthrough::{
-        AppInfo, CoachPayload, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction, Expectation,
-        ForegroundState, GroundError, GroundMode, Grounding, MIN_CAPTURE_GAP, POLL, PlannedStep,
-        SETTLE, Target, UIA_FIND_BUDGET, VERIFY_POLLS, VISION_MAX_EDGE, Verification, Walk,
+        AppInfo, CoachPayload, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction,
+        ForegroundState, GroundError, GroundMode, Grounding, MIN_CAPTURE_GAP, POLL, PlannedStep, Role,
+        SETTLE, Target, TargetSpec, UIA_FIND_BUDGET, UNPROVEN_LINGER, VERIFY_POLLS, VISION_MAX_EDGE, Walk,
         WalkCommand, WalkEffect, WalkEvent, WalkPhase,
+        evidence::{ControlState, Evidence, Steady, judge},
         geometry::{self, InputFacts, InputTracker, InputVerdict},
         matching, needs,
     },
@@ -53,9 +54,6 @@ const FOCUS_CHECK: Duration = Duration::from_millis(150);
 const SNAP_IOU: f64 = 0.3;
 /// A target that moved by no more than this many pixels has not moved.
 const MOVE_SLOP: i32 = 2;
-/// Id for the verification search, apart from the revisions that name tracked targets.
-const VERIFY_TOKEN: u64 = 1 << 32;
-
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
 /// What the rest of the app holds on to for the running walkthrough.
@@ -99,6 +97,8 @@ pub struct Poll {
     occluded: bool,
     /// The visible frames of the guided app's windows, front to back.
     frames: Vec<Rect>,
+    /// What the control shows now and its value's hash, while waiting for the person.
+    probe: Option<(Evidence, Option<u64>)>,
 }
 
 /// Starts the walkthrough planned for `session`, replacing any running one,
@@ -294,6 +294,9 @@ struct Actor {
     done: bool,
     /// The last step read aloud for a voice question, so each is said once.
     spoken: Option<(usize, String)>,
+    /// Whether a change in the control's state has held long enough to count.
+    steady: Steady,
+    steady_for: u32,
 }
 
 impl Actor {
@@ -330,6 +333,8 @@ impl Actor {
             displays_checked: now,
             finish_at: None,
             done: false,
+            steady: Steady::default(),
+            steady_for: 0,
         }
     }
 
@@ -392,14 +397,15 @@ impl Actor {
         match effect {
             WalkEffect::Ground { revision, index, mode, after, check_selection } => {
                 if let Some(step) = self.walk.steps().get(index).cloned() {
+                    let next = self.walk.steps().get(index + 1).map(|step| step.target.clone());
                     let job = self.job.clone();
-                    tauri::async_runtime::spawn(ground(job, revision, step, mode, after, check_selection));
+                    tauri::async_runtime::spawn(ground(job, revision, step, mode, after, check_selection, next));
                 }
             }
-            WalkEffect::Replan { revision, index } => {
+            WalkEffect::Replan { revision, index, done } => {
                 let steps = self.walk.steps();
-                if index < steps.len() {
-                    let done = steps[..index].iter().map(|step| step.target.label.clone()).collect();
+                if index < steps.len() && done <= steps.len() {
+                    let done = steps[..done].iter().map(|step| step.target.label.clone()).collect();
                     let job = self.job.clone();
                     tauri::async_runtime::spawn(replan(job, revision, done));
                 }
@@ -413,20 +419,27 @@ impl Actor {
                 self.send_frames(None, false, 0, self.walk.revision(), None);
             }
             WalkEffect::Coach(state) => self.coach(state),
-            WalkEffect::Settle { revision, index } => {
-                let expect = self
-                    .walk
-                    .steps()
-                    .get(index)
-                    .map_or(Expectation::None, |step| step.expect.clone());
+            WalkEffect::Settle { revision, index, clicked } => {
+                let Some(step) = self.walk.steps().get(index) else {
+                    return;
+                };
+                let check = Settling {
+                    role: step.target.role,
+                    select: step.action == ExpectedAction::Select,
+                    next: self.walk.steps().get(index + 1).map(|step| step.target.clone()),
+                    next_was_visible: self.walk.target().is_some_and(|target| target.next_was_visible),
+                };
                 let job = self.job.clone();
-                tauri::async_runtime::spawn(settle(job, revision, expect));
+                tauri::async_runtime::spawn(settle(job, revision, check, clicked));
             }
             WalkEffect::Track(on) => {
                 self.tracking = on;
                 self.occluded = 0;
             }
-            WalkEffect::Finish => self.finish_at = Some(Instant::now() + DONE_LINGER),
+            WalkEffect::Finish { proven } => {
+                let linger = if proven { DONE_LINGER } else { UNPROVEN_LINGER };
+                self.finish_at = Some(Instant::now() + linger);
+            }
             WalkEffect::Exit => self.done = true,
         }
     }
@@ -539,6 +552,15 @@ impl Actor {
         let job = self.job.clone();
         let polling = Arc::clone(&self.polling);
         let shown = self.shown.clone().filter(|_| self.tracking);
+        // While the person is acting, watch the control itself: the keyboard changes it too.
+        // A button held down is a click or a drag still going on.
+        let probing = matches!(self.walk.phase(), WalkPhase::StepActive | WalkPhase::WaitingForUserAction)
+            && !self.tracker.pressed();
+        let probe = self
+            .walk
+            .current()
+            .filter(|_| probing)
+            .map(|step| (step.target.role, step.action == ExpectedAction::Select));
         tauri::async_runtime::spawn(async move {
             let blocking = {
                 let job = job.clone();
@@ -568,13 +590,31 @@ impl Actor {
                     }
                     None => None,
                 };
+                let revision = shown.as_ref().map_or(0, |shown| shown.revision);
+                let probe = match (probe, shown.as_ref()) {
+                    (Some((_, true)), Some(_)) => {
+                        let token = u64::from(revision);
+                        job.ask(|reply| Request::WalkHasSelection { token, reply }, UIA_QUICK)
+                            .await
+                            .map(|selected| (if selected { Evidence::TextSelected } else { Evidence::Nothing }, None))
+                    }
+                    (Some((role, false)), Some(_)) => {
+                        let token = u64::from(revision);
+                        job.ask(|reply| Request::WalkProbe { token, reply }, UIA_QUICK)
+                            .await
+                            .flatten()
+                            .map(|(before, now)| (judge(role, before, now, false, false), now.and_then(|now| now.value)))
+                    }
+                    _ => None,
+                };
                 let _ = job.inbox.send(Inbound::Poll(Poll {
-                    revision: shown.as_ref().map_or(0, |shown| shown.revision),
+                    revision,
                     state,
                     scope,
                     bounds,
                     occluded,
                     frames,
+                    probe,
                 }));
             }
             polling.store(false, Ordering::Release);
@@ -627,6 +667,16 @@ impl Actor {
                 return;
             }
             _ => {}
+        }
+        if let Some((evidence, value)) = poll.probe {
+            if self.steady_for != revision {
+                self.steady.reset();
+                self.steady_for = revision;
+            }
+            if let Some(evidence) = self.steady.poll(evidence, value) {
+                self.feed(WalkEvent::Changed { revision, evidence });
+                return;
+            }
         }
         if shown.grounding == Grounding::Vision {
             // A raw vision box has no element to ask: follow the window instead.
@@ -809,7 +859,15 @@ fn capture_failure(revision: u32, message: String, used_vision: bool) -> WalkEve
     }
 }
 
-async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, after: Duration, check_selection: bool) {
+async fn ground(
+    job: Job,
+    revision: u32,
+    step: PlannedStep,
+    mode: GroundMode,
+    after: Duration,
+    check_selection: bool,
+    next: Option<TargetSpec>,
+) {
     if !after.is_zero() {
         tokio::time::sleep(after).await;
     }
@@ -817,7 +875,7 @@ async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, af
         return;
     }
     let started = std::time::Instant::now();
-    let grounded = try_ground(&job, revision, &step, mode, check_selection).await;
+    let grounded = try_ground(&job, revision, &step, mode, check_selection, next.as_ref()).await;
     crate::walkthrough::log_stage("ground", started);
     if let Some(event) = grounded
         && !job.stale(revision)
@@ -833,6 +891,7 @@ async fn try_ground(
     step: &PlannedStep,
     mode: GroundMode,
     check_selection: bool,
+    next: Option<&TargetSpec>,
 ) -> Option<WalkEvent> {
     let not_found = |used_vision| WalkEvent::GroundFailed {
         revision,
@@ -898,7 +957,14 @@ async fn try_ground(
                 if let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia) {
                     return Some(WalkEvent::Grounded {
                         revision,
-                        target: Target { rect, grounding: Grounding::Uia, frame, confidence: 1.0 },
+                        target: Target {
+                            rect,
+                            grounding: Grounding::Uia,
+                            frame,
+                            confidence: 1.0,
+                            next_was_visible: false,
+                            open: false,
+                        },
                         used_vision: false,
                     });
                 }
@@ -965,9 +1031,10 @@ async fn try_ground(
             if let Some((rect, confidence)) = best
                 && let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia)
             {
+                let (open, next_was_visible) = arrival(job, token, step, next).await;
                 return Some(WalkEvent::Grounded {
                     revision,
-                    target: Target { rect, grounding: Grounding::Uia, frame, confidence },
+                    target: Target { rect, grounding: Grounding::Uia, frame, confidence, next_was_visible, open },
                     used_vision: false,
                 });
             }
@@ -1053,11 +1120,14 @@ async fn try_ground(
         (rect, grounding, confidence) = (element, Grounding::VisionSnapped, 0.7);
     }
     match geometry::validate_target(rect, &visible, &monitors, grounding) {
-        Ok(rect) => Some(WalkEvent::Grounded {
-            revision,
-            target: Target { rect, grounding, frame, confidence },
-            used_vision: true,
-        }),
+        Ok(rect) => {
+            let (open, next_was_visible) = arrival(job, token, step, next).await;
+            Some(WalkEvent::Grounded {
+                revision,
+                target: Target { rect, grounding, frame, confidence, next_was_visible, open },
+                used_vision: true,
+            })
+        }
         Err(_) => Some(not_found(true)),
     }
 }
@@ -1155,102 +1225,115 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
 /// Most controls a re-plan is told about.
 const REPLAN_CONTROLS: usize = 60;
 
-/// Waits for the person's action to take effect, then checks the step's
-/// expectation. An expectation a small model guessed wrong must never block
-/// the walkthrough, so "unverified" still advances (the next step's grounding
-/// is the real check).
-async fn settle(job: Job, revision: u32, expect: Expectation) {
+/// What settling needs to know about the step that was just acted on.
+struct Settling {
+    role: Role,
+    /// A select step: only a real selection finishes it.
+    select: bool,
+    /// The next step's control, to see whether acting made it appear.
+    next: Option<TargetSpec>,
+    next_was_visible: bool,
+}
+
+/// Waits for the person's action to take effect, then reads what the control
+/// shows. An app that reports nothing leaves `Clicked` or `Nothing`, which the
+/// machine handles; this never blocks the walkthrough on its own.
+async fn settle(job: Job, revision: u32, check: Settling, clicked: bool) {
     tokio::time::sleep(SETTLE).await;
     let _ = tauri::async_runtime::spawn_blocking(Native::wait_for_frame).await;
-    let mut verified = false;
+    let token = u64::from(revision);
+    let mut evidence = Evidence::Nothing;
     for attempt in 0..VERIFY_POLLS {
         if job.stale(revision) {
             return;
         }
-        if expectation_holds(&job, revision, &expect).await {
-            verified = true;
+        let last = attempt + 1 == VERIFY_POLLS;
+        evidence = if check.select {
+            let selected = job
+                .ask(|reply| Request::WalkHasSelection { token, reply }, UIA_QUICK)
+                .await
+                .unwrap_or(false);
+            if selected { Evidence::TextSelected } else { Evidence::Nothing }
+        } else {
+            let unknown = ControlState::default();
+            let (before, now) = job
+                .ask(|reply| Request::WalkProbe { token, reply }, UIA_QUICK)
+                .await
+                .flatten()
+                .unwrap_or((unknown, Some(unknown)));
+            // Only the last look searches for the next control: a search costs more than a probe.
+            let next_visible = match &check.next {
+                Some(spec) if last && !check.next_was_visible => visible(&job, spec).await,
+                _ => false,
+            };
+            judge(check.role, before, now, clicked, next_visible)
+        };
+        let decisive = matches!(
+            evidence,
+            Evidence::Toggled
+                | Evidence::Valued
+                | Evidence::Selected
+                | Evidence::TextSelected
+                | Evidence::Opened
+                | Evidence::Gone
+        );
+        if decisive || last {
             break;
         }
-        if attempt + 1 < VERIFY_POLLS {
-            tokio::time::sleep(POLL).await;
-        }
+        tokio::time::sleep(POLL).await;
     }
     if job.stale(revision) {
         return;
     }
-    job.post(WalkEvent::Settled {
-        revision,
-        verification: if verified { Verification::Verified } else { Verification::Unverified },
-    });
+    job.post(WalkEvent::Settled { revision, evidence, clicked });
 }
 
-/// Whether the remembered on/off control changed state since it was found.
-async fn toggled(job: &Job, token: u64) -> bool {
-    job.ask(|reply| Request::WalkProbe { token, reply }, UIA_QUICK)
-        .await
-        .flatten()
-        .is_some_and(|(before, now)| {
-            before.toggle.is_some() && now.is_some_and(|now| now.toggle.is_some() && now.toggle != before.toggle)
+/// Whether a control like `spec` is on screen in the guided app now.
+async fn visible(job: &Job, spec: &TargetSpec) -> bool {
+    let windows = {
+        let job = job.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            job.source.refresh().ok().map(|source| (source.pid(), source.guided_windows().0))
         })
+        .await
+        .ok()
+        .flatten()
+    };
+    let Some((pid, windows)) = windows else {
+        return false;
+    };
+    job.ask(
+        |reply| Request::WalkVisible {
+            pid,
+            roots: windows.iter().map(Source::hwnd_isize).collect(),
+            spec: spec.clone(),
+            blocklist: job.blocklist.to_vec(),
+            reply,
+        },
+        UIA_FIND_BUDGET + UIA_QUICK,
+    )
+    .await
+    .unwrap_or(false)
 }
 
-async fn expectation_holds(job: &Job, revision: u32, expect: &Expectation) -> bool {
-    match expect {
-        Expectation::None => true,
-        Expectation::TargetGone => {
-            let token = u64::from(revision);
-            let gone = matches!(
-                job.ask(|reply| Request::WalkBounds { token, reply }, UIA_QUICK).await,
-                Some(TargetState::Gone | TargetState::Offscreen)
-            );
-            // A toggle button never goes away; a planner that said it would
-            // meant "it did something", which a flipped state shows.
-            gone || toggled(job, token).await
-        }
-        Expectation::Toggled => toggled(job, u64::from(revision)).await,
-        Expectation::TextSelected => {
-            let token = u64::from(revision);
-            job.ask(|reply| Request::WalkHasSelection { token, reply }, UIA_QUICK)
-                .await
-                .unwrap_or(false)
-        }
-        Expectation::ElementAppears { target } => {
-            let windows = {
-                let job = job.clone();
-                tauri::async_runtime::spawn_blocking(move || {
-                    job.source.refresh().ok().map(|source| (source.pid(), source.guided_windows().0))
-                })
-                .await
-                .ok()
-                .flatten()
-            };
-            let Some((pid, windows)) = windows else {
-                return false;
-            };
-            let found = job
-                .ask(
-                    |reply| Request::WalkFind {
-                        token: VERIFY_TOKEN | u64::from(revision),
-                        pid,
-                        roots: windows.iter().map(Source::hwnd_isize).collect(),
-                        spec: target.clone(),
-                        blocklist: job.blocklist.to_vec(),
-                        reply,
-                    },
-                    UIA_FIND_BUDGET + UIA_QUICK,
-                )
-                .await;
-            matches!(found, Some(Ok(FindResult { best: Some(_), .. })))
-        }
-        Expectation::TitleContains { text } => {
-            let wanted = text.to_lowercase();
-            tauri::async_runtime::spawn_blocking(move || {
-                Source::foreground_title().to_lowercase().contains(&wanted)
-            })
+/// Whether the control just found is already open (a menu or expander, or the
+/// chosen tab) and whether the next step's control is already on screen. Value
+/// controls are never "open": choosing the value is the step.
+async fn arrival(job: &Job, token: u64, step: &PlannedStep, next: Option<&TargetSpec>) -> (bool, bool) {
+    let role = step.target.role;
+    let open = !matches!(role, Role::ComboBox | Role::Slider)
+        && job
+            .ask(|reply| Request::WalkProbe { token, reply }, UIA_QUICK)
             .await
-            .unwrap_or(false)
-        }
-    }
+            .flatten()
+            .is_some_and(|(before, _)| {
+                before.expand == Some(1) || (role == Role::Tab && before.selected == Some(true))
+            });
+    let next_was_visible = match next {
+        Some(spec) if !open => visible(job, spec).await,
+        _ => false,
+    };
+    (open, next_was_visible)
 }
 
 #[cfg(test)]
@@ -1276,12 +1359,5 @@ mod tests {
                 used_vision: false,
             }
         );
-    }
-
-    #[test]
-    fn verification_searches_never_collide_with_tracked_targets() {
-        // Tracked targets are named by their u32 revision; the verification search lives above that range.
-        assert!(VERIFY_TOKEN > u64::from(u32::MAX));
-        assert_ne!(VERIFY_TOKEN | 7, 7);
     }
 }

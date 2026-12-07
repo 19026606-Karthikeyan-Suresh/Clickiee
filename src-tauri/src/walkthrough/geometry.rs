@@ -219,6 +219,13 @@ pub struct InputTracker {
     click: Option<(Instant, Point)>,
 }
 
+impl InputTracker {
+    /// A mouse button is down: a drag or a click is still going on.
+    pub fn pressed(&self) -> bool {
+        self.down.is_some()
+    }
+}
+
 /// What the actor knows about one event when classifying it.
 #[derive(Clone, Copy, Debug)]
 pub struct InputFacts {
@@ -542,6 +549,19 @@ mod tests {
         );
         // The wrong button never completes a left-click step.
         assert_eq!(click(&mut tracker, Button::Right, (110, 110), (110, 110), &facts, now), InputVerdict::Ignore);
+    }
+
+    #[test]
+    fn a_drag_in_progress_does_not_finish_selecting() {
+        // While a button is down the actor does not probe the control, so a
+        // selection that is still being dragged out never counts.
+        let (mut tracker, now) = (InputTracker::default(), Instant::now());
+        let facts = facts(ExpectedAction::Select);
+        assert!(!tracker.pressed());
+        classify_input(&mut tracker, InputKind::Down(Button::Left), (110, 110), now, &facts);
+        assert!(tracker.pressed());
+        classify_input(&mut tracker, InputKind::Up(Button::Left), (140, 110), now, &facts);
+        assert!(!tracker.pressed());
     }
 
     #[test]

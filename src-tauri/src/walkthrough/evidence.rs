@@ -4,9 +4,6 @@
 //! the person acts; [`judge`] compares the two. Text is never kept here: a
 //! value is only a hash, so two readings can be compared and no more.
 
-// Used by the settling logic that follows; see the walkthrough machine.
-#![allow(dead_code)]
-
 use super::Role;
 
 /// The few states of a control that tell a step worked.
@@ -81,6 +78,43 @@ pub fn judge(role: Role, before: ControlState, now: Option<ControlState>, clicke
         Evidence::Clicked
     } else {
         Evidence::Nothing
+    }
+}
+
+/// Polls in a row a new value must hold before it counts: scrolling through a
+/// list changes it on every poll.
+pub const VALUE_POLLS: u8 = 4;
+/// Polls in a row a selection must hold: a drag in progress is not finished.
+pub const SELECTION_POLLS: u8 = 3;
+
+/// Decides when a change seen while the person is still acting has settled.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Steady {
+    seen: Option<(Evidence, Option<u64>)>,
+    count: u8,
+}
+
+impl Steady {
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Feeds one poll (`value` is the control's value hash now). Returns the
+    /// evidence once it is steady enough to advance on.
+    pub fn poll(&mut self, evidence: Evidence, value: Option<u64>) -> Option<Evidence> {
+        let needed = match evidence {
+            Evidence::Toggled | Evidence::Selected | Evidence::Opened => return Some(evidence),
+            Evidence::Valued => VALUE_POLLS,
+            Evidence::TextSelected => SELECTION_POLLS,
+            _ => {
+                self.reset();
+                return None;
+            }
+        };
+        let seen = (evidence, value);
+        self.count = if self.seen == Some(seen) { self.count.saturating_add(1) } else { 1 };
+        self.seen = Some(seen);
+        (self.count >= needed).then_some(evidence)
     }
 }
 
@@ -170,6 +204,39 @@ mod tests {
     fn row_11_anything_else_is_nothing() {
         assert_eq!(judge(Role::Button, NONE, Some(NONE), false, false), Evidence::Nothing);
         assert_eq!(judge(Role::Button, NONE, None, false, false), Evidence::Nothing);
+    }
+
+    #[test]
+    fn a_value_must_settle_before_advancing() {
+        let mut steady = Steady::default();
+        // Scrolling through a list: a new value on each poll never settles.
+        for hash in 1..=10 {
+            assert_eq!(steady.poll(Evidence::Valued, Some(hash)), None);
+        }
+        // The same new value on four polls in a row does.
+        let mut steady = Steady::default();
+        for _ in 0..3 {
+            assert_eq!(steady.poll(Evidence::Valued, Some(7)), None);
+        }
+        assert_eq!(steady.poll(Evidence::Valued, Some(7)), Some(Evidence::Valued));
+        // Losing it in between starts the count again.
+        let mut steady = Steady::default();
+        steady.poll(Evidence::Valued, Some(7));
+        steady.poll(Evidence::Valued, Some(7));
+        steady.poll(Evidence::Nothing, None);
+        assert_eq!(steady.poll(Evidence::Valued, Some(7)), None);
+    }
+
+    #[test]
+    fn a_selection_must_hold_for_three_polls_and_a_toggle_counts_at_once() {
+        let mut steady = Steady::default();
+        assert_eq!(steady.poll(Evidence::TextSelected, None), None);
+        assert_eq!(steady.poll(Evidence::TextSelected, None), None);
+        assert_eq!(steady.poll(Evidence::TextSelected, None), Some(Evidence::TextSelected));
+        for evidence in [Evidence::Toggled, Evidence::Selected, Evidence::Opened] {
+            assert_eq!(Steady::default().poll(evidence, None), Some(evidence));
+        }
+        assert_eq!(Steady::default().poll(Evidence::Clicked, None), None);
     }
 
     #[test]

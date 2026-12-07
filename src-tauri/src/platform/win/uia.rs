@@ -171,6 +171,15 @@ pub enum Request {
         token: u64,
         reply: tokio::sync::oneshot::Sender<bool>,
     },
+    /// Whether a control matching `spec` is confidently found on screen. It
+    /// keeps nothing, so the remembered target is not disturbed.
+    WalkVisible {
+        pid: u32,
+        roots: Vec<isize>,
+        spec: TargetSpec,
+        blocklist: Vec<String>,
+        reply: tokio::sync::oneshot::Sender<bool>,
+    },
     /// The remembered control's state when it was found and now (`None` now
     /// when it is gone). `None` when nothing is remembered under that token.
     WalkProbe {
@@ -356,6 +365,12 @@ pub fn start(
                                 })
                             });
                         let _ = reply.send(focused);
+                    }
+                    Request::WalkVisible { pid, roots, spec, blocklist, reply } => {
+                        let visible = uia
+                            .and_then(|uia| find(uia, &roots, pid, &spec, &blocklist).ok())
+                            .is_some_and(|(found, _)| found.best.is_some());
+                        let _ = reply.send(visible);
                     }
                     Request::WalkProbe { token, reply } => {
                         let probe = match &walk {

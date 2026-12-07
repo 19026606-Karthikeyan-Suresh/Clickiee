@@ -15,7 +15,7 @@
 //! tree. The real start-to-ring time comes from the `first_step` debug log.
 
 use super::{
-    AppInfo, Expectation, ExpectedAction, PlannedStep, Role, TargetSpec,
+    AppInfo, ExpectedAction, PlannedStep, Role, TargetSpec,
     fixture::{Fixture, Hop, Screen, TEXT_HOP},
     matching::{self, Candidate},
     needs, routes,
@@ -387,7 +387,6 @@ async fn walk_vision_live() {
         instruction: format!("Click {label}."),
         target: TargetSpec { label: label.into(), role: Role::Button, near: String::new(), ..Default::default() },
         action: ExpectedAction::Click,
-        expect: Expectation::None,
         hint: String::new(),
         needs_selection: false,
     };

@@ -24,15 +24,18 @@ export function CoachCard({ payload, onCommand }: { payload: CoachPayload; onCom
         onClick={() => onCommand("stop")}><X size={15} /></button>}
     </header>
     {!done && <p key={state.index} className="coach-instruction reveal">{state.instruction || "Getting ready…"}</p>}
-    {done && <p className="coach-instruction reveal">That was the last step.</p>}
+    {done && <p className="coach-instruction reveal">{state.proven
+      ? "Done. “" + state.label + "” changed."
+      : "That was the last step. I can't tell whether it worked."}</p>}
     {state.hint && !done && <p className="coach-hint">{state.hint}</p>}
     <p className="coach-status muted" role="status" aria-live="polite" data-working={working || undefined}>
       {done ? "Replay it any time while the app is open." : message}
     </p>
     <div className="coach-actions">
       {done ? <>
+        {!state.proven && <button className="primary" disabled={!state.can_continue} onClick={() => onCommand("continue")}><ArrowRight size={14} /> Keep going</button>}
         <button className="secondary" disabled={!state.can_replay} onClick={() => onCommand("replay")}><RotateCcw size={14} /> Replay</button>
-        <button className="primary" onClick={() => onCommand("stop")}><Check size={14} /> Close</button>
+        <button className={state.proven ? "primary" : "secondary"} onClick={() => onCommand("stop")}><Check size={14} /> Close</button>
       </> : <>
         <button className="secondary" disabled={!state.can_back} onClick={() => onCommand("back")}><ArrowLeft size={14} /> Back</button>
         {failed && <button className="primary" disabled={!state.can_retry} onClick={() => onCommand("retry")}><RotateCcw size={14} /> Retry</button>}

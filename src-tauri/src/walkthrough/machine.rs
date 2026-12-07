@@ -9,7 +9,7 @@
 use super::{
     HINT_AFTER, IDLE_PAUSE, MAX_MODEL_CALLS, MAX_REPLANS, MAX_STEPS, MAX_VISION_PER_STEP,
     MIN_CAPTURE_GAP, OFF_TARGET_PULSE, PAUSE_EXIT, PRESENT_TIMEOUT, PlannedStep, REGROUND_DEBOUNCE,
-    ExpectedAction, Target, TargetSpec, needs, MAX_SELECTION_RESETS,
+    ExpectedAction, MAX_SELECTION_RESETS, Target, evidence::Evidence, needs,
 };
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
@@ -83,32 +83,8 @@ pub enum WalkCommand {
     Retry,
     Replay,
     Stop,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Verification {
-    Verified,
-    Unverified,
-}
-
-/// What should be true after a step, used to verify it without a model call.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Expectation {
-    None,
-    /// A control appears, such as the "Save As" menu item.
-    ElementAppears { target: TargetSpec },
-    /// The target goes away, such as a menu or dialog closing. A toggle
-    /// button never goes away, so its state flipping also counts.
-    TargetGone,
-    /// An on/off control such as Bold or Word wrap changed state.
-    Toggled,
-    /// Text is highlighted in the target (after a [`ExpectedAction::Select`] step).
-    ///
-    /// [`ExpectedAction::Select`]: super::ExpectedAction::Select
-    TextSelected,
-    /// The foreground title contains this text (at most 60 characters).
-    TitleContains { text: String },
+    /// After a finish that could not be proven: plan what comes next.
+    Continue,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -127,7 +103,10 @@ pub enum WalkEvent {
     UserAction { revision: u32 },
     /// A click in the source app, away from the target.
     OffTarget { revision: u32 },
-    Settled { revision: u32, verification: Verification },
+    /// What the control showed once the person had acted. `clicked`: the mouse landed on it.
+    Settled { revision: u32, evidence: Evidence, clicked: bool },
+    /// The control's state changed by itself while waiting (the keyboard did it).
+    Changed { revision: u32, evidence: Evidence },
     TargetMoved { revision: u32, rect: Rect },
     TargetLost { revision: u32 },
     Foreground(ForegroundState),
@@ -152,17 +131,18 @@ pub enum WalkEffect {
     /// `check_selection`: first look for selected text if the step needs it.
     Ground { revision: u32, index: usize, mode: GroundMode, after: Duration, check_selection: bool },
     /// Plan again from the screen after step `index` couldn't be found.
-    Replan { revision: u32, index: usize },
+    /// `done` steps are finished and are not offered again.
+    Replan { revision: u32, index: usize, done: usize },
     Present { revision: u32, index: usize, target: Target, pulse: bool },
     /// Clear the highlight now, without a fade.
     Hide,
     Coach(CoachState),
-    /// Sleep for the settle time, verify the step's expectation, post `Settled`.
-    Settle { revision: u32, index: usize },
+    /// Sleep for the settle time, read the control's state, post `Settled`.
+    Settle { revision: u32, index: usize, clicked: bool },
     /// Start or stop polling the target and the window.
     Track(bool),
-    /// Schedule `Exit` after the done-linger.
-    Finish,
+    /// Schedule `Exit` after the done-linger (longer when it could not be proven).
+    Finish { proven: bool },
     /// Tear down and end the session.
     Exit,
 }
@@ -185,6 +165,12 @@ pub struct CoachState {
     pub can_next: bool,
     pub can_retry: bool,
     pub can_replay: bool,
+    /// Completed, and the last step's control showed that it worked.
+    pub proven: bool,
+    /// Completed, not proven, and a re-plan is still allowed.
+    pub can_continue: bool,
+    /// The last step's control, for "Done. “Bold” changed." ("" until completed).
+    pub label: String,
 }
 
 pub struct Walk {
@@ -212,6 +198,16 @@ pub struct Walk {
     replanning: bool,
     /// Times a lost selection sent the walk back to select again.
     selection_resets: u8,
+    /// The re-plan in flight continues past the last step.
+    continuing: bool,
+    /// Clicks on the current step's target.
+    clicks: u8,
+    /// A click changed nothing the control shows.
+    nothing_changed: bool,
+    /// The last step's control showed that it worked.
+    proven: bool,
+    /// The person came to this step with Back.
+    back: bool,
 }
 
 impl Walk {
@@ -237,6 +233,11 @@ impl Walk {
             fatal: false,
             replanning: false,
             selection_resets: 0,
+            continuing: false,
+            clicks: 0,
+            nothing_changed: false,
+            proven: false,
+            back: false,
         }
     }
 
@@ -244,7 +245,6 @@ impl Walk {
         self.phase
     }
 
-    #[cfg(test)]
     pub fn target(&self) -> Option<&Target> {
         self.target.as_ref()
     }
@@ -302,9 +302,12 @@ impl Walk {
             index: self.index,
             count: self.steps.len(),
             instruction: step.map(|s| s.instruction.clone()).unwrap_or_default(),
-            hint: step
-                .filter(|s| (self.hinted || self.recovery.is_some()) && !s.hint.is_empty())
-                .map(|s| s.hint.clone()),
+            hint: if self.nothing_changed && step.is_some() {
+                Some("Nothing changed yet. Try again, or choose Skip.".to_owned())
+            } else {
+                step.filter(|s| (self.hinted || self.recovery.is_some()) && !s.hint.is_empty())
+                    .map(|s| s.hint.clone())
+            },
             status,
             pause: self.pause.filter(|_| self.phase == WalkPhase::Paused).map(|(r, _)| r),
             recovery: self.recovery.clone(),
@@ -315,6 +318,13 @@ impl Walk {
             ) && !self.fatal,
             can_retry: self.phase == WalkPhase::ErrorRecovery && !self.fatal,
             can_replay: self.phase == WalkPhase::Completed,
+            proven: self.phase == WalkPhase::Completed && self.proven,
+            can_continue: self.phase == WalkPhase::Completed && !self.proven && self.can_replan(),
+            label: if self.phase == WalkPhase::Completed {
+                self.steps.get(self.index).map(|step| step.target.label.clone()).unwrap_or_default()
+            } else {
+                String::new()
+            },
         }
     }
 
@@ -328,6 +338,10 @@ impl Walk {
                 }
                 if used_vision {
                     self.spend_vision();
+                }
+                // Already open, or already the chosen tab: nothing to do here.
+                if target.open && !self.back && self.index + 1 < self.steps.len() {
+                    return self.advance(now, false);
                 }
                 self.target = Some(target.clone());
                 self.phase = WalkPhase::StepActive;
@@ -365,6 +379,16 @@ impl Walk {
                     return vec![];
                 }
                 self.replans += 1;
+                if self.continuing {
+                    self.continuing = false;
+                    if steps.is_empty() {
+                        return self.complete(false);
+                    }
+                    self.steps.truncate(self.index + 1);
+                    self.steps.extend(steps);
+                    self.steps.truncate(MAX_STEPS);
+                    return self.advance(now, false);
+                }
                 // The step could not be found, so nothing left to do is not
                 // "done": say so, and keep the plan so Retry and Skip still work.
                 if steps.is_empty() {
@@ -379,6 +403,10 @@ impl Walk {
                 if self.stale(revision) || self.phase != WalkPhase::CapturingOrAnalyzing {
                     return vec![];
                 }
+                if self.continuing {
+                    self.continuing = false;
+                    return self.complete(false);
+                }
                 self.fail(Recovery::NotFound)
             }
             E::Presented { revision } => {
@@ -388,19 +416,14 @@ impl Walk {
                 self.waiting(now)
             }
             E::UserAction { revision } => {
-                if self.stale(revision) || self.phase != WalkPhase::WaitingForUserAction {
+                // An early click, before the ring is acknowledged, still counts.
+                if self.stale(revision)
+                    || !matches!(self.phase, WalkPhase::StepActive | WalkPhase::WaitingForUserAction)
+                {
                     return vec![];
                 }
-                let Some(target) = self.target.clone() else {
-                    return vec![];
-                };
-                self.phase = WalkPhase::Advancing;
-                self.last_input = now;
-                vec![
-                    WalkEffect::Present { revision, index: self.index, target, pulse: false },
-                    WalkEffect::Settle { revision, index: self.index },
-                    WalkEffect::Coach(self.coach()),
-                ]
+                self.clicks = self.clicks.saturating_add(1);
+                self.settling(true, true, now)
             }
             E::OffTarget { revision } => {
                 if self.stale(revision) || self.phase != WalkPhase::WaitingForUserAction {
@@ -418,21 +441,20 @@ impl Walk {
                     WalkEffect::Coach(self.coach()),
                 ]
             }
-            E::Settled { revision, verification } => {
+            E::Settled { revision, evidence, clicked } => {
                 if self.stale(revision) || self.phase != WalkPhase::Advancing {
                     return vec![];
                 }
-                // Selecting is the one step whose effect is cheap to check and
-                // that everything after it depends on: a click on Bold with
-                // nothing selected changes nothing. Keep waiting, with the hint.
-                let selecting = self.current().is_some_and(|step| {
-                    step.action == ExpectedAction::Select && step.expect == Expectation::TextSelected
-                });
-                if selecting && verification == Verification::Unverified {
-                    self.hinted = true;
-                    return self.waiting(now);
+                self.settled(evidence, clicked, now)
+            }
+            E::Changed { revision, evidence } => {
+                if self.stale(revision)
+                    || !matches!(self.phase, WalkPhase::StepActive | WalkPhase::WaitingForUserAction)
+                {
+                    return vec![];
                 }
-                self.advance(now)
+                self.phase = WalkPhase::Advancing;
+                self.settled(evidence, true, now)
             }
             E::TargetMoved { revision, rect } => {
                 let live = matches!(
@@ -456,6 +478,11 @@ impl Walk {
                 );
                 if self.stale(revision) || !live {
                     return vec![];
+                }
+                // Gone while the person was acting on it, with more to do: it
+                // may have worked (Enter on a menu item), so look before searching again.
+                if self.phase == WalkPhase::WaitingForUserAction && self.index + 1 < self.steps.len() {
+                    return self.settling(false, false, now);
                 }
                 self.ground(REGROUND_DEBOUNCE, false, now)
             }
@@ -566,7 +593,7 @@ impl Walk {
                     self.model_calls += 1;
                     self.replanning = true;
                     vec![
-                        WalkEffect::Replan { revision: self.revision, index: self.index },
+                        WalkEffect::Replan { revision: self.revision, index: self.index, done: self.index },
                         WalkEffect::Coach(self.coach()),
                     ]
                 } else if out_of_calls {
@@ -618,20 +645,92 @@ impl Walk {
         self.vision_this_step = 0;
         self.off_target = 0;
         self.hinted = false;
+        self.clicks = 0;
+        self.nothing_changed = false;
+    }
+
+    /// Whether the plan may be extended once more.
+    fn can_replan(&self) -> bool {
+        self.replans < MAX_REPLANS && self.model_calls < MAX_MODEL_CALLS
+    }
+
+    /// The person acted (or the control vanished): read what it shows before moving on.
+    fn settling(&mut self, clicked: bool, present: bool, now: Instant) -> Vec<WalkEffect> {
+        let Some(target) = self.target.clone() else {
+            return vec![];
+        };
+        self.phase = WalkPhase::Advancing;
+        self.last_input = now;
+        let revision = self.revision;
+        let mut effects = Vec::new();
+        if present {
+            effects.push(WalkEffect::Present { revision, index: self.index, target, pulse: false });
+        }
+        effects.push(WalkEffect::Settle { revision, index: self.index, clicked });
+        effects.push(WalkEffect::Coach(self.coach()));
+        effects
+    }
+
+    /// What the step's control showed after the person acted.
+    fn settled(&mut self, evidence: Evidence, clicked: bool, now: Instant) -> Vec<WalkEffect> {
+        // Selecting is the one step everything after it depends on, and only a
+        // real selection finishes it: a click on the document selects nothing.
+        if self.current().is_some_and(|step| step.action == ExpectedAction::Select) {
+            return match evidence {
+                Evidence::TextSelected => self.advance(now, true),
+                Evidence::Nothing if !clicked => self.ground(REGROUND_DEBOUNCE, false, now),
+                _ => {
+                    self.hinted = true;
+                    self.waiting(now)
+                }
+            };
+        }
+        let last = self.index + 1 >= self.steps.len();
+        match evidence {
+            Evidence::Nothing if !clicked => self.ground(REGROUND_DEBOUNCE, false, now),
+            Evidence::Nothing if self.clicks < 2 => {
+                self.nothing_changed = true;
+                self.waiting(now)
+            }
+            Evidence::Nothing => self.advance(now, false),
+            // A menu that just opened is not the end of a task.
+            Evidence::Opened if last && self.can_replan() => self.replan_onward(),
+            other => self.advance(now, other.proven()),
+        }
+    }
+
+    /// Plans what comes after the current step, which is done.
+    fn replan_onward(&mut self) -> Vec<WalkEffect> {
+        self.revision += 1;
+        self.model_calls += 1;
+        self.continuing = true;
+        self.replanning = true;
+        self.phase = WalkPhase::CapturingOrAnalyzing;
+        self.target = None;
+        vec![
+            WalkEffect::Hide,
+            WalkEffect::Track(false),
+            WalkEffect::Replan { revision: self.revision, index: self.index, done: self.index + 1 },
+            WalkEffect::Coach(self.coach()),
+        ]
     }
 
     /// Moves past the current step: to the next one, or to the end.
-    fn advance(&mut self, now: Instant) -> Vec<WalkEffect> {
+    /// `proven`: the control showed that the step worked.
+    fn advance(&mut self, now: Instant, proven: bool) -> Vec<WalkEffect> {
+        self.back = false;
         if self.index + 1 < self.steps.len() {
             self.index += 1;
             self.reset_step();
             self.ground(Duration::ZERO, false, now)
         } else {
-            self.complete()
+            self.complete(proven)
         }
     }
 
-    fn complete(&mut self) -> Vec<WalkEffect> {
+    fn complete(&mut self, proven: bool) -> Vec<WalkEffect> {
+        self.proven = proven;
+        self.continuing = false;
         self.revision += 1;
         self.phase = WalkPhase::Completed;
         self.target = None;
@@ -641,7 +740,7 @@ impl Walk {
             WalkEffect::Hide,
             WalkEffect::Track(false),
             WalkEffect::Coach(self.coach()),
-            WalkEffect::Finish,
+            WalkEffect::Finish { proven },
         ]
     }
 
@@ -703,10 +802,11 @@ impl Walk {
                     WalkPhase::StepActive | WalkPhase::WaitingForUserAction
                 ) || (self.phase == WalkPhase::ErrorRecovery && !self.fatal) =>
             {
-                self.advance(now)
+                self.advance(now, false)
             }
             C::Back if flow && self.index > 0 => {
                 self.index -= 1;
+                self.back = true;
                 self.reset_step();
                 self.ground(Duration::ZERO, false, now)
             }
@@ -716,8 +816,12 @@ impl Walk {
             }
             C::Pause if self.is_active() => self.pause(PauseReason::User, now),
             C::Resume if self.phase == WalkPhase::Paused => self.ground(Duration::ZERO, false, now),
+            C::Continue if self.phase == WalkPhase::Completed && !self.proven && self.can_replan() => {
+                self.replan_onward()
+            }
             C::Replay if self.phase == WalkPhase::Completed => {
                 self.index = 0;
+                self.back = false;
                 self.reset_step();
                 self.ground(Duration::ZERO, false, now)
             }
@@ -755,7 +859,7 @@ impl Walk {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{ExpectedAction, Grounding, Role};
+    use super::super::{ExpectedAction, Grounding, Role, TargetSpec};
     use super::*;
 
     fn planned(label: &str) -> PlannedStep {
@@ -768,7 +872,6 @@ mod tests {
                 ..Default::default()
             },
             action: ExpectedAction::Click,
-            expect: Expectation::TargetGone,
             hint: format!("Look for {label}"),
             needs_selection: false,
         }
@@ -784,6 +887,8 @@ mod tests {
             grounding,
             frame: Rect::new(0, 0, 800, 600),
             confidence: 0.9,
+            next_was_visible: false,
+            open: false,
         }
     }
 
@@ -916,7 +1021,8 @@ mod tests {
             WalkEvent::Presented { revision: old },
             WalkEvent::UserAction { revision: old },
             WalkEvent::OffTarget { revision: old },
-            WalkEvent::Settled { revision: old, verification: Verification::Verified },
+            WalkEvent::Settled { revision: old, evidence: Evidence::Toggled, clicked: true },
+            WalkEvent::Changed { revision: old, evidence: Evidence::Toggled },
             WalkEvent::TargetMoved { revision: old, rect: Rect::new(0, 0, 9, 9) },
             WalkEvent::TargetLost { revision: old },
         ] {
@@ -927,44 +1033,235 @@ mod tests {
     }
 
     #[test]
-    fn user_action_ignored_until_presented() {
+    fn an_early_click_before_the_ring_is_acknowledged_still_counts() {
         let (mut walk, now) = started(2);
+        assert!(walk.step(WalkEvent::UserAction { revision: walk.revision() }, now).is_empty());
         ground_with(&mut walk, Grounding::Uia, now);
         assert_eq!(walk.phase(), WalkPhase::StepActive);
-        assert!(walk.step(WalkEvent::UserAction { revision: walk.revision() }, now).is_empty());
-        assert_eq!(walk.phase(), WalkPhase::StepActive);
-        walk.step(WalkEvent::Presented { revision: walk.revision() }, now);
         let effects = walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
         assert_eq!(walk.phase(), WalkPhase::Advancing);
-        assert!(has(&effects, |e| matches!(e, WalkEffect::Settle { index: 0, .. })));
+        assert!(has(&effects, |e| matches!(e, WalkEffect::Settle { index: 0, clicked: true, .. })));
         assert_eq!(walk.coach().status, Some("Checking…"));
+        // The late acknowledgement of the ring changes nothing.
+        assert!(walk.step(WalkEvent::Presented { revision: walk.revision() }, now).is_empty());
+        assert_eq!(walk.phase(), WalkPhase::Advancing);
+    }
+
+    /// A walk of `count` steps that has been clicked once and is settling.
+    fn clicked(count: usize) -> (Walk, Instant) {
+        let (mut walk, now) = waiting(count, Grounding::Uia);
+        walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
+        assert_eq!(walk.phase(), WalkPhase::Advancing);
+        (walk, now)
+    }
+
+    fn settled(walk: &mut Walk, evidence: Evidence, clicked: bool, now: Instant) -> Vec<WalkEffect> {
+        walk.step(WalkEvent::Settled { revision: walk.revision(), evidence, clicked }, now)
     }
 
     #[test]
-    fn unverified_settle_still_advances() {
+    fn nothing_seen_and_no_click_grounds_again_after_the_debounce() {
         let (mut walk, now) = waiting(3, Grounding::Uia);
+        // Enter on a menu item: the control vanishes with no click.
+        let effects = walk.step(WalkEvent::TargetLost { revision: walk.revision() }, now);
+        assert_eq!(walk.phase(), WalkPhase::Advancing);
+        assert!(has(&effects, |e| matches!(e, WalkEffect::Settle { index: 0, clicked: false, .. })));
+        assert!(!has(&effects, |e| matches!(e, WalkEffect::Present { .. })));
+        let effects = settled(&mut walk, Evidence::Nothing, false, now);
+        assert_eq!(grounds(&effects)[0].1, 0);
+        assert_eq!(grounds(&effects)[0].3, REGROUND_DEBOUNCE);
+        assert_eq!(walk.coach().index, 0);
+    }
+
+    #[test]
+    fn a_first_click_that_changed_nothing_keeps_waiting_with_the_hint() {
+        let (mut walk, now) = clicked(3);
+        let effects = settled(&mut walk, Evidence::Nothing, true, now);
+        assert_eq!(walk.phase(), WalkPhase::WaitingForUserAction);
+        assert!(grounds(&effects).is_empty());
+        assert_eq!(walk.coach().index, 0);
+        assert_eq!(walk.coach().hint.as_deref(), Some("Nothing changed yet. Try again, or choose Skip."));
+    }
+
+    #[test]
+    fn a_second_click_that_changed_nothing_advances_unproven() {
+        let (mut walk, now) = clicked(2);
+        settled(&mut walk, Evidence::Nothing, true, now);
         walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
-        let effects = walk.step(
-            WalkEvent::Settled { revision: walk.revision(), verification: Verification::Unverified },
-            now,
-        );
-        assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
+        let effects = settled(&mut walk, Evidence::Nothing, true, now);
         assert_eq!(walk.coach().index, 1);
-        assert_eq!(grounds(&effects).len(), 1);
         assert_eq!(grounds(&effects)[0].1, 1);
+        assert_eq!(walk.coach().hint, None);
+    }
+
+    #[test]
+    fn any_other_evidence_advances() {
+        for evidence in [
+            Evidence::Toggled,
+            Evidence::Valued,
+            Evidence::Selected,
+            Evidence::Opened,
+            Evidence::NextVisible,
+            Evidence::Gone,
+            Evidence::Clicked,
+        ] {
+            let (mut walk, now) = clicked(2);
+            let effects = settled(&mut walk, evidence, true, now);
+            assert_eq!(walk.coach().index, 1, "{evidence:?}");
+            assert_eq!(grounds(&effects)[0].1, 1);
+        }
+    }
+
+    #[test]
+    fn only_the_controls_own_state_makes_a_finish_proven() {
+        for (evidence, proven) in [
+            (Evidence::Toggled, true),
+            (Evidence::Valued, true),
+            (Evidence::Selected, true),
+            (Evidence::Clicked, false),
+            (Evidence::Gone, false),
+            (Evidence::NextVisible, false),
+        ] {
+            let (mut walk, now) = clicked(1);
+            let effects = settled(&mut walk, evidence, true, now);
+            assert_eq!(walk.phase(), WalkPhase::Completed, "{evidence:?}");
+            assert!(effects.contains(&WalkEffect::Finish { proven }));
+            let coach = walk.coach();
+            assert_eq!(coach.proven, proven);
+            assert_eq!(coach.label, "step 0");
+            assert_eq!(coach.can_continue, !proven);
+        }
+    }
+
+    #[test]
+    fn nothing_left_is_never_called_done() {
+        // Skipping the last step proves nothing.
+        let (mut walk, now) = waiting(1, Grounding::Uia);
+        let effects = walk.step(WalkEvent::Command(WalkCommand::Skip), now);
+        assert_eq!(walk.phase(), WalkPhase::Completed);
+        assert!(has(&effects, |e| matches!(e, WalkEffect::Finish { proven: false })));
+        assert!(!walk.coach().proven);
+        // Nor does a click that changed nothing, twice.
+        let (mut walk, now) = clicked(1);
+        settled(&mut walk, Evidence::Nothing, true, now);
+        walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
+        settled(&mut walk, Evidence::Nothing, true, now);
+        assert_eq!(walk.phase(), WalkPhase::Completed);
+        assert!(!walk.coach().proven);
+    }
+
+    #[test]
+    fn keyboard_changes_advance_a_step() {
+        // Ctrl+B flips Bold with no click: the poll reports it.
+        let (mut walk, now) = waiting(2, Grounding::Uia);
+        let effects = walk.step(WalkEvent::Changed { revision: walk.revision(), evidence: Evidence::Toggled }, now);
+        assert_eq!(walk.coach().index, 1);
+        assert_eq!(grounds(&effects)[0].1, 1);
+        // Even before the ring was acknowledged.
+        let (mut walk, now) = started(1);
+        ground_with(&mut walk, Grounding::Uia, now);
+        assert_eq!(walk.phase(), WalkPhase::StepActive);
+        walk.step(WalkEvent::Changed { revision: walk.revision(), evidence: Evidence::Opened }, now);
+        assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
+        // The last step finishing by keyboard is proven when the control says so.
+        let (mut walk, now) = waiting(1, Grounding::Uia);
+        walk.step(WalkEvent::Changed { revision: walk.revision(), evidence: Evidence::Toggled }, now);
+        assert!(walk.coach().proven);
+        // A selection made with Shift+arrows finishes a select step.
+        let (mut walk, now) = selecting(2);
+        walk.step(WalkEvent::Changed { revision: walk.revision(), evidence: Evidence::TextSelected }, now);
+        assert_eq!(walk.coach().index, 1);
+    }
+
+    #[test]
+    fn an_open_menu_is_skipped_forward_but_not_after_back() {
+        let now = Instant::now();
+        let mut walk = Walk::new(now, 1);
+        walk.step(WalkEvent::Start { steps: plan(3) }, now);
+        let open = Target { open: true, ..target(Grounding::Uia) };
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::Grounded { revision, target: open.clone(), used_vision: false }, now);
+        assert_eq!(walk.coach().index, 1, "already open: on to the next");
+        assert_eq!(grounds(&effects)[0].1, 1);
+        // Go back to it: it is shown, though it is open.
+        walk.step(WalkEvent::Command(WalkCommand::Back), now);
+        assert_eq!(walk.coach().index, 0);
+        let revision = walk.revision();
+        walk.step(WalkEvent::Grounded { revision, target: open.clone(), used_vision: false }, now);
+        assert_eq!(walk.phase(), WalkPhase::StepActive);
+        assert_eq!(walk.coach().index, 0);
+        // The last step is never skipped.
+        let mut last = Walk::new(now, 1);
+        last.step(WalkEvent::Start { steps: plan(1) }, now);
+        let revision = last.revision();
+        last.step(WalkEvent::Grounded { revision, target: open, used_vision: false }, now);
+        assert_eq!(last.phase(), WalkPhase::StepActive);
+    }
+
+    #[test]
+    fn a_menu_opened_last_continues_the_route() {
+        let (mut walk, now) = clicked(1);
+        let effects = settled(&mut walk, Evidence::Opened, true, now);
+        assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
+        assert!(has(&effects, |e| matches!(e, WalkEffect::Replan { index: 0, done: 1, .. })));
+        assert_eq!(walk.coach().status, Some("Looking again…"));
+        // The new steps go after the current one and the walk moves on to them.
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::Replanned { revision, steps: plan(2) }, now);
+        assert_eq!(walk.coach().count, 3);
+        assert_eq!(walk.coach().index, 1);
+        assert_eq!(grounds(&effects)[0].1, 1);
+        // Nothing to add, or a failed re-plan, ends it without a claim that it worked.
+        for failed in [false, true] {
+            let (mut walk, now) = clicked(1);
+            settled(&mut walk, Evidence::Opened, true, now);
+            let revision = walk.revision();
+            let event = if failed {
+                WalkEvent::ReplanFailed { revision, message: "x".into() }
+            } else {
+                WalkEvent::Replanned { revision, steps: vec![] }
+            };
+            let effects = walk.step(event, now);
+            assert_eq!(walk.phase(), WalkPhase::Completed);
+            assert!(has(&effects, |e| matches!(e, WalkEffect::Finish { proven: false })));
+        }
+        // With no re-plans left, an opened menu just ends the walk.
+        let (mut walk, now) = clicked(1);
+        walk.replans = MAX_REPLANS;
+        settled(&mut walk, Evidence::Opened, true, now);
+        assert_eq!(walk.phase(), WalkPhase::Completed);
+    }
+
+    #[test]
+    fn keep_going_after_an_unproven_finish_plans_onward() {
+        let (mut walk, now) = clicked(1);
+        settled(&mut walk, Evidence::Clicked, true, now);
+        assert!(walk.coach().can_continue);
+        let effects = walk.step(WalkEvent::Command(WalkCommand::Continue), now);
+        assert!(has(&effects, |e| matches!(e, WalkEffect::Replan { done: 1, .. })));
+        let revision = walk.revision();
+        walk.step(WalkEvent::Replanned { revision, steps: plan(1) }, now);
+        assert_eq!(walk.coach().count, 2);
+        assert_eq!(walk.coach().index, 1);
+        // A proven finish has nothing to continue, and neither does a walk out of re-plans.
+        let (mut proven, now) = clicked(1);
+        settled(&mut proven, Evidence::Toggled, true, now);
+        assert!(proven.step(WalkEvent::Command(WalkCommand::Continue), now).is_empty());
+        let (mut spent, now) = clicked(1);
+        spent.replans = MAX_REPLANS;
+        settled(&mut spent, Evidence::Clicked, true, now);
+        assert!(!spent.coach().can_continue);
+        assert!(spent.step(WalkEvent::Command(WalkCommand::Continue), now).is_empty());
     }
 
     #[test]
     fn last_step_completes_and_replay_restarts_from_zero() {
         let (mut walk, now) = waiting(1, Grounding::Uia);
         walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
-        let effects = walk.step(
-            WalkEvent::Settled { revision: walk.revision(), verification: Verification::Verified },
-            now,
-        );
+        let effects = settled(&mut walk, Evidence::Toggled, true, now);
         assert_eq!(walk.phase(), WalkPhase::Completed);
         assert!(has(&effects, is_hide));
-        assert!(has(&effects, |e| matches!(e, WalkEffect::Finish)));
+        assert!(has(&effects, |e| matches!(e, WalkEffect::Finish { proven: true })));
         let coach = walk.coach();
         assert_eq!(coach.status, Some("Done"));
         assert!(coach.can_replay && !coach.can_next);
@@ -1111,7 +1408,8 @@ mod tests {
 
     #[test]
     fn a_lost_target_regrounds_after_the_debounce() {
-        let (mut walk, now) = waiting(2, Grounding::Uia);
+        // On the last step there is nothing next to have moved on to.
+        let (mut walk, now) = waiting(1, Grounding::Uia);
         let effects = walk.step(WalkEvent::TargetLost { revision: walk.revision() }, now);
         assert!(has(&effects, is_hide));
         let ground = grounds(&effects);
@@ -1170,12 +1468,14 @@ mod tests {
         assert_eq!(grounds(&effects).len(), 1);
         assert_eq!(walk.coach().count, 2);
         assert_eq!(walk.coach().status, Some("Finding it…"));
-        // A second failure replans once more.
-        let effects = fail(&mut walk, true, now);
-        assert!(matches!(effects[0], WalkEffect::Replan { .. }));
-        let revision = walk.revision();
-        walk.step(WalkEvent::Replanned { revision, steps: plan(2) }, now);
-        // The replan budget is spent: the third failure asks the person.
+        // Later failures replan until the budget (three) is spent.
+        for _ in 1..MAX_REPLANS {
+            let effects = fail(&mut walk, true, now);
+            assert!(matches!(effects[0], WalkEffect::Replan { .. }));
+            let revision = walk.revision();
+            walk.step(WalkEvent::Replanned { revision, steps: plan(2) }, now);
+        }
+        // The replan budget is spent: the next failure asks the person.
         let effects = fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert!(has(&effects, is_hide));
@@ -1203,7 +1503,7 @@ mod tests {
         let effects = walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
-        assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish)));
+        assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish { .. })));
     }
 
     #[test]
@@ -1214,7 +1514,7 @@ mod tests {
         let effects = walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
-        assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish)));
+        assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish { .. })));
         assert_eq!(walk.steps().len(), 3);
     }
 
@@ -1403,7 +1703,6 @@ mod tests {
         let mut walk = Walk::new(now, 1);
         let mut steps = plan(count);
         steps[0].action = ExpectedAction::Select;
-        steps[0].expect = Expectation::TextSelected;
         walk.step(WalkEvent::Start { steps }, now);
         ground_with(&mut walk, Grounding::Uia, now);
         walk.step(WalkEvent::Presented { revision: walk.revision() }, now);
@@ -1415,7 +1714,7 @@ mod tests {
         let (mut walk, now) = selecting(2);
         let revision = walk.revision();
         walk.step(WalkEvent::UserAction { revision }, now);
-        let effects = walk.step(WalkEvent::Settled { revision, verification: Verification::Unverified }, now);
+        let effects = walk.step(WalkEvent::Settled { revision, evidence: Evidence::Nothing, clicked: true }, now);
         assert_eq!(walk.phase(), WalkPhase::WaitingForUserAction);
         assert_eq!(walk.coach().index, 0);
         assert!(grounds(&effects).is_empty());
@@ -1423,7 +1722,7 @@ mod tests {
         // The same highlight takes the next try.
         walk.step(WalkEvent::UserAction { revision }, now);
         assert_eq!(walk.phase(), WalkPhase::Advancing);
-        walk.step(WalkEvent::Settled { revision, verification: Verification::Verified }, now);
+        walk.step(WalkEvent::Settled { revision, evidence: Evidence::TextSelected, clicked: true }, now);
         assert_eq!(walk.coach().index, 1);
     }
 
@@ -1460,7 +1759,6 @@ mod tests {
         steps[index].needs_selection = true;
         if index > 0 {
             steps[index - 1].action = ExpectedAction::Select;
-            steps[index - 1].expect = Expectation::TextSelected;
         }
         walk.step(WalkEvent::Start { steps }, now);
         for _ in 0..index {

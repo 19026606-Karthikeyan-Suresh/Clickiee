@@ -394,16 +394,6 @@ impl Source {
         occluded_by(rect, &top_level_frames(), self.pid)
     }
 
-    /// The title of the foreground window with secrets scrubbed, for checking
-    /// that a step landed ("Save As"). Empty when there is no foreground window.
-    pub fn foreground_title() -> String {
-        let foreground = unsafe { GetForegroundWindow() };
-        if foreground.is_null() {
-            return String::new();
-        }
-        privacy::scrub(&window_title(foreground)).0
-    }
-
     /// The window runs elevated while Clickiee does not, so Windows blocks
     /// reading it with UI Automation and watching its input.
     pub fn elevated_mismatch(&self) -> bool {

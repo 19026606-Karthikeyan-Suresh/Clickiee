@@ -131,6 +131,7 @@ export type CoachState = {
   phase: WalkPhase; index: number; count: number; instruction: string; hint: string | null; status: string | null;
   pause: PauseReason | null; recovery: Recovery | null;
   can_back: boolean; can_next: boolean; can_retry: boolean; can_replay: boolean;
+  proven: boolean; can_continue: boolean; label: string;
 };
 export type CoachPayload = { walk: number; session: number; state: CoachState };
 /** `rect` is in the monitor's own physical pixels. */
@@ -139,7 +140,7 @@ export type WalkFrame = {
   walk: number; revision: number; frame: number; monitor: Rect; visible: boolean;
   highlight: WalkHighlight | null; beacon: { from: [number, number]; to: [number, number] } | null;
 };
-export type WalkCommand = "next" | "back" | "skip" | "pause" | "resume" | "retry" | "replay" | "stop";
+export type WalkCommand = "next" | "back" | "skip" | "pause" | "resume" | "retry" | "replay" | "stop" | "continue";
 
 export type Placement = { rect: Rect; origin: string; scale: number };
 export type SurfaceSignal = { seq: number; state: "enter" | "exit"; work_size: [number, number] | null };

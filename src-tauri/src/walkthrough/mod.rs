@@ -51,8 +51,8 @@ pub fn finish_first_step() {
 }
 
 pub use machine::{
-    CoachState, Expectation, ForegroundState, GroundError, GroundMode,
-    Verification, Walk, WalkCommand, WalkEffect, WalkEvent, WalkPhase,
+    CoachState, ForegroundState, GroundError, GroundMode,
+    Walk, WalkCommand, WalkEffect, WalkEvent, WalkPhase,
 };
 
 /// Plan size and model budgets for one whole walkthrough.
@@ -61,7 +61,7 @@ pub const MAX_STEPS: usize = 10;
 pub const MAX_MODEL_CALLS: u8 = 20;
 /// Vision locates per step (reset by Retry, still capped by [`MAX_MODEL_CALLS`]).
 pub const MAX_VISION_PER_STEP: u8 = 2;
-pub const MAX_REPLANS: u8 = 2;
+pub const MAX_REPLANS: u8 = 3;
 /// Times a walkthrough goes back to "select the text" when the selection is lost.
 pub const MAX_SELECTION_RESETS: u8 = 2;
 
@@ -73,6 +73,7 @@ pub const REGROUND_DEBOUNCE: Duration = Duration::from_millis(500);
 pub const PRESENT_TIMEOUT: Duration = Duration::from_millis(400);
 /// After the person's action, before verifying its effect.
 pub const SETTLE: Duration = Duration::from_millis(350);
+/// Looks at a control's state this many times after the person acts on it.
 pub const VERIFY_POLLS: u8 = 3;
 /// Target bounds, window state and foreground polling interval.
 pub const POLL: Duration = Duration::from_millis(250);
@@ -83,7 +84,10 @@ pub const HINT_AFTER: Duration = Duration::from_secs(45);
 pub const IDLE_PAUSE: Duration = Duration::from_secs(600);
 /// Paused this long ends the walkthrough.
 pub const PAUSE_EXIT: Duration = Duration::from_secs(900);
+/// How long the card stays when the last step's control showed that it worked.
 pub const DONE_LINGER: Duration = Duration::from_secs(6);
+/// How long it stays when that could not be told, so the person can keep going.
+pub const UNPROVEN_LINGER: Duration = Duration::from_secs(20);
 pub const UIA_FIND_BUDGET: Duration = Duration::from_millis(1500);
 pub const UIA_MAX_NODES: usize = 2500;
 /// Longest image edge sent to the vision model: a multiple of 28 (Qwen2.5-VL patch size).
@@ -201,7 +205,6 @@ pub struct PlannedStep {
     pub instruction: String,
     pub target: TargetSpec,
     pub action: ExpectedAction,
-    pub expect: Expectation,
     /// Fallback hint shown after [`HINT_AFTER`] or failed groundings, at most 160 characters.
     pub hint: String,
     /// The control acts on selected text, so something must be selected first.
@@ -243,6 +246,11 @@ pub struct Target {
     pub frame: Rect,
     /// 0..1: the matcher score, or 0.5 for a raw vision box.
     pub confidence: f32,
+    /// The next step's control was already on screen when this one was found,
+    /// so seeing it later proves nothing.
+    pub next_was_visible: bool,
+    /// The control is already open (a menu, an expander) or is the selected tab.
+    pub open: bool,
 }
 
 /// What the coach card shows and which walkthrough it belongs to.
