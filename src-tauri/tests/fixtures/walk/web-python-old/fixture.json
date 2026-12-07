@@ -1,0 +1,3264 @@
+{
+  "version": 1,
+  "id": "web-python-old",
+  "goal": "how do I see this page for an older version of Python",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "docs.python.org"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "json — JSON encoder and decoder — Python 3.15.2 documentation - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1918,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Related",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 208,
+            "w": 2470,
+            "h": 155
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "related",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Main",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 396,
+            "w": 641,
+            "h": 1445
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "sphinxsidebar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "index",
+          "role": "list_item",
+          "rect": {
+            "x": 2447,
+            "y": 222,
+            "w": 69,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "right",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "modules |",
+          "role": "list_item",
+          "rect": {
+            "x": 2313,
+            "y": 222,
+            "w": 125,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "right",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "next |",
+          "role": "list_item",
+          "rect": {
+            "x": 2234,
+            "y": 222,
+            "w": 70,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "right",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "previous |",
+          "role": "list_item",
+          "rect": {
+            "x": 2101,
+            "y": 222,
+            "w": 124,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "right",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Python »",
+          "role": "list_item",
+          "rect": {
+            "x": 125,
+            "y": 233,
+            "w": 113,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "3.15.2 documentation » ",
+          "role": "list_item",
+          "rect": {
+            "x": 987,
+            "y": 233,
+            "w": 308,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "cpython-language-and-version",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "The Python standard library »",
+          "role": "list_item",
+          "rect": {
+            "x": 1294,
+            "y": 233,
+            "w": 374,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item nav-item-1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Internet Data Handling »",
+          "role": "list_item",
+          "rect": {
+            "x": 1675,
+            "y": 233,
+            "w": 313,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item nav-item-2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "json — JSON encoder and decoder",
+          "role": "list_item",
+          "rect": {
+            "x": 86,
+            "y": 233,
+            "w": 2012,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item nav-item-this",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Go|",
+          "role": "list_item",
+          "rect": {
+            "x": 2139,
+            "y": 285,
+            "w": 387,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "right",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Theme |",
+          "role": "list_item",
+          "rect": {
+            "x": 1905,
+            "y": 285,
+            "w": 225,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "right",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "json — JSON encoder and decoder",
+          "role": "other",
+          "rect": {
+            "x": 745,
+            "y": 396,
+            "w": 1601,
+            "h": 125
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Source code:",
+          "role": "other",
+          "rect": {
+            "x": 745,
+            "y": 556,
+            "w": 193,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Lib/json/__init__.py",
+          "role": "link",
+          "rect": {
+            "x": 945,
+            "y": 556,
+            "w": 265,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "extlink-source reference external",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "JSON (JavaScript Object Notation)",
+          "role": "link",
+          "rect": {
+            "x": 745,
+            "y": 673,
+            "w": 481,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference external",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ", specified by ",
+          "role": "other",
+          "rect": {
+            "x": 1225,
+            "y": 673,
+            "w": 193,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "RFC 7159",
+          "role": "link",
+          "rect": {
+            "x": 1417,
+            "y": 673,
+            "w": 141,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "rfc reference external",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " (which obsoletes ",
+          "role": "other",
+          "rect": {
+            "x": 1557,
+            "y": 673,
+            "w": 255,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "RFC 4627",
+          "role": "link",
+          "rect": {
+            "x": 1811,
+            "y": 673,
+            "w": 141,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "rfc reference external",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ") and by ",
+          "role": "other",
+          "rect": {
+            "x": 1951,
+            "y": 673,
+            "w": 124,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "ECMA-404",
+          "role": "link",
+          "rect": {
+            "x": 2074,
+            "y": 673,
+            "w": 151,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference external",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ", is a lightweight data interchange format inspired by ",
+          "role": "other",
+          "rect": {
+            "x": 745,
+            "y": 673,
+            "w": 1542,
+            "h": 95
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "JavaScript",
+          "role": "link",
+          "rect": {
+            "x": 1427,
+            "y": 724,
+            "w": 141,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference external",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "[1]",
+          "role": "link",
+          "rect": {
+            "x": 931,
+            "y": 775,
+            "w": 37,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "id1",
+          "class": "footnote-reference brackets",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " ).",
+          "role": "other",
+          "rect": {
+            "x": 967,
+            "y": 775,
+            "w": 27,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Note",
+          "role": "other",
+          "rect": {
+            "x": 761,
+            "y": 874,
+            "w": 75,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ":",
+          "role": "other",
+          "rect": {
+            "x": 835,
+            "y": 874,
+            "w": 10,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Warning",
+          "role": "other",
+          "rect": {
+            "x": 761,
+            "y": 1029,
+            "w": 129,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ":",
+          "role": "other",
+          "rect": {
+            "x": 889,
+            "y": 1029,
+            "w": 10,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "marshal",
+          "role": "link",
+          "rect": {
+            "x": 1702,
+            "y": 1230,
+            "w": 124,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " and ",
+          "role": "other",
+          "rect": {
+            "x": 1825,
+            "y": 1230,
+            "w": 72,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "pickle",
+          "role": "link",
+          "rect": {
+            "x": 1896,
+            "y": 1230,
+            "w": 107,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " modules.",
+          "role": "other",
+          "rect": {
+            "x": 2002,
+            "y": 1230,
+            "w": 138,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Encoding basic Python object hierarchies:",
+          "role": "other",
+          "rect": {
+            "x": 745,
+            "y": 1317,
+            "w": 584,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ">>> ",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1408,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "import",
+          "role": "other",
+          "rect": {
+            "x": 825,
+            "y": 1408,
+            "w": 103,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "json",
+          "role": "other",
+          "rect": {
+            "x": 944,
+            "y": 1408,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ">>> ",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1445,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "json",
+          "role": "other",
+          "rect": {
+            "x": 825,
+            "y": 1445,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".",
+          "role": "other",
+          "rect": {
+            "x": 893,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "dumps",
+          "role": "other",
+          "rect": {
+            "x": 910,
+            "y": 1445,
+            "w": 86,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "([",
+          "role": "other",
+          "rect": {
+            "x": 995,
+            "y": 1445,
+            "w": 35,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "'foo'",
+          "role": "other",
+          "rect": {
+            "x": 1029,
+            "y": 1445,
+            "w": 85,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ",",
+          "role": "other",
+          "rect": {
+            "x": 1113,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "{",
+          "role": "other",
+          "rect": {
+            "x": 1147,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "'bar'",
+          "role": "other",
+          "rect": {
+            "x": 1164,
+            "y": 1445,
+            "w": 86,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ":",
+          "role": "other",
+          "rect": {
+            "x": 1249,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "(",
+          "role": "other",
+          "rect": {
+            "x": 1283,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "'baz'",
+          "role": "other",
+          "rect": {
+            "x": 1300,
+            "y": 1445,
+            "w": 86,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ",",
+          "role": "other",
+          "rect": {
+            "x": 1385,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "None",
+          "role": "other",
+          "rect": {
+            "x": 1419,
+            "y": 1445,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ",",
+          "role": "other",
+          "rect": {
+            "x": 1487,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1.0",
+          "role": "other",
+          "rect": {
+            "x": 1521,
+            "y": 1445,
+            "w": 52,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ",",
+          "role": "other",
+          "rect": {
+            "x": 1572,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2",
+          "role": "other",
+          "rect": {
+            "x": 1606,
+            "y": 1445,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")}])",
+          "role": "other",
+          "rect": {
+            "x": 1623,
+            "y": 1445,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "'[\"foo\", {\"bar\": [\"baz\", null, 1.0, 2]}]'",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1482,
+            "w": 697,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ">>> ",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1519,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "print",
+          "role": "other",
+          "rect": {
+            "x": 825,
+            "y": 1519,
+            "w": 86,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "(",
+          "role": "other",
+          "rect": {
+            "x": 910,
+            "y": 1519,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "json",
+          "role": "other",
+          "rect": {
+            "x": 927,
+            "y": 1519,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".",
+          "role": "other",
+          "rect": {
+            "x": 995,
+            "y": 1519,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "dumps",
+          "role": "other",
+          "rect": {
+            "x": 1012,
+            "y": 1519,
+            "w": 85,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "(",
+          "role": "other",
+          "rect": {
+            "x": 1096,
+            "y": 1519,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "\"",
+          "role": "other",
+          "rect": {
+            "x": 1113,
+            "y": 1519,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "\\\"",
+          "role": "other",
+          "rect": {
+            "x": 1130,
+            "y": 1519,
+            "w": 35,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "foo",
+          "role": "other",
+          "rect": {
+            "x": 1164,
+            "y": 1519,
+            "w": 52,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "\\b",
+          "role": "other",
+          "rect": {
+            "x": 1215,
+            "y": 1519,
+            "w": 35,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "ar\"",
+          "role": "other",
+          "rect": {
+            "x": 1249,
+            "y": 1519,
+            "w": 52,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "))",
+          "role": "other",
+          "rect": {
+            "x": 1300,
+            "y": 1519,
+            "w": 35,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "\"\\\"foo\\bar\"",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1556,
+            "w": 188,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ">>> ",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1593,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "print",
+          "role": "other",
+          "rect": {
+            "x": 825,
+            "y": 1593,
+            "w": 86,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "(",
+          "role": "other",
+          "rect": {
+            "x": 910,
+            "y": 1593,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "json",
+          "role": "other",
+          "rect": {
+            "x": 927,
+            "y": 1593,
+            "w": 69,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".",
+          "role": "other",
+          "rect": {
+            "x": 995,
+            "y": 1593,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "dumps",
+          "role": "other",
+          "rect": {
+            "x": 1012,
+            "y": 1593,
+            "w": 85,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "(",
+          "role": "other",
+          "rect": {
+            "x": 1096,
+            "y": 1593,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "'",
+          "role": "other",
+          "rect": {
+            "x": 1113,
+            "y": 1593,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "\\u1234",
+          "role": "other",
+          "rect": {
+            "x": 1130,
+            "y": 1593,
+            "w": 103,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "'",
+          "role": "other",
+          "rect": {
+            "x": 1232,
+            "y": 1593,
+            "w": 18,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "))",
+          "role": "other",
+          "rect": {
+            "x": 1249,
+            "y": 1593,
+            "w": 35,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "\"\\u1234\"",
+          "role": "other",
+          "rect": {
+            "x": 757,
+            "y": 1630,
+            "w": 137,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Table of Contents",
+          "role": "other",
+          "rect": {
+            "x": 86,
+            "y": 472,
+            "w": 587,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Previous topic",
+          "role": "other",
+          "rect": {
+            "x": 86,
+            "y": 1066,
+            "w": 587,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "email.iterators: Iterators",
+          "role": "link",
+          "rect": {
+            "x": 106,
+            "y": 1110,
+            "w": 328,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Next topic",
+          "role": "other",
+          "rect": {
+            "x": 86,
+            "y": 1200,
+            "w": 587,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "mailbox — Manipulate mailboxes in various formats",
+          "role": "link",
+          "rect": {
+            "x": 106,
+            "y": 1243,
+            "w": 523,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "source link",
+          "role": "other",
+          "rect": {
+            "x": 86,
+            "y": 1372,
+            "w": 587,
+            "h": 159
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "index",
+          "role": "link",
+          "rect": {
+            "x": 2447,
+            "y": 233,
+            "w": 69,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "modules",
+          "role": "link",
+          "rect": {
+            "x": 2313,
+            "y": 233,
+            "w": 110,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "next",
+          "role": "link",
+          "rect": {
+            "x": 2234,
+            "y": 233,
+            "w": 55,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "previous",
+          "role": "link",
+          "rect": {
+            "x": 2101,
+            "y": 233,
+            "w": 109,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Python logo",
+          "role": "other",
+          "rect": {
+            "x": 86,
+            "y": 240,
+            "w": 32,
+            "h": 33
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Python",
+          "role": "link",
+          "rect": {
+            "x": 125,
+            "y": 233,
+            "w": 91,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Language",
+          "role": "combo_box",
+          "rect": {
+            "x": 245,
+            "y": 236,
+            "w": 550,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "language-select",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Python version",
+          "role": "combo_box",
+          "rect": {
+            "x": 804,
+            "y": 236,
+            "w": 166,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "version-select",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "3.15.2 documentation",
+          "role": "link",
+          "rect": {
+            "x": 987,
+            "y": 233,
+            "w": 277,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "The Python standard library",
+          "role": "link",
+          "rect": {
+            "x": 1294,
+            "y": 233,
+            "w": 351,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Internet Data Handling",
+          "role": "link",
+          "rect": {
+            "x": 1675,
+            "y": 233,
+            "w": 291,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "json — JSON encoder and decoder",
+          "role": "link",
+          "rect": {
+            "x": 86,
+            "y": 233,
+            "w": 2012,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Theme ",
+          "role": "other",
+          "rect": {
+            "x": 1905,
+            "y": 296,
+            "w": 95,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Theme",
+          "role": "combo_box",
+          "rect": {
+            "x": 2012,
+            "y": 299,
+            "w": 103,
+            "h": 39
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "theme-selector",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "[",
+          "role": "other",
+          "rect": {
+            "x": 931,
+            "y": 775,
+            "w": 10,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1",
+          "role": "other",
+          "rect": {
+            "x": 940,
+            "y": 775,
+            "w": 19,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "]",
+          "role": "other",
+          "rect": {
+            "x": 958,
+            "y": 775,
+            "w": 10,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Table of Contents",
+          "role": "link",
+          "rect": {
+            "x": 86,
+            "y": 464,
+            "w": 287,
+            "h": 50
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "This page",
+          "role": "other",
+          "rect": {
+            "x": 86,
+            "y": 1372,
+            "w": 587,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "«",
+          "role": "other",
+          "rect": {
+            "x": 686,
+            "y": 1098,
+            "w": 18,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 2139,
+            "y": 297,
+            "w": 285,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "search-box",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "Go",
+          "role": "button",
+          "rect": {
+            "x": 2431,
+            "y": 297,
+            "w": 81,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Related"
+        },
+        {
+          "name": "json — JSON encoder and decoder",
+          "role": "link",
+          "rect": {
+            "x": 106,
+            "y": 526,
+            "w": 425,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Report a bug",
+          "role": "list_item",
+          "rect": {
+            "x": 106,
+            "y": 1426,
+            "w": 547,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "Improve this page",
+          "role": "list_item",
+          "rect": {
+            "x": 106,
+            "y": 1461,
+            "w": 547,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "Show source",
+          "role": "list_item",
+          "rect": {
+            "x": 106,
+            "y": 1496,
+            "w": 547,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "Basic Usage",
+          "role": "list_item",
+          "rect": {
+            "x": 146,
+            "y": 564,
+            "w": 487,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Encoders and Decoders",
+          "role": "list_item",
+          "rect": {
+            "x": 146,
+            "y": 598,
+            "w": 487,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Exceptions",
+          "role": "list_item",
+          "rect": {
+            "x": 146,
+            "y": 633,
+            "w": 487,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Command-line interface■ Command-line options",
+          "role": "list_item",
+          "rect": {
+            "x": 146,
+            "y": 945,
+            "w": 487,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Report a bug",
+          "role": "link",
+          "rect": {
+            "x": 106,
+            "y": 1425,
+            "w": 154,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "Improve this page",
+          "role": "link",
+          "rect": {
+            "x": 106,
+            "y": 1460,
+            "w": 213,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "improvepage",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "Show source",
+          "role": "link",
+          "rect": {
+            "x": 106,
+            "y": 1495,
+            "w": 149,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "source link"
+        },
+        {
+          "name": "Basic Usage",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 563,
+            "w": 140,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Encoders and Decoders",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 597,
+            "w": 277,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Exceptions",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 632,
+            "w": 126,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Standard Compliance and Interoperability",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 667,
+            "w": 303,
+            "h": 71
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Command-line interface",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 944,
+            "w": 285,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Character Encodings",
+          "role": "list_item",
+          "rect": {
+            "x": 186,
+            "y": 737,
+            "w": 427,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Infinite and NaN Number Values",
+          "role": "list_item",
+          "rect": {
+            "x": 186,
+            "y": 772,
+            "w": 427,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Repeated Names Within an Object",
+          "role": "list_item",
+          "rect": {
+            "x": 186,
+            "y": 806,
+            "w": 427,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Top-level Non-Object, Non-Array Values",
+          "role": "list_item",
+          "rect": {
+            "x": 186,
+            "y": 841,
+            "w": 427,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Implementation Limitations",
+          "role": "list_item",
+          "rect": {
+            "x": 186,
+            "y": 910,
+            "w": 427,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Command-line options",
+          "role": "list_item",
+          "rect": {
+            "x": 186,
+            "y": 980,
+            "w": 427,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Character Encodings",
+          "role": "link",
+          "rect": {
+            "x": 186,
+            "y": 736,
+            "w": 241,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Infinite and NaN Number Values",
+          "role": "link",
+          "rect": {
+            "x": 186,
+            "y": 771,
+            "w": 381,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Repeated Names Within an Object",
+          "role": "link",
+          "rect": {
+            "x": 186,
+            "y": 805,
+            "w": 406,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Top-level Non-Object, Non-Array Values",
+          "role": "link",
+          "rect": {
+            "x": 186,
+            "y": 840,
+            "w": 390,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Implementation Limitations",
+          "role": "link",
+          "rect": {
+            "x": 186,
+            "y": 909,
+            "w": 323,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        },
+        {
+          "name": "Command-line options",
+          "role": "link",
+          "rect": {
+            "x": 186,
+            "y": 979,
+            "w": 272,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "reference internal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Python version"
+      }
+    ]
+  ]
+}

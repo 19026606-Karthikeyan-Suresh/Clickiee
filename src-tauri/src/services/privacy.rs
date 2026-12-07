@@ -147,13 +147,11 @@ pub fn site(url: &str) -> String {
         return String::new();
     }
     let path = path.trim_end_matches('/');
-    let joined = if path.is_empty() {
-        host.to_owned()
-    } else {
-        format!("{host}/{path}")
-    };
-    let joined: String = joined.chars().take(160).collect();
-    scrub(&joined).0
+    // The host is scrubbed on its own: a long id in the path reads as one
+    // token with the slashes before it, and would take "com" along.
+    let path: String = path.chars().take(160usize.saturating_sub(host.chars().count() + 1)).collect();
+    let host = scrub(&host.chars().take(160).collect::<String>()).0;
+    if path.is_empty() { host } else { format!("{host}/{}", scrub(&path).0) }
 }
 
 /// The host part of [`site`].
@@ -164,6 +162,13 @@ pub fn host(site: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_id_in_the_path_leaves_the_host_readable() {
+        let id = "DAG1a2B3c4D/x9Y8w7V6u5T4s3R2q1P0oN/edit";
+        assert_eq!(site(&format!("https://www.canva.com/design/{id}")), format!("canva.com/{MASK}"));
+        assert_eq!(host(&site(&format!("canva.com/design/{id}"))), "canva.com");
+    }
 
     #[test]
     fn sites_keep_host_and_path_only() {

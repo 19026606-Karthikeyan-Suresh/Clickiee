@@ -1,0 +1,2747 @@
+{
+  "version": 1,
+  "id": "web-regex-flavor",
+  "goal": "how do I test this for Python instead",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "regex101.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "regex101: Online Regex Tester, Builder, Converter & Debugger - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1750,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "regex101: Online Regex Tester, Builder, Converter & Debugger",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true
+        },
+        {
+          "name": "Install regex101",
+          "role": "button",
+          "rect": {
+            "x": 2116,
+            "y": 122,
+            "w": 152,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Application navigation",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 290,
+            "w": 96,
+            "h": 1348
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "fQPgL iJQFh",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Navigation panel",
+          "role": "other",
+          "rect": {
+            "x": 130,
+            "y": 306,
+            "w": 480,
+            "h": 1316
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "cAgJZ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Details panel",
+          "role": "other",
+          "rect": {
+            "x": 1735,
+            "y": 306,
+            "w": 751,
+            "h": 1316
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ZtiXL RUY_n WnjPk",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Notifications",
+          "role": "other",
+          "rect": {
+            "x": 1910,
+            "y": 1366,
+            "w": 640,
+            "h": 224
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "m_2Wg",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Collapse navigation panel",
+          "role": "button",
+          "rect": {
+            "x": 50,
+            "y": 211,
+            "w": 62,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1_",
+          "class": "C6U5L Tbe4j s_nse nbeZ1 hybaM",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "regular expressions 101",
+          "role": "other",
+          "rect": {
+            "x": 128,
+            "y": 212,
+            "w": 384,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Upgrade to Pro",
+          "role": "button",
+          "rect": {
+            "x": 2070,
+            "y": 207,
+            "w": 281,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2_",
+          "class": "C6U5L hkevj yHEBi Oi2zP EFkRe",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Enterprise",
+          "role": "button",
+          "rect": {
+            "x": 2366,
+            "y": 207,
+            "w": 216,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5_",
+          "class": "C6U5L hkevj yHEBi KQttJ EFkRe",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Regex Editor",
+          "role": "link",
+          "rect": {
+            "x": 50,
+            "y": 314,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "base-ui-_r_9_",
+          "class": "KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "Text Pipeline",
+          "role": "link",
+          "rect": {
+            "x": 50,
+            "y": 394,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "base-ui-_r_b_",
+          "class": "KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "Library",
+          "role": "link",
+          "rect": {
+            "x": 50,
+            "y": 508,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "base-ui-_r_d_",
+          "class": "KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "My workspaces",
+          "role": "link",
+          "rect": {
+            "x": 50,
+            "y": 588,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "base-ui-_r_f_",
+          "class": "KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "Quiz",
+          "role": "link",
+          "rect": {
+            "x": 50,
+            "y": 668,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "base-ui-_r_h_",
+          "class": "KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "Help",
+          "role": "button",
+          "rect": {
+            "x": 50,
+            "y": 1470,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_l_",
+          "class": "C6U5L Tbe4j OAVUl qUIkn i7muD KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "Account",
+          "role": "button",
+          "rect": {
+            "x": 50,
+            "y": 1550,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_u_",
+          "class": "C6U5L KMTIT",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Application navigation"
+        },
+        {
+          "name": "Manage Workspace",
+          "role": "other",
+          "rect": {
+            "x": 146,
+            "y": 330,
+            "w": 416,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx P5jcu hdfIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Save & Share",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 393,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_14_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Publish to Library",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 459,
+            "w": 416,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_17_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Editor",
+          "role": "other",
+          "rect": {
+            "x": 146,
+            "y": 544,
+            "w": 416,
+            "h": 65
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx P5jcu hdfIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Flavor: PCRE2 (PHP)",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 608,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1b_",
+          "class": "C6U5L tEO7W HDxFb aZSvC U6RYF",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Match",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 674,
+            "w": 416,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Substitution",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 739,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Extraction",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 805,
+            "w": 416,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Unit Tests",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 870,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Tools",
+          "role": "other",
+          "rect": {
+            "x": 146,
+            "y": 956,
+            "w": 416,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx P5jcu hdfIT",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Code Generator",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1019,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1f_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Export Matches",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1085,
+            "w": 416,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1h_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Regex Debugger",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1150,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1j_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Regex Converter",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1216,
+            "w": 416,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1l_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Benchmark Regex PRO",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1281,
+            "w": 416,
+            "h": 63
+          },
+          "enabled": false,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1n_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Format Regex PRO",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1347,
+            "w": 416,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_1p_",
+          "class": "C6U5L tEO7W HDxFb aZSvC",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Sponsors",
+          "role": "other",
+          "rect": {
+            "x": 130,
+            "y": 1278,
+            "w": 478,
+            "h": 344
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "FRCYv",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Resize navigation panel",
+          "role": "other",
+          "rect": {
+            "x": 601,
+            "y": 306,
+            "w": 16,
+            "h": 1316
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50027,
+          "id": "",
+          "class": "n4YC7 wKDUk",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Resize details panel",
+          "role": "other",
+          "rect": {
+            "x": 1728,
+            "y": 306,
+            "w": 17,
+            "h": 1316
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50027,
+          "id": "",
+          "class": "n4YC7 y5BIK",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Explanation",
+          "role": "other",
+          "rect": {
+            "x": 1737,
+            "y": 306,
+            "w": 749,
+            "h": 436
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "Bespd _lDbY",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Resize Explanation and Match Information",
+          "role": "other",
+          "rect": {
+            "x": 1737,
+            "y": 736,
+            "w": 749,
+            "h": 16
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50027,
+          "id": "",
+          "class": "n4YC7 l1j45",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Match Information",
+          "role": "other",
+          "rect": {
+            "x": 1737,
+            "y": 746,
+            "w": 749,
+            "h": 436
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "Bespd _lDbY",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Resize Match Information and Quick Reference",
+          "role": "other",
+          "rect": {
+            "x": 1737,
+            "y": 1176,
+            "w": 749,
+            "h": 16
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50027,
+          "id": "",
+          "class": "n4YC7 l1j45",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Quick Reference",
+          "role": "other",
+          "rect": {
+            "x": 1737,
+            "y": 1186,
+            "w": 749,
+            "h": 436
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "Bespd _lDbY",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Details sections",
+          "role": "other",
+          "rect": {
+            "x": 2486,
+            "y": 306,
+            "w": 96,
+            "h": 1316
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "PxQ_N iJQFh Pwlzh WnjPk",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Details panel"
+        },
+        {
+          "name": "Regular Expression",
+          "role": "other",
+          "rect": {
+            "x": 634,
+            "y": 330,
+            "w": 1078,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx X_MCI",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Resize Regular Expression and Test Strings",
+          "role": "other",
+          "rect": {
+            "x": 634,
+            "y": 479,
+            "w": 1078,
+            "h": 17
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50027,
+          "id": "",
+          "class": "n4YC7 l1j45",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Add test string",
+          "role": "button",
+          "rect": {
+            "x": 1030,
+            "y": 514,
+            "w": 46,
+            "h": 47
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_4b_",
+          "class": "C6U5L Tbe4j OAVUl qUIkn",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Input 1",
+          "role": "other",
+          "rect": {
+            "x": 634,
+            "y": 592,
+            "w": 1078,
+            "h": 1006
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "base-ui-_r_4c_",
+          "class": "YLzN7",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "regex101 v14.6.3 is here!",
+          "role": "other",
+          "rect": {
+            "x": 1910,
+            "y": 1366,
+            "w": 640,
+            "h": 224
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "wxzFs P7fkZ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Notifications"
+        },
+        {
+          "name": "regular expressions 101",
+          "role": "link",
+          "rect": {
+            "x": 128,
+            "y": 212,
+            "w": 384,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "W6KiV JhGf4",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Flavor: ",
+          "role": "other",
+          "rect": {
+            "x": 208,
+            "y": 621,
+            "w": 98,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "PCRE2 (PHP)",
+          "role": "other",
+          "rect": {
+            "x": 305,
+            "y": 621,
+            "w": 176,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation panel"
+        },
+        {
+          "name": "Keep regex101 free and improving",
+          "role": "other",
+          "rect": {
+            "x": 177,
+            "y": 1283,
+            "w": 384,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Sponsors"
+        },
+        {
+          "name": "Get Regex101 Pro",
+          "role": "button",
+          "rect": {
+            "x": 154,
+            "y": 1333,
+            "w": 430,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5h_",
+          "class": "C6U5L hkevj z1jzE Oi2zP hhN39",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Sponsors"
+        },
+        {
+          "name": "Sponsor on GitHub",
+          "role": "link",
+          "rect": {
+            "x": 154,
+            "y": 1427,
+            "w": 430,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "hkevj z1jzE KQttJ hhN39",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Sponsors"
+        },
+        {
+          "name": "Allow ads",
+          "role": "link",
+          "rect": {
+            "x": 154,
+            "y": 1520,
+            "w": 430,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "hkevj lNmtb KQttJ hhN39",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Sponsors"
+        },
+        {
+          "name": "Explanation",
+          "role": "other",
+          "rect": {
+            "x": 1753,
+            "y": 330,
+            "w": 717,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx X_MCI iPDGb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Understand your ",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 398,
+            "w": 231,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Change regex flavor: PCRE2 (PHP)",
+          "role": "button",
+          "rect": {
+            "x": 1991,
+            "y": 393,
+            "w": 177,
+            "h": 47
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2g_",
+          "class": "C6U5L hkevj dRDd2 KQttJ U6RYF",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Visualize your pattern with interactive ",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 559,
+            "w": 506,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "regex railroad diagrams",
+          "role": "link",
+          "rect": {
+            "x": 1761,
+            "y": 559,
+            "w": 581,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "W6KiV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Refine regexes faster with ",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 765,
+            "w": 353,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Open AI Assistant",
+          "role": "button",
+          "rect": {
+            "x": 2113,
+            "y": 760,
+            "w": 160,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "C6U5L hkevj dRDd2 KQttJ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Supports:",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 925,
+            "w": 132,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Match Information",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 770,
+            "w": 701,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx X_MCI iPDGb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Trace unexpected PCRE2 matches and backtracking with the ",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 1044,
+            "w": 516,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "regex debugger",
+          "role": "link",
+          "rect": {
+            "x": 2054,
+            "y": 1090,
+            "w": 210,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "W6KiV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": ".",
+          "role": "other",
+          "rect": {
+            "x": 2263,
+            "y": 1090,
+            "w": 9,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Use ",
+          "role": "other",
+          "rect": {
+            "x": 1761,
+            "y": 1250,
+            "w": 61,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Regex Converter",
+          "role": "link",
+          "rect": {
+            "x": 1821,
+            "y": 1250,
+            "w": 223,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "W6KiV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Quick Reference",
+          "role": "other",
+          "rect": {
+            "x": 1745,
+            "y": 1210,
+            "w": 733,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "tv8Jw daWRx X_MCI iPDGb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "Reference category",
+          "role": "combo_box",
+          "rect": {
+            "x": 1761,
+            "y": 1273,
+            "w": 409,
+            "h": 47
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "base-ui-_r_5i_",
+          "class": "IDamd C6U5L xOgjl HGNHW QhzHN",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "A single character of: a, b or c [abc]",
+          "role": "button",
+          "rect": {
+            "x": 1745,
+            "y": 1327,
+            "w": 703,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5l_",
+          "class": "C6U5L tEO7W HDxFb aZSvC bUSFv",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "A character except: a, b or c [^abc]",
+          "role": "button",
+          "rect": {
+            "x": 1745,
+            "y": 1392,
+            "w": 703,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5m_",
+          "class": "C6U5L tEO7W HDxFb aZSvC bUSFv",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "A character in the range: a-z [a-z]",
+          "role": "button",
+          "rect": {
+            "x": 1745,
+            "y": 1458,
+            "w": 703,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5n_",
+          "class": "C6U5L tEO7W HDxFb aZSvC bUSFv",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "A character not in the range: a-z [^a-z]",
+          "role": "button",
+          "rect": {
+            "x": 1745,
+            "y": 1523,
+            "w": 703,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5o_",
+          "class": "C6U5L tEO7W HDxFb aZSvC bUSFv",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "A character in the range: a-z or A-Z [a-zA-Z]",
+          "role": "button",
+          "rect": {
+            "x": 1745,
+            "y": 1589,
+            "w": 703,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_5p_",
+          "class": "C6U5L tEO7W HDxFb aZSvC bUSFv",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "Explanation",
+          "role": "button",
+          "rect": {
+            "x": 2504,
+            "y": 330,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2s_",
+          "class": "C6U5L byMSi KMTIT _lDbY vv96O",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "Details sections"
+        },
+        {
+          "name": "Diagram",
+          "role": "button",
+          "rect": {
+            "x": 2504,
+            "y": 410,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2u_",
+          "class": "C6U5L byMSi KMTIT _lDbY vv96O",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Details sections"
+        },
+        {
+          "name": "Match Information",
+          "role": "button",
+          "rect": {
+            "x": 2504,
+            "y": 490,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_30_",
+          "class": "C6U5L byMSi KMTIT _lDbY vv96O",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "Details sections"
+        },
+        {
+          "name": "Quick Reference",
+          "role": "button",
+          "rect": {
+            "x": 2504,
+            "y": 570,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_32_",
+          "class": "C6U5L byMSi KMTIT _lDbY vv96O",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "Details sections"
+        },
+        {
+          "name": "AI Assistant",
+          "role": "button",
+          "rect": {
+            "x": 2504,
+            "y": 650,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_34_",
+          "class": "C6U5L byMSi KMTIT _lDbY vv96O",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Details sections"
+        },
+        {
+          "name": "Regex delimiter",
+          "role": "button",
+          "rect": {
+            "x": 636,
+            "y": 395,
+            "w": 67,
+            "h": 79
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_39_",
+          "class": "C6U5L rL38g",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Regex options",
+          "role": "button",
+          "rect": {
+            "x": 1555,
+            "y": 395,
+            "w": 59,
+            "h": 79
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_3n_",
+          "class": "C6U5L iavBR",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Copy to clipboard",
+          "role": "button",
+          "rect": {
+            "x": 1631,
+            "y": 395,
+            "w": 79,
+            "h": 79
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_3r_",
+          "class": "C6U5L Tbe4j OAVUl tK5iV qUIkn w8AO0",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Input 1",
+          "role": "tab",
+          "rect": {
+            "x": 638,
+            "y": 503,
+            "w": 384,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "base-ui-_r_41_",
+          "class": "C6U5L U19b9 csJDS",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true
+        },
+        {
+          "name": "Tab actions",
+          "role": "button",
+          "rect": {
+            "x": 960,
+            "y": 506,
+            "w": 62,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_46_",
+          "class": "C6U5L Tbe4j s_nse qUIkn f0GjI",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "regex101 v14.6.3 is here!",
+          "role": "other",
+          "rect": {
+            "x": 1944,
+            "y": 1392,
+            "w": 510,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "_r_55_",
+          "class": "hTlFu",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "regex101 v14.6.3 is here!"
+        },
+        {
+          "name": "Explore the latest changes and improvements.",
+          "role": "other",
+          "rect": {
+            "x": 1944,
+            "y": 1438,
+            "w": 407,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "regex101 v14.6.3 is here!"
+        },
+        {
+          "name": "View changelog",
+          "role": "button",
+          "rect": {
+            "x": 1944,
+            "y": 1527,
+            "w": 215,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_57_",
+          "class": "C6U5L hkevj dRDd2 KQttJ",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "regex101 v14.6.3 is here!"
+        },
+        {
+          "name": "Reorder Explanation",
+          "role": "button",
+          "rect": {
+            "x": 1761,
+            "y": 336,
+            "w": 522,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "C6U5L QP15B gFwrv",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Copy explanation",
+          "role": "button",
+          "rect": {
+            "x": 2372,
+            "y": 331,
+            "w": 45,
+            "h": 46
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_28_",
+          "class": "C6U5L Tbe4j OAVUl tK5iV nbeZ1",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Minimize Explanation",
+          "role": "button",
+          "rect": {
+            "x": 2425,
+            "y": 331,
+            "w": 45,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2c_",
+          "class": "C6U5L Tbe4j OAVUl nbeZ1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Explanation"
+        },
+        {
+          "name": "Reorder Match Information",
+          "role": "button",
+          "rect": {
+            "x": 1761,
+            "y": 776,
+            "w": 595,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "C6U5L QP15B gFwrv",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Export Matches",
+          "role": "button",
+          "rect": {
+            "x": 2372,
+            "y": 771,
+            "w": 45,
+            "h": 46
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2k_",
+          "class": "C6U5L Tbe4j OAVUl tK5iV nbeZ1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Minimize Match Information",
+          "role": "button",
+          "rect": {
+            "x": 2425,
+            "y": 771,
+            "w": 45,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2m_",
+          "class": "C6U5L Tbe4j OAVUl nbeZ1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Match Information"
+        },
+        {
+          "name": "Reorder Quick Reference",
+          "role": "button",
+          "rect": {
+            "x": 1761,
+            "y": 1216,
+            "w": 595,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "C6U5L QP15B gFwrv",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "Search reference",
+          "role": "button",
+          "rect": {
+            "x": 2372,
+            "y": 1211,
+            "w": 45,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2o_",
+          "class": "C6U5L Tbe4j OAVUl nbeZ1",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "Minimize Quick Reference",
+          "role": "button",
+          "rect": {
+            "x": 2425,
+            "y": 1211,
+            "w": 45,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_2q_",
+          "class": "C6U5L Tbe4j OAVUl nbeZ1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "Frequently Used Tokens",
+          "role": "other",
+          "rect": {
+            "x": 1807,
+            "y": 1278,
+            "w": 325,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "25 tokens",
+          "role": "other",
+          "rect": {
+            "x": 2348,
+            "y": 1282,
+            "w": 114,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Quick Reference"
+        },
+        {
+          "name": "/",
+          "role": "other",
+          "rect": {
+            "x": 686,
+            "y": 415,
+            "w": 17,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "/",
+          "role": "other",
+          "rect": {
+            "x": 1555,
+            "y": 415,
+            "w": 17,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "gm",
+          "role": "other",
+          "rect": {
+            "x": 1580,
+            "y": 415,
+            "w": 34,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 718,
+            "y": 411,
+            "w": 822,
+            "h": 47
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "",
+          "class": "cm-content cm-lineWrapping",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 652,
+            "y": 610,
+            "w": 1042,
+            "h": 931
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "",
+          "class": "cm-content cm-lineWrapping",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": "Find",
+          "role": "button",
+          "rect": {
+            "x": 652,
+            "y": 1549,
+            "w": 30,
+            "h": 31
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_4t_",
+          "class": "C6U5L Tbe4j qUIkn",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": "·",
+          "role": "other",
+          "rect": {
+            "x": 1614,
+            "y": 1549,
+            "w": 8,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": "Line Separator: LF",
+          "role": "button",
+          "rect": {
+            "x": 1629,
+            "y": 1548,
+            "w": 65,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_53_",
+          "class": "C6U5L hkevj dRDd2 KQttJ ZM8nh",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": "Line 1, column 1",
+          "role": "other",
+          "rect": {
+            "x": 1419,
+            "y": 1549,
+            "w": 188,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": "Insert your ",
+          "role": "other",
+          "rect": {
+            "x": 722,
+            "y": 415,
+            "w": 203,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Change regex flavor: PCRE2 (PHP)",
+          "role": "button",
+          "rect": {
+            "x": 924,
+            "y": 411,
+            "w": 186,
+            "h": 47
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "base-ui-_r_3f_",
+          "class": "C6U5L hkevj dRDd2 KQttJ U6RYF",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": " regular expression here",
+          "role": "other",
+          "rect": {
+            "x": 1109,
+            "y": 415,
+            "w": 404,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Insert your test string here, drop a file, or ",
+          "role": "other",
+          "rect": {
+            "x": 656,
+            "y": 614,
+            "w": 773,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": "browse files",
+          "role": "button",
+          "rect": {
+            "x": 1428,
+            "y": 610,
+            "w": 203,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "C6U5L hkevj dRDd2 KQttJ gxFOJ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        },
+        {
+          "name": ". Add more test strings to try different cases.",
+          "role": "other",
+          "rect": {
+            "x": 656,
+            "y": 614,
+            "w": 992,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Input 1"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Flavor: PCRE2 (PHP)"
+      }
+    ]
+  ]
+}

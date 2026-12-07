@@ -1,0 +1,1051 @@
+{
+  "version": 1,
+  "id": "calculator-currency",
+  "goal": "how do I convert dollars to euros",
+  "app": {
+    "exe": "ApplicationFrameHost.exe",
+    "name": "Calculator",
+    "version": "",
+    "store": true
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Calculator",
+      "window": {
+        "x": 1144,
+        "y": 147,
+        "w": 644,
+        "h": 1067
+      },
+      "frames": [
+        {
+          "x": 1144,
+          "y": 147,
+          "w": 644,
+          "h": 1067
+        },
+        {
+          "x": 1144,
+          "y": 147,
+          "w": 644,
+          "h": 1067
+        }
+      ],
+      "selection": null,
+      "nodes": [
+        {
+          "name": "Calculator",
+          "role": "other",
+          "rect": {
+            "x": 1133,
+            "y": 147,
+            "w": 666,
+            "h": 1078
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "ApplicationFrameWindow",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Calculator",
+          "role": "other",
+          "rect": {
+            "x": 1410,
+            "y": 148,
+            "w": 376,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "TitleBar",
+          "class": "ApplicationFrameTitleBarWindow",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Calculator",
+          "role": "other",
+          "rect": {
+            "x": 1146,
+            "y": 148,
+            "w": 640,
+            "h": 1064
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Windows.UI.Core.CoreWindow",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Minimize Calculator",
+          "role": "button",
+          "rect": {
+            "x": 1510,
+            "y": 148,
+            "w": 92,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "Minimize",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Maximize Calculator",
+          "role": "button",
+          "rect": {
+            "x": 1602,
+            "y": 148,
+            "w": 92,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "Maximize",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Close Calculator",
+          "role": "button",
+          "rect": {
+            "x": 1694,
+            "y": 148,
+            "w": 92,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "Close",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Calculator",
+          "role": "other",
+          "rect": {
+            "x": 1242,
+            "y": 164,
+            "w": 109,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "AppName",
+          "class": "TextBlock",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Open Navigation",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 224,
+            "w": 80,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "TogglePaneButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Standard Calculator mode",
+          "role": "other",
+          "rect": {
+            "x": 1242,
+            "y": 230,
+            "w": 164,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "Header",
+          "class": "TextBlock",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Keep on top",
+          "role": "button",
+          "rect": {
+            "x": 1426,
+            "y": 228,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "NormalAlwaysOnTopButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Display is 0",
+          "role": "other",
+          "rect": {
+            "x": 1146,
+            "y": 354,
+            "w": 640,
+            "h": 150
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "CalculatorResults",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Open history flyout",
+          "role": "button",
+          "rect": {
+            "x": 1706,
+            "y": 228,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "HistoryButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Memory controls",
+          "role": "other",
+          "rect": {
+            "x": 1154,
+            "y": 506,
+            "w": 624,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "MemoryPanel",
+          "class": "NamedContainerAutomationPeer",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Display controls",
+          "role": "other",
+          "rect": {
+            "x": 1154,
+            "y": 572,
+            "w": 624,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "DisplayControls",
+          "class": "NamedContainerAutomationPeer",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Standard functions",
+          "role": "other",
+          "rect": {
+            "x": 1154,
+            "y": 678,
+            "w": 467,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "StandardFunctions",
+          "class": "NamedContainerAutomationPeer",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Standard operators",
+          "role": "other",
+          "rect": {
+            "x": 1625,
+            "y": 678,
+            "w": 153,
+            "h": 526
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "StandardOperators",
+          "class": "NamedContainerAutomationPeer",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Number pad",
+          "role": "other",
+          "rect": {
+            "x": 1154,
+            "y": 784,
+            "w": 467,
+            "h": 420
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "NumberPad",
+          "class": "NamedContainerAutomationPeer",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Positive negative",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 1102,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "negateButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Calculator"
+        },
+        {
+          "name": "Clear all memory",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 506,
+            "w": 100,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "ClearMemoryButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Memory controls"
+        },
+        {
+          "name": "Memory recall",
+          "role": "button",
+          "rect": {
+            "x": 1258,
+            "y": 506,
+            "w": 101,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "MemRecall",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Memory controls"
+        },
+        {
+          "name": "Memory add",
+          "role": "button",
+          "rect": {
+            "x": 1363,
+            "y": 506,
+            "w": 100,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "MemPlus",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Memory controls"
+        },
+        {
+          "name": "Memory subtract",
+          "role": "button",
+          "rect": {
+            "x": 1467,
+            "y": 506,
+            "w": 101,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "MemMinus",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Memory controls"
+        },
+        {
+          "name": "Memory store",
+          "role": "button",
+          "rect": {
+            "x": 1572,
+            "y": 506,
+            "w": 100,
+            "h": 62
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "memButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Memory controls"
+        },
+        {
+          "name": "Open memory flyout",
+          "role": "button",
+          "rect": {
+            "x": 1677,
+            "y": 506,
+            "w": 101,
+            "h": 62
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "MemoryButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Memory controls"
+        },
+        {
+          "name": "Percent",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 572,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "percentButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Display controls"
+        },
+        {
+          "name": "Clear entry",
+          "role": "button",
+          "rect": {
+            "x": 1311,
+            "y": 572,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "clearEntryButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Display controls"
+        },
+        {
+          "name": "Clear",
+          "role": "button",
+          "rect": {
+            "x": 1468,
+            "y": 572,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "clearButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Display controls"
+        },
+        {
+          "name": "Backspace",
+          "role": "button",
+          "rect": {
+            "x": 1625,
+            "y": 572,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "backSpaceButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Display controls"
+        },
+        {
+          "name": "Reciprocal",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 678,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "invertButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard functions"
+        },
+        {
+          "name": "Square",
+          "role": "button",
+          "rect": {
+            "x": 1311,
+            "y": 678,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "xpower2Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard functions"
+        },
+        {
+          "name": "Square root",
+          "role": "button",
+          "rect": {
+            "x": 1468,
+            "y": 678,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "squareRootButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard functions"
+        },
+        {
+          "name": "Divide by",
+          "role": "button",
+          "rect": {
+            "x": 1625,
+            "y": 678,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "divideButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard operators"
+        },
+        {
+          "name": "Multiply by",
+          "role": "button",
+          "rect": {
+            "x": 1625,
+            "y": 784,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "multiplyButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard operators"
+        },
+        {
+          "name": "Minus",
+          "role": "button",
+          "rect": {
+            "x": 1625,
+            "y": 890,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "minusButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard operators"
+        },
+        {
+          "name": "Plus",
+          "role": "button",
+          "rect": {
+            "x": 1625,
+            "y": 996,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "plusButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard operators"
+        },
+        {
+          "name": "Equals",
+          "role": "button",
+          "rect": {
+            "x": 1625,
+            "y": 1102,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "equalButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Standard operators"
+        },
+        {
+          "name": "Zero",
+          "role": "button",
+          "rect": {
+            "x": 1311,
+            "y": 1102,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num0Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "One",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 996,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num1Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Two",
+          "role": "button",
+          "rect": {
+            "x": 1311,
+            "y": 996,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num2Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Three",
+          "role": "button",
+          "rect": {
+            "x": 1468,
+            "y": 996,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num3Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Four",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 890,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num4Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Five",
+          "role": "button",
+          "rect": {
+            "x": 1311,
+            "y": 890,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num5Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Six",
+          "role": "button",
+          "rect": {
+            "x": 1468,
+            "y": 890,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num6Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Seven",
+          "role": "button",
+          "rect": {
+            "x": 1154,
+            "y": 784,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num7Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Eight",
+          "role": "button",
+          "rect": {
+            "x": 1311,
+            "y": 784,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num8Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Nine",
+          "role": "button",
+          "rect": {
+            "x": 1468,
+            "y": 784,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "num9Button",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        },
+        {
+          "name": "Decimal separator",
+          "role": "button",
+          "rect": {
+            "x": 1468,
+            "y": 1102,
+            "w": 153,
+            "h": 102
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "decimalSeparatorButton",
+          "class": "Button",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Number pad"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Open Navigation"
+      }
+    ]
+  ]
+}

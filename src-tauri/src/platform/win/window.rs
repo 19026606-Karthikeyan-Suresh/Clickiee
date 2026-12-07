@@ -60,8 +60,25 @@ impl Source {
         &self.title
     }
 
+    fn is_browser(&self) -> bool {
+        BROWSERS.iter().any(|name| self.exe.eq_ignore_ascii_case(name))
+    }
+
+    /// The website open in a browser window, for planning; "" for any other
+    /// app and for the browser's own pages. Call it on a blocking thread.
+    pub fn web_place(&self) -> String {
+        if !self.is_browser() {
+            return String::new();
+        }
+        cached_url(self)
+            .or_else(|| with_uia(|uia| unsafe { browser_url(uia, self) }).inspect(|url| remember_url(self, url)))
+            .map(|url| crate::walkthrough::web_place(&privacy::site(crate::walkthrough::address_start(&url))))
+            .unwrap_or_default()
+    }
+
     /// Which app this is: its name (scrubbed) and version, for planning. The
-    /// program's path is read here and goes no further.
+    /// program's path is read here and goes no further. The website is left
+    /// out: see [`Self::web_place`].
     pub fn app_info(&self) -> AppInfo {
         let plain = |name: String| AppInfo { exe: self.exe.clone(), name, ..AppInfo::default() };
         let stem = self.exe.trim_end_matches(".exe").trim_end_matches(".EXE").to_owned();
@@ -227,10 +244,7 @@ impl Source {
         if privacy::blocked(&self.exe, &self.title, "", extra) {
             return Err(BLOCKED.into());
         }
-        if BROWSERS
-            .iter()
-            .any(|name| self.exe.eq_ignore_ascii_case(name))
-        {
+        if self.is_browser() {
             let url = cached_url(self)
                 .or_else(|| get_url(self).inspect(|url| remember_url(self, url)))
                 .ok_or("Capture paused: Browser address could not be checked.")?;

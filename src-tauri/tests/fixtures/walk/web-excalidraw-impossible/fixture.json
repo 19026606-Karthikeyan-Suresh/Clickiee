@@ -1,0 +1,1237 @@
+{
+  "version": 1,
+  "id": "web-excalidraw-impossible",
+  "goal": "how do I save my drawing as a picture",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "excalidraw.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Excalidraw Whiteboard - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Excalidraw Whiteboard - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1926,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Excalidraw Whiteboard - High memory usage - 879 MB",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true
+        },
+        {
+          "name": "Install Excalidraw",
+          "role": "button",
+          "rect": {
+            "x": 2292,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Excalidraw",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 236,
+            "w": 2,
+            "h": 3
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "visually-hidden",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Your drawings are saved in your browser's storage.",
+          "role": "other",
+          "rect": {
+            "x": 872,
+            "y": 713,
+            "w": 888,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Browser storage can be cleared unexpectedly.",
+          "role": "other",
+          "rect": {
+            "x": 915,
+            "y": 756,
+            "w": 802,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Save your work to a file regularly to avoid losing it.",
+          "role": "other",
+          "rect": {
+            "x": 860,
+            "y": 800,
+            "w": 912,
+            "h": 46
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Open Ctrl+O",
+          "role": "button",
+          "rect": {
+            "x": 1016,
+            "y": 908,
+            "w": 600,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "welcome-screen-menu-item ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Help ?",
+          "role": "button",
+          "rect": {
+            "x": 1016,
+            "y": 996,
+            "w": 600,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "welcome-screen-menu-item ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Live collaboration...",
+          "role": "button",
+          "rect": {
+            "x": 1016,
+            "y": 1084,
+            "w": 600,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "welcome-screen-menu-item ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign up",
+          "role": "link",
+          "rect": {
+            "x": 1016,
+            "y": 1172,
+            "w": 600,
+            "h": 90
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "welcome-screen-menu-item ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Shapes",
+          "role": "other",
+          "rect": {
+            "x": 774,
+            "y": 226,
+            "w": 1084,
+            "h": 88
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Try Excalidraw+ 14-day free trial",
+          "role": "link",
+          "rect": {
+            "x": 2044,
+            "y": 226,
+            "w": 295,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "plus-banner",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Share",
+          "role": "button",
+          "rect": {
+            "x": 2362,
+            "y": 226,
+            "w": 108,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "excalidraw-button collab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Library",
+          "role": "button",
+          "rect": {
+            "x": 2494,
+            "y": 226,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "sidebar-trigger__label-element",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "To move canvas, hold ",
+          "role": "other",
+          "rect": {
+            "x": 898,
+            "y": 338,
+            "w": 219,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Scroll wheel",
+          "role": "other",
+          "rect": {
+            "x": 1126,
+            "y": 345,
+            "w": 133,
+            "h": 23
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": " or ",
+          "role": "other",
+          "rect": {
+            "x": 1268,
+            "y": 338,
+            "w": 31,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Space",
+          "role": "other",
+          "rect": {
+            "x": 1308,
+            "y": 345,
+            "w": 56,
+            "h": 23
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": " while dragging, or use the hand tool",
+          "role": "other",
+          "rect": {
+            "x": 1373,
+            "y": 338,
+            "w": 361,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Shapes",
+          "role": "other",
+          "rect": {
+            "x": 1315,
+            "y": 273,
+            "w": 2,
+            "h": 3
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "Sb2_QXMO8jk5urvzLnE-U-shapes-title",
+          "class": "visually-hidden",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Keep selected tool active after drawing",
+          "role": "button",
+          "rect": {
+            "x": 782,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium ToolIcon__lock",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Hand (panning tool)",
+          "role": "button",
+          "rect": {
+            "x": 880,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Selection",
+          "role": "button",
+          "rect": {
+            "x": 960,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Rectangle",
+          "role": "button",
+          "rect": {
+            "x": 1040,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Diamond",
+          "role": "button",
+          "rect": {
+            "x": 1120,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Ellipse",
+          "role": "button",
+          "rect": {
+            "x": 1200,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Arrow",
+          "role": "button",
+          "rect": {
+            "x": 1280,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Line",
+          "role": "button",
+          "rect": {
+            "x": 1360,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Draw",
+          "role": "button",
+          "rect": {
+            "x": 1440,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Text",
+          "role": "button",
+          "rect": {
+            "x": 1520,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Sticky note",
+          "role": "button",
+          "rect": {
+            "x": 1600,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Eraser",
+          "role": "button",
+          "rect": {
+            "x": 1680,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "More tools",
+          "role": "button",
+          "rect": {
+            "x": 1778,
+            "y": 234,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "radix-:r0:",
+          "class": "dropdown-menu-button App-toolbar__extra-tools-trigger zen-mode-transition",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Shapes"
+        },
+        {
+          "name": "Canvas actions",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 1534,
+            "w": 356,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Blog post on end-to-end encryption in Excalidraw",
+          "role": "link",
+          "rect": {
+            "x": 2436,
+            "y": 1550,
+            "w": 39,
+            "h": 40
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "encrypted-icon tooltip",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Help",
+          "role": "button",
+          "rect": {
+            "x": 2494,
+            "y": 1534,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "help-icon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Drawing canvas",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 10
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Canvas actions",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 1573,
+            "w": 2,
+            "h": 3
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "Sb2_QXMO8jk5urvzLnE-U-canvasActions-title",
+          "class": "visually-hidden",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Canvas actions"
+        },
+        {
+          "name": "Zoom: 100%",
+          "role": "button",
+          "rect": {
+            "x": 66,
+            "y": 1534,
+            "w": 120,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "radix-:r2:",
+          "class": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Canvas actions"
+        },
+        {
+          "name": "Minimap",
+          "role": "button",
+          "rect": {
+            "x": 186,
+            "y": 1534,
+            "w": 72,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium minimap-toggle-button",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Canvas actions"
+        },
+        {
+          "name": "Undo",
+          "role": "button",
+          "rect": {
+            "x": 277,
+            "y": 1534,
+            "w": 73,
+            "h": 72
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Canvas actions"
+        },
+        {
+          "name": "Redo",
+          "role": "button",
+          "rect": {
+            "x": 349,
+            "y": 1534,
+            "w": 73,
+            "h": 72
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Canvas actions"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": []
+}

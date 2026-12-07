@@ -1,0 +1,983 @@
+{
+  "version": 1,
+  "id": "web-npm-account",
+  "goal": "how do I make an account",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "npmjs.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "npm | Home - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "npm | Home - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "npm | Home - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 20,
+            "w": 2564,
+            "h": 1618
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "BrowserRootView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1918,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "npm | Home",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Site notifications",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2534,
+            "h": 122
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "_1a444dba list ma0 pa0 tr z-999",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "⚠️",
+          "role": "other",
+          "rect": {
+            "x": 98,
+            "y": 223,
+            "w": 66,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Site notifications"
+        },
+        {
+          "name": "Close notification",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 226,
+            "w": 48,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "_20f34b9b ma0 f3 fw6",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Site notifications"
+        },
+        {
+          "name": "skip to:",
+          "role": "other",
+          "rect": {
+            "x": 898,
+            "y": 131,
+            "w": 98,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "skip to content",
+          "role": "link",
+          "rect": {
+            "x": 1015,
+            "y": 131,
+            "w": 104,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "d6d0dbcf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "skip to package search",
+          "role": "link",
+          "rect": {
+            "x": 1138,
+            "y": 131,
+            "w": 206,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "d6d0dbcf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "skip to sign in",
+          "role": "link",
+          "rect": {
+            "x": 1363,
+            "y": 131,
+            "w": 88,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "d6d0dbcf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Light mode — click for dark",
+          "role": "button",
+          "rect": {
+            "x": 98,
+            "y": 369,
+            "w": 56,
+            "h": 49
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "_3c64022e flex items-center pointer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Product Navigation",
+          "role": "other",
+          "rect": {
+            "x": 178,
+            "y": 351,
+            "w": 679,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "_4a5f2a79 db w-100 w-auto-ns truncate",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "npm",
+          "role": "other",
+          "rect": {
+            "x": 98,
+            "y": 471,
+            "w": 62,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Npm",
+          "role": "link",
+          "rect": {
+            "x": 98,
+            "y": 521,
+            "w": 140,
+            "h": 55
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Search packages",
+          "role": "combo_box",
+          "rect": {
+            "x": 390,
+            "y": 501,
+            "w": 1408,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "_390acbc5 f5 fw3 black relative",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Search",
+          "role": "button",
+          "rect": {
+            "x": 1809,
+            "y": 489,
+            "w": 234,
+            "h": 105
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "_0da775bb bn pv2 ph4 f6 white pointer bn pv2 ph4 f6 white pointer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Sign Up",
+          "role": "link",
+          "rect": {
+            "x": 2106,
+            "y": 489,
+            "w": 224,
+            "h": 99
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "signup",
+          "class": "_9752c8b3 pa2 lh-copy br2 f6 no-underline fw5 black dim ph3 mr3",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Sign In",
+          "role": "link",
+          "rect": {
+            "x": 2361,
+            "y": 509,
+            "w": 111,
+            "h": 59
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "signin",
+          "class": "_352269a0 pa1 lh-copy br2 f6 no-underline fw5 black dim",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Build amazing things",
+          "role": "other",
+          "rect": {
+            "x": 565,
+            "y": 866,
+            "w": 1472,
+            "h": 401
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "f-subheadline-m f-subheadline-l f1 lh-title fde13d93",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Take your JavaScript development up a notch",
+          "role": "other",
+          "rect": {
+            "x": 789,
+            "y": 1577,
+            "w": 1024,
+            "h": 181
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "f2-l f3 lh-title",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "npm | Home - Google Chrome"
+        },
+        {
+          "name": "Pro",
+          "role": "list_item",
+          "rect": {
+            "x": 178,
+            "y": 351,
+            "w": 99,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "dib",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Teams",
+          "role": "list_item",
+          "rect": {
+            "x": 276,
+            "y": 351,
+            "w": 151,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "dib",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Pricing",
+          "role": "list_item",
+          "rect": {
+            "x": 426,
+            "y": 351,
+            "w": 153,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "dib",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Documentation",
+          "role": "list_item",
+          "rect": {
+            "x": 578,
+            "y": 351,
+            "w": 279,
+            "h": 85
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "dib",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Pro",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 357,
+            "w": 87,
+            "h": 73
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-pro-link",
+          "class": "c6c55db4 no-underline f6-ns f7 fw5 dim pr2 pl2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Teams",
+          "role": "link",
+          "rect": {
+            "x": 282,
+            "y": 357,
+            "w": 139,
+            "h": 73
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-teams-link",
+          "class": "c6c55db4 no-underline f6-ns f7 fw5 dim pr2 pl2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Pricing",
+          "role": "link",
+          "rect": {
+            "x": 432,
+            "y": 357,
+            "w": 141,
+            "h": 73
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-pricing-link",
+          "class": "c6c55db4 no-underline f6-ns f7 fw5 dim pr2 pl2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        },
+        {
+          "name": "Documentation",
+          "role": "link",
+          "rect": {
+            "x": 584,
+            "y": 357,
+            "w": 267,
+            "h": 73
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-docs-link",
+          "class": "c6c55db4 no-underline f6-ns f7 fw5 dim pr2 pl2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Product Navigation"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Sign Up"
+      }
+    ]
+  ]
+}

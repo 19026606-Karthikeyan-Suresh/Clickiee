@@ -1,0 +1,1287 @@
+{
+  "version": 1,
+  "id": "web-desmos-zoom",
+  "goal": "how do I make the graph bigger",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "desmos.com/calculator"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Desmos | Graphing Calculator - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Desmos | Graphing Calculator - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Desmos | Graphing Calculator - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 20,
+            "w": 2564,
+            "h": 1618
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "BrowserRootView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1686,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Desmos | Graphing Calculator",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true
+        },
+        {
+          "name": "Ask Google",
+          "role": "button",
+          "rect": {
+            "x": 2052,
+            "y": 122,
+            "w": 216,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Untitled Graph",
+          "role": "other",
+          "rect": {
+            "x": 144,
+            "y": 221,
+            "w": 207,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Desmos Logo",
+          "role": "link",
+          "rect": {
+            "x": 1109,
+            "y": 213,
+            "w": 414,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "dcg-home-link",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Log In",
+          "role": "button",
+          "rect": {
+            "x": 1871,
+            "y": 203,
+            "w": 133,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-sign-in dcg-action-login dcg-btn-white-outline",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign Up",
+          "role": "button",
+          "rect": {
+            "x": 2019,
+            "y": 203,
+            "w": 155,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-create-account dcg-btn dcg-btn-blue dcg-action-createaccount",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Desmos Graphing Calculator",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 286,
+            "w": 2564,
+            "h": 1352
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "dcg-container dcg-tap-container touchtracking_id_1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Open File (ctrl+o)",
+          "role": "button",
+          "rect": {
+            "x": 38,
+            "y": 193,
+            "w": 80,
+            "h": 92
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-action-opendrawer dcg-header-btn",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Save",
+          "role": "button",
+          "rect": {
+            "x": 374,
+            "y": 205,
+            "w": 130,
+            "h": 69
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-action-save dcg-save-button tooltip-offset dcg-disabled",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Desmos Logo",
+          "role": "other",
+          "rect": {
+            "x": 1209,
+            "y": 213,
+            "w": 214,
+            "h": 44
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "svg-desmos",
+          "class": "dcg-desmos-svg-logo",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Math Art Contest",
+          "role": "button",
+          "rect": {
+            "x": 2194,
+            "y": 193,
+            "w": 80,
+            "h": 92
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--9e8910f6-9e34-4e2f-95d3-a308788590c9",
+          "class": "dcg-unstyled-button dcg-header-btn dcg-action-contest dcg-tooltip dcg-popover-wi",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Share Graph",
+          "role": "button",
+          "rect": {
+            "x": 2274,
+            "y": 193,
+            "w": 80,
+            "h": 92
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--22aa2091-fc1a-4ed0-9d39-12401b4a9caf",
+          "class": "dcg-unstyled-button dcg-header-btn dcg-action-share dcg-tooltip dcg-popover-with",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Help",
+          "role": "button",
+          "rect": {
+            "x": 2354,
+            "y": 193,
+            "w": 80,
+            "h": 92
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--50452369-baac-45d6-a760-27f8d1a05a39",
+          "class": "dcg-unstyled-button dcg-header-btn dcg-action-help dcg-tooltip dcg-popover-with-",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Language",
+          "role": "button",
+          "rect": {
+            "x": 2434,
+            "y": 193,
+            "w": 80,
+            "h": 92
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--eeb93461-fca0-49be-95ed-1a485d025f2c",
+          "class": "dcg-unstyled-button dcg-header-btn dcg-action-preferences dcg-tooltip dcg-popove",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Tools",
+          "role": "button",
+          "rect": {
+            "x": 2514,
+            "y": 193,
+            "w": 80,
+            "h": 92
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--b562983f-f4ff-4735-b087-18a1c2268577",
+          "class": "dcg-unstyled-button dcg-header-btn dcg-action-current-tool dcg-tooltip dcg-popov",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Expression Bar",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 286,
+            "w": 833,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "dcg-expression-top-bar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Desmos Graphing Calculator"
+        },
+        {
+          "name": "Expression List",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 382,
+            "w": 831,
+            "h": 1256
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "dcg-expressionlist",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Desmos Graphing Calculator"
+        },
+        {
+          "name": "Graph Settings Controls",
+          "role": "other",
+          "rect": {
+            "x": 2514,
+            "y": 296,
+            "w": 74,
+            "h": 230
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "dcg-pillbox-container",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Desmos Graphing Calculator"
+        },
+        {
+          "name": "keypad",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 286,
+            "w": 2564,
+            "h": 1352
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "dcg-keypad dcg-keypad-interaction-container",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Desmos Graphing Calculator"
+        },
+        {
+          "name": "2",
+          "role": "other",
+          "rect": {
+            "x": 38,
+            "y": 494,
+            "w": 12,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Powered by Desmos",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 1548,
+            "w": 831,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "dcg-powered-by",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Zoom",
+          "role": "other",
+          "rect": {
+            "x": 2514,
+            "y": 380,
+            "w": 74,
+            "h": 146
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "dcg-zoominout-pillbox dcg-btn-flat-gray dcg-btn-flat-gray-group dcg-group-vertic",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Graph Settings Controls"
+        },
+        {
+          "name": "Add Item",
+          "role": "button",
+          "rect": {
+            "x": 42,
+            "y": 294,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--ea95adbe-c2f3-48f4-8696-92970a04ec3b",
+          "class": "dcg-icon-btn dcg-add-expression-btn dcg-action-add-expression dcg-do-blur dcg-po",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Expression Bar"
+        },
+        {
+          "name": "Undo",
+          "role": "button",
+          "rect": {
+            "x": 337,
+            "y": 294,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-action-undo dcg-icon-btn dcg-disabled",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression Bar"
+        },
+        {
+          "name": "Redo",
+          "role": "button",
+          "rect": {
+            "x": 413,
+            "y": 294,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-action-redo dcg-icon-btn dcg-disabled",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression Bar"
+        },
+        {
+          "name": "Edit Expression List",
+          "role": "button",
+          "rect": {
+            "x": 700,
+            "y": 294,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-icon-btn dcg-action-toggle-edit",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression Bar"
+        },
+        {
+          "name": "Hide Expression List",
+          "role": "button",
+          "rect": {
+            "x": 776,
+            "y": 294,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-resize-list-btn dcg-action-hideexpressions dcg-icon-btn",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression Bar"
+        },
+        {
+          "name": "Expression 1",
+          "role": "list_item",
+          "rect": {
+            "x": 34,
+            "y": 380,
+            "w": 831,
+            "h": 113
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "dcg-do-not-blur dcg-expressionitem dcg-mathitem dcg-selected",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "powered by",
+          "role": "other",
+          "rect": {
+            "x": 387,
+            "y": 1546,
+            "w": 125,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Powered by Desmos"
+        },
+        {
+          "name": "Graph Settings",
+          "role": "button",
+          "rect": {
+            "x": 2514,
+            "y": 296,
+            "w": 74,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "dcg-popover-anchor--83746100-1c99-4961-b923-ef32b0401660",
+          "class": "dcg-action-settings dcg-pillbox-btn-interior dcg-icon-btn dcg-btn-flat-gray dcg-",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Graph Settings Controls"
+        },
+        {
+          "name": "Show Keypad",
+          "role": "button",
+          "rect": {
+            "x": 44,
+            "y": 1544,
+            "w": 156,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-btn-flat-gray dcg-show-keypad dcg-do-not-blur",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "keypad"
+        },
+        {
+          "name": "Delete: Expression 1",
+          "role": "button",
+          "rect": {
+            "x": 802,
+            "y": 382,
+            "w": 61,
+            "h": 69
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-top-level-icon dcg-tappable",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Graphing",
+          "role": "button",
+          "rect": {
+            "x": 205,
+            "y": 1430,
+            "w": 73,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-notice__tile",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Log in",
+          "role": "button",
+          "rect": {
+            "x": 289,
+            "y": 1420,
+            "w": 104,
+            "h": 55
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-notice__link-button dcg-blue-link dcg-unstyled-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": " or ",
+          "role": "other",
+          "rect": {
+            "x": 382,
+            "y": 1430,
+            "w": 45,
+            "h": 34
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "sign up",
+          "role": "button",
+          "rect": {
+            "x": 416,
+            "y": 1420,
+            "w": 119,
+            "h": 55
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-notice__link-button dcg-blue-link dcg-unstyled-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": " to save your beautiful math!",
+          "role": "other",
+          "rect": {
+            "x": 299,
+            "y": 1430,
+            "w": 332,
+            "h": 69
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Zoom In",
+          "role": "button",
+          "rect": {
+            "x": 2516,
+            "y": 382,
+            "w": 70,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-action-zoomin dcg-pillbox-btn-interior",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Zoom"
+        },
+        {
+          "name": "Zoom Out",
+          "role": "button",
+          "rect": {
+            "x": 2516,
+            "y": 454,
+            "w": 70,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-unstyled-button dcg-action-zoomout dcg-pillbox-btn-interior",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Zoom"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 382,
+            "w": 829,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "",
+          "class": "dcg-focus-visible",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Close Message",
+          "role": "button",
+          "rect": {
+            "x": 647,
+            "y": 1416,
+            "w": 61,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "dcg-icon-remove dcg-close-notice-icon dcg-theme-light",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        },
+        {
+          "name": "Graphing",
+          "role": "other",
+          "rect": {
+            "x": 205,
+            "y": 1429,
+            "w": 73,
+            "h": 73
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "dcg-shared-product-icon dcg-icon-graphing",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Expression List"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Zoom In"
+      }
+    ]
+  ]
+}

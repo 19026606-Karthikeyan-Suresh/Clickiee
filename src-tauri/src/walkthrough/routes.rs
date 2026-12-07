@@ -144,7 +144,7 @@ mod tests {
     use super::*;
 
     fn notepad() -> AppInfo {
-        AppInfo { exe: "Notepad.exe".into(), name: "Notepad".into(), version: "11.2609.11.0".into(), store: true }
+        AppInfo { exe: "Notepad.exe".into(), name: "Notepad".into(), version: "11.2609.11.0".into(), store: true, site: String::new() }
     }
 
     fn node(id: &str, name: &str, role: Role) -> Candidate {

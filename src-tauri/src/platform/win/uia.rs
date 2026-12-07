@@ -16,6 +16,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
     collections::VecDeque,
+    rc::Rc,
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc,
@@ -1318,8 +1319,8 @@ fn find(
     Ok((found, element))
 }
 
-/// Most controls handed to the planner.
-const CONTROLS_LIMIT: usize = 60;
+/// Most controls read for planning; `matching::offer` picks the ones the planner sees.
+const CONTROLS_LIMIT: usize = 300;
 
 /// The visible menu, button, tab and similar labels in the app's windows,
 /// scrubbed, de-duplicated and capped, front window first.
@@ -1333,6 +1334,7 @@ fn controls(uia: &IUIAutomation, roots: &[isize], pid: u32, blocklist: &[String]
         .candidates
         .into_iter()
         .map(|mut node| {
+            node.within.clear();
             if matches!(node.role, Role::TextField | Role::ListItem) || node.control_type == 50020 {
                 node.name.clear();
             }
@@ -1394,12 +1396,16 @@ fn cached_text(text: Option<windows::core::BSTR>) -> String {
     text.map(|text| text.to_string().chars().take(IDENT_LIMIT).collect()).unwrap_or_default()
 }
 
+/// Control types that group others under a name: menu bar, tool bar, custom, group, window and pane.
+const AREAS: [u32; 6] = [50010, 50021, 50025, 50026, 50032, 50033];
+
 /// The `UNDER_*` bit a container of this control type adds to its descendants.
 fn under_bit(control_type: u32) -> u8 {
     match control_type {
         50014 => matching::UNDER_SCROLLBAR,
         50037 => matching::UNDER_TITLEBAR,
         50019 => matching::UNDER_TAB,
+        50030 => matching::UNDER_PAGE,
         _ => 0,
     }
 }
@@ -1418,8 +1424,8 @@ fn collect(
     let spent = |walked: &Walked, queued: usize| {
         walked.nodes + queued >= UIA_MAX_NODES || started.elapsed() > UIA_FIND_BUDGET
     };
-    let mut queue = VecDeque::from([(root, 0usize, 0u8)]);
-    while let Some((element, depth, under)) = queue.pop_front() {
+    let mut queue = VecDeque::from([(root, 0usize, 0u8, Rc::<str>::from(""))]);
+    while let Some((element, depth, under, within)) = queue.pop_front() {
         if spent(walked, 0) {
             return;
         }
@@ -1471,6 +1477,7 @@ fn collect(
                             .and_then(|pattern| pattern.CachedIsSelected())
                             .ok()
                             .map(|selected| selected.as_bool()),
+                        within: within.to_string(),
                     });
                     walked.elements.push(element.clone());
                 }
@@ -1479,6 +1486,10 @@ fn collect(
                 continue;
             }
             let below = under | under_bit(control_type);
+            let area = match name.trim() {
+                name if AREAS.contains(&control_type) && (2..=40).contains(&name.chars().count()) => Rc::from(name),
+                _ => within,
+            };
             // A provider that throws simply has no (more) children.
             let mut child = walker.GetFirstChildElementBuildCache(&element, cache).ok();
             while let Some(next) = child {
@@ -1486,7 +1497,7 @@ fn collect(
                     break;
                 }
                 child = walker.GetNextSiblingElementBuildCache(&next, cache).ok();
-                queue.push_back((next, depth + 1, below));
+                queue.push_back((next, depth + 1, below, Rc::clone(&area)));
             }
         }
     }
@@ -1633,7 +1644,8 @@ mod tests {
             display,
             window::{Layer, layers},
         },
-        walkthrough::Role,
+        services::{ai, settings::Settings},
+        walkthrough::{AppInfo, Role},
     };
 
     /// Finds a control the way a walkthrough step does and prints what it got:
@@ -1682,6 +1694,67 @@ mod tests {
         );
     }
 
+    /// The website in `source`, read on a thread of its own: this one is already set up for another kind of COM.
+    fn place(source: &Source) -> String {
+        std::thread::scope(|scope| scope.spawn(|| source.web_place()).join().unwrap())
+    }
+
+    /// The visible window named by `exe|part of the title`.
+    fn window_named(request: &str) -> Source {
+        let (exe, title) = request.split_once('|').expect("exe|title");
+        layers(display::virtual_bounds(), 64)
+            .into_iter()
+            .find_map(|layer| match layer {
+                Layer::App(source) if source.exe.eq_ignore_ascii_case(exe) && source.title().contains(title) => Some(source),
+                _ => None,
+            })
+            .expect("no visible window with that title")
+    }
+
+    /// Lists what the planner is offered for one window, read only, twice in a
+    /// row (a browser builds its page's tree only once something asks for it):
+    /// `CLICKIEE_WALK_CONTROLS="chrome.exe|part of the title" cargo test
+    /// walk_controls_live -- --ignored --nocapture`. With `CLICKIEE_WALK_GOAL`
+    /// it also plans that goal with local Ollama and looks for the first step.
+    #[test]
+    #[ignore = "inspects the live desktop"]
+    fn walk_controls_live() {
+        let Ok(request) = std::env::var("CLICKIEE_WALK_CONTROLS") else {
+            return;
+        };
+        let automation = Automation::new().unwrap();
+        let source = window_named(&request);
+        let roots: Vec<isize> = source.guided_windows().0.iter().map(Source::hwnd_isize).collect();
+        println!("site {:?}", place(&source));
+        for _ in 0..2 {
+            let started = Instant::now();
+            let list = controls(&automation.0, &roots, source.pid(), &[]).unwrap();
+            println!("{} nodes, {} controls in {:?}", list.nodes.len(), list.controls.len(), started.elapsed());
+            for control in &list.controls {
+                println!("  {} ({}){}", control.name, control.kind, if control.page { " page" } else { "" });
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+        let Ok(goal) = std::env::var("CLICKIEE_WALK_GOAL") else {
+            return;
+        };
+        let goal = crate::analysis::actions::guide::question(&goal);
+        let app = AppInfo { site: place(&source), ..source.app_info() };
+        let list = controls(&automation.0, &roots, source.pid(), &[]).unwrap();
+        let offered = matching::offer(list.controls, &goal, app.is_site(), matching::OFFERED);
+        let input = ai::PlanInput { goal: &goal, app: &app, controls: &offered, done: &[] };
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let steps = runtime.block_on(ai::route(&Settings::default(), &input)).unwrap();
+        println!("{goal} [{}]", app.describe());
+        for step in &steps {
+            println!("  {}", step.instruction);
+        }
+        match steps.first() {
+            Some(first) => println!("first step: {:?}", find(&automation.0, &roots, source.pid(), &first.target, &[]).unwrap().0),
+            None => println!("{}", runtime.block_on(ai::how_to(&Settings::default(), &input, |_| {})).unwrap()),
+        }
+    }
+
     /// Records the app you bring to the front as one screen of a walkthrough
     /// fixture. Reads only: no pattern that changes anything is called.
     ///
@@ -1689,6 +1762,9 @@ mod tests {
     /// walk_record_live -- --ignored --nocapture`, then bring the app to the
     /// front (and open the menu you want) within five seconds. The value is
     /// `fixture id|screen number|goal`.
+    ///
+    /// `CLICKIEE_RECORD_WINDOW="chrome.exe|part of the title"` records that
+    /// window at once instead, wherever it is, without a picture.
     #[test]
     #[ignore = "records the live desktop"]
     fn walk_record_live() {
@@ -1706,17 +1782,30 @@ mod tests {
         let id = parts.next().unwrap().trim().to_owned();
         let number: usize = parts.next().expect("screen number").trim().parse().expect("screen number");
         let goal = parts.next().unwrap_or("").trim().to_owned();
-        println!("Bring the app to the front and open the menu you want. Recording in 5 seconds...");
-        std::thread::sleep(std::time::Duration::from_secs(5));
-
-        let source = Source::foreground().unwrap();
-        if let Err(message) = source.guard(&[]) {
+        let named = std::env::var("CLICKIEE_RECORD_WINDOW").ok();
+        let automation = Automation::new().unwrap();
+        let source = match &named {
+            Some(window) => window_named(window),
+            None => {
+                println!("Bring the app to the front and open the menu you want. Recording in 5 seconds...");
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                Source::foreground().unwrap()
+            }
+        };
+        let guarded = if named.is_some() { source.guard_visible(&automation.0, &[]) } else { source.guard(&[]) };
+        if let Err(message) = guarded {
             println!("Not recording: {message}");
             return;
         }
-        let automation = Automation::new().unwrap();
-        let roots: Vec<isize> = source.app_windows().iter().map(Source::hwnd_isize).collect();
+        // A browser builds its page's tree only once something asks for it.
+        let roots: Vec<isize> = source.guided_windows().0.iter().map(Source::hwnd_isize).collect();
+        if !place(&source).is_empty() {
+            let _ = walk_windows(&automation.0, &roots, source.pid(), &[], "");
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+        }
+        let started = Instant::now();
         let walked = walk_windows(&automation.0, &roots, source.pid(), &[], "").unwrap();
+        println!("walked {} nodes in {:?}", walked.nodes, started.elapsed());
         let mut nodes = walked.candidates;
         for node in &mut nodes {
             if node.role == Role::TextField {
@@ -1733,7 +1822,8 @@ mod tests {
 
         let dir = Fixture::path(&id).parent().unwrap().to_path_buf();
         std::fs::create_dir_all(&dir).unwrap();
-        let image = match Native::capture_app(&source, &[]).and_then(|frame| Native::mask_scaled(frame, VISION_MAX_EDGE)) {
+        let picture = || if named.is_some() { Err("a named window is not pictured".to_owned()) } else { Ok(()) };
+        let image = match picture().and_then(|()| Native::capture_app(&source, &[])).and_then(|frame| Native::mask_scaled(frame, VISION_MAX_EDGE)) {
             Ok(masked) => {
                 let name = format!("screen-{number}.png");
                 std::fs::write(dir.join(&name), &masked.png).unwrap();
@@ -1751,7 +1841,7 @@ mod tests {
             version: 1,
             id: id.clone(),
             goal: goal.clone(),
-            app: FixtureApp { exe: exe.clone(), name: stem, version: String::new(), store: false },
+            app: FixtureApp { exe: exe.clone(), name: stem, version: String::new(), store: false, site: place(&source) },
             monitors: vec![],
             screens: vec![],
             routes: vec![],

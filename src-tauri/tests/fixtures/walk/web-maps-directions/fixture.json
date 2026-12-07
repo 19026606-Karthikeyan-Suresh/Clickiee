@@ -1,0 +1,1304 @@
+{
+  "version": 1,
+  "id": "web-maps-directions",
+  "goal": "how do I find the way to a place",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "google.com/maps"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Google Maps - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Google Maps - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Google Maps - High memory usage - 888 MB - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 20,
+            "w": 2564,
+            "h": 1618
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "BrowserRootView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1926,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Google Maps - High memory usage - 888 MB",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Install Google Maps",
+          "role": "button",
+          "rect": {
+            "x": 2292,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Google Maps",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "lbMcOd eZfyae xcUKcd y2Sqzf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps - Google Chrome"
+        },
+        {
+          "name": "Sign in",
+          "role": "link",
+          "rect": {
+            "x": 2372,
+            "y": 218,
+            "w": 170,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "gb_bb gb_je gb_gb gb_3d",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Google apps",
+          "role": "button",
+          "rect": {
+            "x": 2264,
+            "y": 219,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "gb_C",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Show Your Location",
+          "role": "button",
+          "rect": {
+            "x": 2500,
+            "y": 1354,
+            "w": 58,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Zf54rc waIsr",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Zoom in",
+          "role": "button",
+          "rect": {
+            "x": 2500,
+            "y": 1418,
+            "w": 58,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "rM8v5b FpkVFf ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Zoom out",
+          "role": "button",
+          "rect": {
+            "x": 2500,
+            "y": 1474,
+            "w": 58,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TlWmQ FpkVFf ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Browse Street View images",
+          "role": "button",
+          "rect": {
+            "x": 2270,
+            "y": 1538,
+            "w": 60,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "sHj5c a8QCmb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Show imagery",
+          "role": "button",
+          "rect": {
+            "x": 2332,
+            "y": 1538,
+            "w": 226,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "GFgdCf waIsr",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Layers",
+          "role": "other",
+          "rect": {
+            "x": 275,
+            "y": 1552,
+            "w": 65,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Layers",
+          "role": "button",
+          "rect": {
+            "x": 222,
+            "y": 1444,
+            "w": 150,
+            "h": 150
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "yHc72 qk5Wte",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "500 m",
+          "role": "button",
+          "rect": {
+            "x": 2278,
+            "y": 1613,
+            "w": 278,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "LNGekf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Search Google Maps",
+          "role": "other",
+          "rect": {
+            "x": 258,
+            "y": 256,
+            "w": 268,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Search Google Maps",
+          "role": "combo_box",
+          "rect": {
+            "x": 258,
+            "y": 248,
+            "w": 524,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "ucc-1",
+          "class": "UGojuc fontBodyMedium EmSKud lpggsf ",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Search",
+          "role": "button",
+          "rect": {
+            "x": 790,
+            "y": 226,
+            "w": 96,
+            "h": 104
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "mL3xi",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Directions",
+          "role": "button",
+          "rect": {
+            "x": 886,
+            "y": 226,
+            "w": 108,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "hArJGc vF7Cdb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Tampines",
+          "role": "other",
+          "rect": {
+            "x": 210,
+            "y": 346,
+            "w": 784,
+            "h": 200
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "m6QErb iS1Ot XiKgde ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Available search options for this area",
+          "role": "other",
+          "rect": {
+            "x": 1038,
+            "y": 220,
+            "w": 1148,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "fp2VUc",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Saved",
+          "role": "list_item",
+          "rect": {
+            "x": 34,
+            "y": 298,
+            "w": 144,
+            "h": 160
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Recents",
+          "role": "list_item",
+          "rect": {
+            "x": 34,
+            "y": 458,
+            "w": 144,
+            "h": 160
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Get app",
+          "role": "list_item",
+          "rect": {
+            "x": 34,
+            "y": 1494,
+            "w": 144,
+            "h": 112
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "bzdiDe L4t5Vb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Map data ©2026 Google",
+          "role": "other",
+          "rect": {
+            "x": 1490,
+            "y": 1613,
+            "w": 218,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Springfield",
+          "role": "button",
+          "rect": {
+            "x": 1737,
+            "y": 1612,
+            "w": 91,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ZiKfbc tUdUte Hk4XGb ZqLNQd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Terms",
+          "role": "button",
+          "rect": {
+            "x": 1857,
+            "y": 1612,
+            "w": 57,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ZiKfbc tUdUte Hk4XGb ZqLNQd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Privacy",
+          "role": "button",
+          "rect": {
+            "x": 1943,
+            "y": 1612,
+            "w": 66,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ZiKfbc tUdUte Hk4XGb ZqLNQd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Send Product Feedback",
+          "role": "button",
+          "rect": {
+            "x": 2038,
+            "y": 1612,
+            "w": 211,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ZiKfbc tUdUte Hk4XGb ZqLNQd UjoA5b",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Tampines",
+          "role": "other",
+          "rect": {
+            "x": 210,
+            "y": 346,
+            "w": 784,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "MMkI0b fontHeadlineSmall",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Tampines"
+        },
+        {
+          "name": "Traffic",
+          "role": "other",
+          "rect": {
+            "x": 210,
+            "y": 426,
+            "w": 784,
+            "h": 104
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "m6QErb XiKgde ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Tampines"
+        },
+        {
+          "name": "Restaurants",
+          "role": "button",
+          "rect": {
+            "x": 1068,
+            "y": 220,
+            "w": 245,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Hotels",
+          "role": "button",
+          "rect": {
+            "x": 1324,
+            "y": 220,
+            "w": 170,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Things to do",
+          "role": "button",
+          "rect": {
+            "x": 1505,
+            "y": 220,
+            "w": 251,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Museums",
+          "role": "button",
+          "rect": {
+            "x": 1767,
+            "y": 220,
+            "w": 212,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Transit",
+          "role": "button",
+          "rect": {
+            "x": 1990,
+            "y": 220,
+            "w": 177,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Pharmacies",
+          "role": "button",
+          "rect": {
+            "x": 2178,
+            "y": 220,
+            "w": 242,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "ATMs",
+          "role": "button",
+          "rect": {
+            "x": 2431,
+            "y": 220,
+            "w": 158,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "y8MoVd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Next page",
+          "role": "button",
+          "rect": {
+            "x": 2122,
+            "y": 236,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "XMkGfe cPtXLb c8iYDd ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Available search options for this area"
+        },
+        {
+          "name": "Menu",
+          "role": "button",
+          "rect": {
+            "x": 34,
+            "y": 226,
+            "w": 144,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "wR3cXd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Saved",
+          "role": "button",
+          "rect": {
+            "x": 34,
+            "y": 330,
+            "w": 144,
+            "h": 128
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "wR3cXd fontLabelMedium",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Recents",
+          "role": "button",
+          "rect": {
+            "x": 34,
+            "y": 490,
+            "w": 144,
+            "h": 128
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "wR3cXd fontLabelMedium tHi4Kc",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Get app",
+          "role": "button",
+          "rect": {
+            "x": 34,
+            "y": 1494,
+            "w": 144,
+            "h": 112
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "wR3cXd Ijds6e fontLabelMedium",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Maps"
+        },
+        {
+          "name": "Moderate traffic in this area Much slower than usual",
+          "role": "button",
+          "rect": {
+            "x": 210,
+            "y": 426,
+            "w": 784,
+            "h": 104
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "GFG2E",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Traffic"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Directions"
+      }
+    ],
+    [
+      {
+        "screen": 0,
+        "name": "Search Google Maps"
+      }
+    ]
+  ]
+}

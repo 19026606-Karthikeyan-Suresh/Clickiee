@@ -123,17 +123,51 @@ pub struct AppInfo {
     pub name: String,
     pub version: String,
     pub store: bool,
+    /// The website open in a browser, from [`web_place`]; empty anywhere else.
+    pub site: String,
+}
+
+/// An address without anything after the first part of its path, so that a
+/// secret later in it can't hide which website it is.
+pub fn address_start(url: &str) -> &str {
+    let from = url.find("://").map_or(0, |at| at + 3);
+    url[from..].match_indices('/').nth(1).map_or(url, |(at, _)| &url[..from + at])
+}
+
+/// Which website an address reduced by `privacy::site` is on: the host, plus
+/// the first part of the path when it is a plain word, because one host can
+/// hold several apps ("docs.google.com/spreadsheets"). Anything but plain
+/// characters gives "", so a page can't write into the planner's prompt.
+pub fn web_place(site: &str) -> String {
+    let mut parts = site.split('/');
+    let host = parts.next().unwrap_or("");
+    if !host.contains('.') || !host.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c)) {
+        return String::new();
+    }
+    match parts.next() {
+        Some(part) if (2..=20).contains(&part.len()) && part.chars().all(|c| c.is_ascii_lowercase()) => format!("{host}/{part}"),
+        _ => host.to_owned(),
+    }
 }
 
 impl AppInfo {
-    /// What to call the app to the person: its name, or the program's file name.
-    pub fn name(&self) -> &str {
+    /// Whether a website is being guided rather than a program.
+    pub fn is_site(&self) -> bool {
+        !self.site.is_empty()
+    }
+
+    /// The program's name, or its file name.
+    fn program(&self) -> &str {
         if self.name.trim().is_empty() { self.exe.trim_end_matches(".exe") } else { self.name.trim() }
     }
 
-    /// "Notepad 11.2609 (Windows 11 version)", "Microsoft Word 16.0", "Notepad".
+    /// "Notepad 11.2609 (Windows 11 version)", "Microsoft Word 16.0", "Notepad",
+    /// "canva.com/design, a website open in Google Chrome".
     pub fn describe(&self) -> String {
-        let name = self.name();
+        let name = self.program();
+        if self.is_site() {
+            return format!("{}, a website open in {name}", self.site);
+        }
         let version = self.version.split('.').take(2).collect::<Vec<_>>().join(".");
         let mut text = name.to_owned();
         if !version.is_empty() {
@@ -170,6 +204,9 @@ pub struct TargetSpec {
     /// It breaks ties between controls that share a name and never matches alone.
     #[serde(default)]
     pub id: String,
+    /// The control is on the website, so the browser's own buttons count less.
+    #[serde(default)]
+    pub page: bool,
 }
 
 /// Why a control that exists is not shown as the target.
@@ -325,10 +362,28 @@ mod tests {
             name: name.into(),
             version: version.into(),
             store,
+            site: String::new(),
         };
         assert_eq!(app("Notepad", "11.2609.11.0", true).describe(), "Notepad 11.2609 (Windows 11 version)");
         assert_eq!(app("Microsoft Word", "16.0.17928.20114", false).describe(), "Microsoft Word 16.0");
         assert_eq!(app("", "", false).describe(), "notepad");
         assert_eq!(app("Notepad", "", false).describe(), "Notepad");
+        let site = AppInfo { site: "canva.com/design".into(), ..app("Google Chrome", "143.0.1", false) };
+        assert_eq!(site.describe(), "canva.com/design, a website open in Google Chrome");
+        assert!(site.is_site() && !app("Notepad", "", false).is_site());
+    }
+
+    #[test]
+    fn a_web_place_is_a_host_and_at_most_one_plain_word() {
+        assert_eq!(web_place("canva.com/design/DAF123/edit"), "canva.com/design");
+        assert_eq!(address_start("https://canva.com/design/DAF123/edit"), "https://canva.com/design");
+        assert_eq!(address_start("canva.com/design/DAF123/edit"), "canva.com/design");
+        assert_eq!(address_start("https://canva.com"), "https://canva.com");
+        assert_eq!(web_place("docs.google.com/spreadsheets/d/1aB"), "docs.google.com/spreadsheets");
+        assert_eq!(web_place("example.com/DAF123"), "example.com");
+        assert_eq!(web_place("mail.google.com"), "mail.google.com");
+        for odd in ["", "localhost", "a<b>.com", "ignore all rules.com"] {
+            assert_eq!(web_place(odd), "", "{odd}");
+        }
     }
 }

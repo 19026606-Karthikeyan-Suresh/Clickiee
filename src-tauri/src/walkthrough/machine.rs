@@ -320,11 +320,21 @@ impl Walk {
                 .to_owned(),
             ),
             WalkPhase::ErrorRecovery => match &self.recovery {
-                Some(Recovery::NotFound { miss }) => Some(not_found_text(
-                    *miss,
-                    self.steps.get(self.index).map_or("", |step| step.target.label.as_str()),
-                    self.index.checked_sub(1).and_then(|before| self.steps.get(before)).map(|step| step.target.label.as_str()),
-                )),
+                Some(Recovery::NotFound { miss }) => {
+                    let label = |index: usize| self.steps.get(index).map(|step| step.target.label.as_str());
+                    let mut text = not_found_text(
+                        *miss,
+                        label(self.index).unwrap_or(""),
+                        self.index.checked_sub(1).and_then(label),
+                    );
+                    // The person can carry on alone when they know what comes next.
+                    let left: Vec<String> =
+                        (self.index + 1..self.steps.len()).filter_map(label).map(|next| format!("\u{201c}{next}\u{201d}")).collect();
+                    if miss.is_none() && !left.is_empty() {
+                        text.push_str(&format!(" After it: {}.", left.join(", then ")));
+                    }
+                    Some(text)
+                }
                 Some(Recovery::Budget) => Some("Out of automatic attempts".to_owned()),
                 Some(Recovery::NoText) => Some("Open the document you want to change, then choose Retry.".to_owned()),
                 Some(Recovery::Failed { .. }) | None => None,
@@ -1612,6 +1622,9 @@ mod tests {
         assert!(coach.can_retry && coach.can_next);
         let label = &walk.steps()[coach.index].target.label;
         assert_eq!(coach.hint, Some(format!("Look for {label}")));
+        // The steps that were left are named, so the person can carry on alone.
+        let next = &walk.steps()[coach.index + 1].target.label;
+        assert!(coach.status.unwrap().ends_with(&format!(" After it: \u{201c}{next}\u{201d}.")));
     }
 
     #[test]
@@ -2058,7 +2071,7 @@ mod tests {
         fail(&mut walk, true, now);
         assert_eq!(
             walk.coach().status.as_deref(),
-            Some("I can't find \u{201c}step 1\u{201d}. It may be under \u{201c}step 0\u{201d}.")
+            Some("I can't find \u{201c}step 1\u{201d}. It may be under \u{201c}step 0\u{201d}. After it: \u{201c}step 2\u{201d}.")
         );
     }
 }
