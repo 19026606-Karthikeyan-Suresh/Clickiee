@@ -144,6 +144,12 @@ export type WalkFrame = {
 };
 export type WalkCommand = "next" | "back" | "skip" | "pause" | "resume" | "retry" | "replay" | "stop" | "continue";
 
+/** Where a model Ollama has loaded runs. */
+export type Processor = { kind: "not_loaded" } | { kind: "gpu" } | { kind: "partial"; gpu_percent: number } | { kind: "cpu" };
+export type LocalAiStatus = {
+  text_model: string; text: Processor; vision_model: string; vision: Processor; suggestion: string | null;
+};
+
 export type Placement = { rect: Rect; origin: string; scale: number };
 export type SurfaceSignal = { seq: number; state: "enter" | "exit"; work_size: [number, number] | null };
 export type SnapSignal = { state: "enter" | "exit"; bounds: Rect; scale: number };

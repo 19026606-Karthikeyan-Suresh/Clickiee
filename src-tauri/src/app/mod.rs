@@ -85,6 +85,7 @@ pub fn run() {
             deadline_preferences,
             apply_page_context,
             ollama_models,
+            local_ai_status,
             voice_status,
             download_voice_model,
             stop_listening,

@@ -201,6 +201,18 @@ pub async fn ollama_models(window: WebviewWindow) -> Result<Vec<String>, String>
     ai::models().await
 }
 
+/// Whether the local models run on the GPU. `warm` first loads the text model,
+/// so the answer is about the model as it will be used.
+#[tauri::command]
+pub async fn local_ai_status(app: AppHandle, window: WebviewWindow, warm: bool) -> Result<ai::LocalAiStatus, String> {
+    allow(&window, &[SETTINGS])?;
+    let config = settings::load(&app)?;
+    if warm {
+        let _ = ai::warm(&config, || {}).await;
+    }
+    ai::local_ai_status(&config).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

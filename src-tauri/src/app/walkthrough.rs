@@ -1292,6 +1292,9 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
     let input = ai::PlanInput { goal: &job.goal, app: &job.info, controls: &controls, done };
     match ai::route(&job.settings, &input).await {
         Ok(steps) => {
+            if let Some(note) = ai::take_notice() {
+                job.app.state::<AppState>().surfaces.notice(&job.app, &note);
+            }
             let selected = job
                 .ask(
                     |reply| Request::WalkSelection {

@@ -9,7 +9,7 @@
 use super::{
     HINT_AFTER, IDLE_PAUSE, MAX_MODEL_CALLS, MAX_REPLANS, MAX_STEPS, MAX_VISION_PER_STEP,
     MIN_CAPTURE_GAP, OFF_TARGET_PULSE, PAUSE_EXIT, PRESENT_TIMEOUT, PlannedStep, REGROUND_DEBOUNCE,
-    ExpectedAction, Grounding, MAX_SELECTION_RESETS, Miss, Role, Seen, Target, evidence::Evidence, needs, wording,
+    ExpectedAction, Grounding, MAX_SELECTION_RESETS, Miss, Role, Target, evidence::Evidence, needs, wording,
 };
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
@@ -947,7 +947,7 @@ impl Walk {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{ExpectedAction, Grounding, Role, TargetSpec};
+    use super::super::{ExpectedAction, Grounding, Role, Seen, TargetSpec};
     use super::*;
 
     fn planned(label: &str) -> PlannedStep {

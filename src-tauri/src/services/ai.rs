@@ -20,7 +20,7 @@ use std::{
     collections::HashSet,
     path::PathBuf,
     process::Stdio,
-    sync::Mutex,
+    sync::{Mutex, atomic::{AtomicBool, Ordering}},
     time::{Duration, Instant},
 };
 
@@ -164,24 +164,22 @@ fn same_model(installed: &str, configured: &str) -> bool {
             && installed.eq_ignore_ascii_case(&format!("{configured}:latest")))
 }
 
+/// Whether an installed model fits the job: a vision model for pictures, a
+/// plain text model otherwise, and never an embedding or coding model.
+fn suits(name: &str, vision: bool) -> bool {
+    let name = name.to_ascii_lowercase();
+    let sees = name.contains("vl") || name.contains("vision") || name.starts_with("gemma3");
+    let unsuitable = name.contains("embed") || name.contains("coder");
+    !unsuitable && if vision { sees } else { !name.contains("vision") && !name.contains("vl") }
+}
+
 /// The model to use: the configured one when installed, otherwise the best
 /// installed one for the job (text or vision).
 pub fn pick(installed: &[String], configured: &str, vision: bool) -> Option<String> {
     if let Some(found) = installed.iter().find(|name| same_model(name, configured)) {
         return Some(found.clone());
     }
-    let sees =
-        |name: &str| name.contains("vl") || name.contains("vision") || name.starts_with("gemma3");
-    let unsuitable = |name: &str| name.contains("embed") || name.contains("coder");
-    let suitable = |name: &String| {
-        let name = name.to_ascii_lowercase();
-        !unsuitable(&name)
-            && if vision {
-                sees(&name)
-            } else {
-                !name.contains("vision") && !name.contains("vl")
-            }
-    };
+    let suitable = |name: &String| suits(name, vision);
     let preferences: &[&str] = if vision {
         &["qwen2.5vl", "qwen3-vl", "llama3.2-vision", "gemma3"]
     } else {
@@ -223,15 +221,167 @@ async fn resolve(settings: &Settings, vision: bool) -> Result<String, String> {
     Ok(chosen)
 }
 
-/// A one-time note that Clickiee fell back to another installed model.
-pub fn take_notice() -> Option<String> {
-    let mut notice = NOTICE.lock().unwrap();
-    let (text, shown) = notice.as_mut()?;
-    if *shown {
+/// Where a model that Ollama has loaded runs.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Processor {
+    NotLoaded,
+    Gpu,
+    Partial { gpu_percent: u8 },
+    Cpu,
+}
+
+/// What Settings shows about the local models.
+#[derive(Clone, Debug, Serialize)]
+pub struct LocalAiStatus {
+    pub text_model: String,
+    pub text: Processor,
+    pub vision_model: String,
+    pub vision: Processor,
+    /// An installed text model that should fit, when the current one doesn't.
+    pub suggestion: Option<String>,
+}
+
+/// The share of a loaded model that is in video memory: all of it (99% or
+/// more), none of it, or in between. A model of size 0 isn't loaded.
+fn processor(size: u64, size_vram: u64) -> Processor {
+    if size == 0 {
+        Processor::NotLoaded
+    } else if size_vram == 0 {
+        Processor::Cpu
+    } else {
+        let percent = (u128::from(size_vram.min(size)) * 100 / u128::from(size)) as u8;
+        if percent >= 99 { Processor::Gpu } else { Processor::Partial { gpu_percent: percent } }
+    }
+}
+
+/// The largest installed text model, other than `current`, whose file with a
+/// quarter more for its working memory fits in `available_vram`. Nothing is
+/// suggested when there is no video memory to fit into.
+fn suggest(current: &str, available_vram: u64, installed: &[(String, u64)]) -> Option<String> {
+    if available_vram == 0 {
         return None;
     }
-    *shown = true;
-    Some(text.clone())
+    installed
+        .iter()
+        .filter(|(name, size)| suits(name, false) && !same_model(name, current) && size + size / 4 <= available_vram)
+        .max_by_key(|(_, size)| *size)
+        .map(|(name, _)| name.clone())
+}
+
+/// The models Ollama has loaded now, as (name, size, size in video memory).
+/// It never starts Ollama: a status check is not a reason to.
+async fn loaded_models() -> Result<Vec<(String, u64, u64)>, String> {
+    let response: Value = client()?
+        .get(format!("{OLLAMA}/api/ps"))
+        .send()
+        .await
+        .map_err(|_| DOWN)?
+        .error_for_status()
+        .map_err(|_| "Ollama did not say which models are loaded.")?
+        .json()
+        .await
+        .map_err(|_| "Ollama returned an unreadable list of loaded models.")?;
+    Ok(response["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|model| {
+            Some((
+                model["name"].as_str()?.to_owned(),
+                model["size"].as_u64().unwrap_or(0),
+                model["size_vram"].as_u64().unwrap_or(0),
+            ))
+        })
+        .collect())
+}
+
+/// Installed models with their file sizes, the same ones [`models`] lists.
+async fn installed_sizes() -> Vec<(String, u64)> {
+    let Ok(request) = client().map(|http| http.get(format!("{OLLAMA}/api/tags"))) else {
+        return Vec::new();
+    };
+    let Ok(response) = request.send().await else {
+        return Vec::new();
+    };
+    let Ok(response) = response.json::<Value>().await else {
+        return Vec::new();
+    };
+    response["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|model| model["details"]["format"] == "gguf")
+        .filter_map(|model| Some((model["name"].as_str()?.to_owned(), model["size"].as_u64()?)))
+        .collect()
+}
+
+/// Whether the text and vision models run on the GPU, from Ollama's own report
+/// (the same fields for every GPU brand).
+pub async fn local_ai_status(settings: &Settings) -> Result<LocalAiStatus, String> {
+    let loaded = loaded_models().await?;
+    let text_model = resolve(settings, false).await.unwrap_or_else(|_| settings.text_model.clone());
+    let vision_model = resolve(settings, true).await.unwrap_or_else(|_| settings.vision_model.clone());
+    let running = |model: &str| {
+        loaded
+            .iter()
+            .find(|(name, ..)| same_model(name, model))
+            .map_or((Processor::NotLoaded, 0), |(_, size, vram)| (processor(*size, *vram), *vram))
+    };
+    let (text, vram) = running(&text_model);
+    let (vision, _) = running(&vision_model);
+    let suggestion = match text {
+        Processor::Partial { .. } => suggest(&text_model, vram, &installed_sizes().await),
+        _ => None,
+    };
+    Ok(LocalAiStatus {
+        text_model: privacy::scrub(&text_model).0,
+        text,
+        vision_model: privacy::scrub(&vision_model).0,
+        vision,
+        suggestion: suggestion.map(|name| privacy::scrub(&name).0),
+    })
+}
+
+/// Set once the person has been told, this run, that the text model is not on the GPU.
+static GPU_TOLD: AtomicBool = AtomicBool::new(false);
+static GPU_NOTICE: Mutex<Option<String>> = Mutex::new(None);
+
+/// After a plan was made: prepares the one-time note when the text model that
+/// made it is not fully on the GPU.
+async fn note_processor(settings: &Settings) {
+    if GPU_TOLD.load(Ordering::Acquire) {
+        return;
+    }
+    let Ok(loaded) = loaded_models().await else {
+        return;
+    };
+    let Ok(model) = resolve(settings, false).await else {
+        return;
+    };
+    let on = loaded
+        .iter()
+        .find(|(name, ..)| same_model(name, &model))
+        .map_or(Processor::NotLoaded, |(_, size, vram)| processor(*size, *vram));
+    if matches!(on, Processor::Partial { .. } | Processor::Cpu) && !GPU_TOLD.swap(true, Ordering::AcqRel) {
+        *GPU_NOTICE.lock().unwrap() = Some(format!(
+            "{} isn't fully on your GPU, so this may be slow. See Settings, Local AI.",
+            privacy::scrub(&model).0
+        ));
+    }
+}
+
+/// A one-time note: that Clickiee fell back to another installed model, or
+/// that the text model is not on the GPU.
+pub fn take_notice() -> Option<String> {
+    let mut notice = NOTICE.lock().unwrap();
+    if let Some((text, shown)) = notice.as_mut()
+        && !*shown
+    {
+        *shown = true;
+        return Some(text.clone());
+    }
+    GPU_NOTICE.lock().unwrap().take()
 }
 
 fn missing(model: &str) -> String {
@@ -1181,6 +1331,7 @@ pub async fn route(settings: &Settings, input: &PlanInput<'_>) -> Result<Vec<Pla
         if let Ok(reply) = serde_json::from_str::<RawRoute>(&reply)
             && listed(&reply.first)
         {
+            note_processor(settings).await;
             return Ok(route_steps(&reply, input));
         }
     }
@@ -1298,6 +1449,42 @@ pub async fn plan(
 mod tests {
     use super::*;
     use crate::walkthrough::ExpectedAction;
+
+    #[test]
+    fn gpu_share_is_read_from_ollama() {
+        assert_eq!(processor(0, 0), Processor::NotLoaded);
+        assert_eq!(processor(0, 100), Processor::NotLoaded);
+        assert_eq!(processor(6_000, 6_000), Processor::Gpu);
+        assert_eq!(processor(6_000, 5_970), Processor::Gpu);
+        assert_eq!(processor(6_000, 5_160), Processor::Partial { gpu_percent: 86 });
+        assert_eq!(processor(6_000, 0), Processor::Cpu);
+        let value = serde_json::to_value(Processor::Partial { gpu_percent: 86 }).unwrap();
+        assert_eq!(value, json!({ "kind": "partial", "gpu_percent": 86 }));
+    }
+
+    #[test]
+    fn a_suggestion_must_fit() {
+        const GB: u64 = 1_000_000_000;
+        let installed = [
+            ("qwen3:8b".to_owned(), 5_200_000_000),
+            ("qwen3:4b".to_owned(), 2_600_000_000),
+            ("qwen2.5:7b".to_owned(), 4_700_000_000),
+            ("qwen2.5vl:7b".to_owned(), 6_000_000_000),
+            ("nomic-embed-text".to_owned(), 270_000_000),
+        ];
+        // 4 GB free: the 4b model (3.25 GB with room to work) is the largest that fits.
+        assert_eq!(suggest("qwen3:8b", 4 * GB, &installed).as_deref(), Some("qwen3:4b"));
+        // 6 GB free: the 7b fits (5.9 GB), but the one in use and the vision model are never offered.
+        assert_eq!(suggest("qwen3:8b", 6 * GB, &installed).as_deref(), Some("qwen2.5:7b"));
+        // Not enough room for anything.
+        assert_eq!(suggest("qwen3:8b", 3 * GB, &installed), None);
+    }
+
+    #[test]
+    fn nothing_is_suggested_on_a_cpu_only_pc() {
+        let installed = [("qwen3:4b".to_owned(), 2_600_000_000)];
+        assert_eq!(suggest("qwen3:8b", 0, &installed), None);
+    }
 
     fn control(name: &str, kind: &'static str) -> matching::Control {
         matching::Control { name: name.into(), kind, keys: String::new(), toggle: false }

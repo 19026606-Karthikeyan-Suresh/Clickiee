@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { useEvent } from "../ipc/events";
-import { errorText, type Calendar, type SiteProfile, type VoiceInfo, type VoiceStatus } from "../ipc/types";
+import { errorText, type Calendar, type LocalAiStatus, type Processor, type SiteProfile, type VoiceInfo, type VoiceStatus } from "../ipc/types";
 
 type Skill = { executable: string; keyword: string; instructions: string; calendar_id?: string };
 type Server = { name: string; command?: string; args?: string[]; url?: string; gui?: boolean };
@@ -83,6 +83,16 @@ function VoiceSection({ config, set }: { config: Config; set: <K extends keyof C
 }
 type UpdateStatus = { current: string; available: string | null; notes: string; folder: string; repository: string | null; message: string; enabled: boolean };
 
+/** What Ollama's report says about one model, in words. */
+function processorText(model: string, on: Processor): string {
+  switch (on.kind) {
+    case "gpu": return model + " is running on your GPU.";
+    case "partial": return model + " is only " + on.gpu_percent + "% on your GPU, so answers are slower.";
+    case "cpu": return model + " is running on the CPU, which is slow. Ollama didn't find a GPU it can use. Update your graphics driver, or choose a smaller model such as qwen3:4b.";
+    case "not_loaded": return model + " isn't loaded right now.";
+  }
+}
+
 /** A model picker listing installed models, keeping a configured one that is missing. */
 function ModelSelect({ label, value, models, onChange }: { label: string; value: string; models: string[] | null; onChange: (value: string) => void }) {
   if (!models) return <label className="field">{label}<input value={value} onChange={e => onChange(e.target.value)} /></label>;
@@ -105,6 +115,9 @@ export function SettingsView() {
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState("");
   const [modelMessage, setModelMessage] = useState("");
+  const [gpu, setGpu] = useState<LocalAiStatus | null>(null);
+  const [gpuMessage, setGpuMessage] = useState("");
+  const [gpuChecking, setGpuChecking] = useState(false);
   const [pending, setPending] = useState(false);
   const [calendars, setCalendars] = useState<Calendar[] | null>(null);
 
@@ -118,6 +131,7 @@ export function SettingsView() {
   useEffect(() => {
     void read().catch(error => setMessage(errorText(error)));
     void checkModels();
+    void checkGpu(false);
     void invoke<UpdateStatus>("update_status").then(setUpdate).catch(() => {});
     void invoke<{ calendars: Calendar[] }>("calendars").then(list => setCalendars(list.calendars.filter(calendar => calendar.writable))).catch(() => setCalendars(null));
   }, []);
@@ -172,6 +186,13 @@ export function SettingsView() {
       setModels(models);
       setModelMessage(models.length ? `${models.length} models installed.` : "Ollama is running, but no models are installed. Run “ollama pull qwen3:8b”.");
     } catch (error) { setModels(null); setModelMessage(errorText(error)); }
+  }
+
+  async function checkGpu(warm: boolean) {
+    setGpuChecking(true);
+    try { setGpu(await invoke<LocalAiStatus>("local_ai_status", { warm })); setGpuMessage(""); }
+    catch (error) { setGpu(null); setGpuMessage(errorText(error)); }
+    finally { setGpuChecking(false); }
   }
 
   async function checkUpdates() {
@@ -264,6 +285,15 @@ export function SettingsView() {
         </label>
         <button type="button" className="text-button" onClick={() => void checkModels()}>Find installed models</button>
         {modelMessage && <p className="muted" role="status">{modelMessage}</p>}
+        {gpu && <div role="status">
+          <p className="muted">{processorText(gpu.text_model, gpu.text)}</p>
+          {gpu.text.kind === "cpu" && <p className="muted">Ollama skips most integrated GPUs unless OLLAMA_IGPU_ENABLE=1 is set.</p>}
+          {gpu.text.kind === "partial" && gpu.suggestion && <p className="muted">{gpu.suggestion} should fit.{" "}
+            <button type="button" className="text-button" onClick={() => set("text_model", gpu.suggestion ?? "")}>Use it</button></p>}
+          {gpu.vision.kind !== "not_loaded" && <p className="muted">{processorText(gpu.vision_model, gpu.vision)}</p>}
+        </div>}
+        {gpuMessage && <p className="muted" role="status">{gpuMessage}</p>}
+        <button type="button" className="text-button" disabled={gpuChecking} onClick={() => void checkGpu(true)}>Check GPU</button>
       </section>
       <VoiceSection config={config} set={set} />
       <section className="card settings-card">
