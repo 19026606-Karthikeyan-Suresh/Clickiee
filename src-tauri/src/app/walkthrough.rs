@@ -1186,10 +1186,12 @@ async fn settle(job: Job, revision: u32, expect: Expectation) {
 
 /// Whether the remembered on/off control changed state since it was found.
 async fn toggled(job: &Job, token: u64) -> bool {
-    job.ask(|reply| Request::WalkToggled { token, reply }, UIA_QUICK)
+    job.ask(|reply| Request::WalkProbe { token, reply }, UIA_QUICK)
         .await
         .flatten()
-        .unwrap_or(false)
+        .is_some_and(|(before, now)| {
+            before.toggle.is_some() && now.is_some_and(|now| now.toggle.is_some() && now.toggle != before.toggle)
+        })
 }
 
 async fn expectation_holds(job: &Job, revision: u32, expect: &Expectation) -> bool {

@@ -8,6 +8,7 @@ use crate::{
     services::{privacy, signals},
     walkthrough::{
         Miss, Role, TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
+        evidence::ControlState,
         matching::{self, Candidate},
     },
 };
@@ -170,11 +171,11 @@ pub enum Request {
         token: u64,
         reply: tokio::sync::oneshot::Sender<bool>,
     },
-    /// For an on/off control: whether its state differs from when it was
-    /// found. `None` when the remembered control has no on/off state.
-    WalkToggled {
+    /// The remembered control's state when it was found and now (`None` now
+    /// when it is gone). `None` when nothing is remembered under that token.
+    WalkProbe {
         token: u64,
-        reply: tokio::sync::oneshot::Sender<Option<bool>>,
+        reply: tokio::sync::oneshot::Sender<Option<(ControlState, Option<ControlState>)>>,
     },
     /// The largest visible document or text box in the front window of the
     /// app, remembered as the target of a select step. `None` when there is none.
@@ -238,8 +239,8 @@ pub fn start(
             let mut target: Option<Target> = None;
             // The walkthrough control, kept apart from the hover target so
             // inspection traffic never disturbs it. The third field is its
-            // on/off state when found, so a click on Bold can be verified.
-            let mut walk: Option<(u64, IUIAutomationElement, Option<i32>)> = None;
+            // state when found, so what the person did can be verified.
+            let mut walk: Option<(u64, IUIAutomationElement, ControlState)> = None;
             for request in receiver {
                 let uia = automation.as_ref().map(|automation| &automation.0);
                 match request {
@@ -312,8 +313,8 @@ pub fn start(
                             .and_then(|uia| find(uia, &roots, pid, &spec, &blocklist))
                             .map(|(found, element)| {
                                 walk = element.map(|element| {
-                                    let toggle = toggle_state(&element);
-                                    (token, element, toggle)
+                                    let state = control_state(&element);
+                                    (token, element, state)
                                 });
                                 found
                             });
@@ -341,8 +342,8 @@ pub fn start(
                         let found = uia.and_then(|uia| element_at(uia, pid, point));
                         let bounds = found.as_ref().map(|(_, bounds)| *bounds);
                         if let Some((element, _)) = found {
-                            let toggle = toggle_state(&element);
-                            walk = Some((token, element, toggle));
+                            let state = control_state(&element);
+                            walk = Some((token, element, state));
                         }
                         let _ = reply.send(bounds);
                     }
@@ -356,14 +357,18 @@ pub fn start(
                             });
                         let _ = reply.send(focused);
                     }
-                    Request::WalkToggled { token, reply } => {
-                        let changed = match &walk {
-                            Some((held, element, Some(before))) if *held == token => {
-                                toggle_state(element).map(|now| now != *before)
+                    Request::WalkProbe { token, reply } => {
+                        let probe = match &walk {
+                            Some((held, element, before)) if *held == token => {
+                                let now = match bounds_state(element) {
+                                    TargetState::Gone => None,
+                                    _ => Some(control_state(element)),
+                                };
+                                Some((*before, now))
                             }
                             _ => None,
                         };
-                        let _ = reply.send(changed);
+                        let _ = reply.send(probe);
                     }
                     Request::WalkTextArea { token, pid, roots, blocklist, reply } => {
                         walk = None;
@@ -372,7 +377,7 @@ pub fn start(
                             .and_then(|uia| text_area(uia, &roots, pid, &blocklist))
                             .map(|found| {
                                 found.map(|(rect, element)| {
-                                    walk = Some((token, element, None));
+                                    walk = Some((token, element, ControlState::default()));
                                     rect
                                 })
                             });
@@ -1383,6 +1388,54 @@ fn toggle_state(element: &IUIAutomationElement) -> Option<i32> {
             .CurrentToggleState()
             .ok()
             .map(|state| state.0)
+    }
+}
+
+/// The states of a control that show a step worked. Reads patterns only; a
+/// value is hashed so the text itself is never kept, and a protected field
+/// gives none.
+fn control_state(element: &IUIAutomationElement) -> ControlState {
+    use std::hash::{Hash, Hasher};
+    fn hashed(value: impl Hash) -> u64 {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
+    }
+    let value = (protected(element) == Some(false))
+        .then(|| unsafe {
+            if let Ok(pattern) = element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+                && let Ok(text) = pattern.CurrentValue()
+            {
+                return Some(hashed(text.to_string()));
+            }
+            if let Ok(pattern) = element.GetCurrentPatternAs::<IUIAutomationSelectionPattern>(UIA_SelectionPatternId)
+                && let Ok(chosen) = pattern.GetCurrentSelection()
+                && let Ok(item) = chosen.GetElement(0)
+            {
+                return Some(hashed(item.CurrentName().map(|name| name.to_string()).unwrap_or_default()));
+            }
+            element
+                .GetCurrentPatternAs::<IUIAutomationRangeValuePattern>(UIA_RangeValuePatternId)
+                .ok()
+                .and_then(|pattern| pattern.CurrentValue().ok())
+                .map(|number| hashed(number.to_bits()))
+        })
+        .flatten();
+    unsafe {
+        ControlState {
+            toggle: toggle_state(element),
+            expand: element
+                .GetCurrentPatternAs::<IUIAutomationExpandCollapsePattern>(UIA_ExpandCollapsePatternId)
+                .ok()
+                .and_then(|pattern| pattern.CurrentExpandCollapseState().ok())
+                .map(|state| state.0),
+            selected: element
+                .GetCurrentPatternAs::<IUIAutomationSelectionItemPattern>(UIA_SelectionItemPatternId)
+                .ok()
+                .and_then(|pattern| pattern.CurrentIsSelected().ok())
+                .map(|selected| selected.as_bool()),
+            value,
+        }
     }
 }
 

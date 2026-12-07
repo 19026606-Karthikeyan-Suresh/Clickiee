@@ -14,6 +14,7 @@
 mod eval;
 #[cfg(test)]
 pub mod fixture;
+pub mod evidence;
 pub mod geometry;
 pub mod machine;
 pub mod matching;

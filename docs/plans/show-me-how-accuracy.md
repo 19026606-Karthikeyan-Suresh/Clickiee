@@ -1049,6 +1049,8 @@ pub fn judge(role: Role, before: ControlState, now: Option<ControlState>, clicke
 
 **Accept:** TEST passes. Nothing uses `judge` outside tests yet, so add an `allow(dead_code)` that 3.3 removes.
 
+**Done (3.2).** TEST: 374 passed, 0 failed, 27 ignored. BUILD exit 0. New pure `walkthrough/evidence.rs` holds `ControlState`, `Evidence`, `Evidence::proven` and `judge`, with one test per row of the table (`row_1_...` to `row_11_...`) and `only_a_change_in_the_control_itself_is_proof`. The module carries `#![allow(dead_code)]`, which 3.3 removes. In `uia.rs` the remembered element keeps a `ControlState` (toggle, expand/collapse, selection item, and a hash of the Value, Selection or RangeValue text, never read from a protected field). `Request::WalkProbe` returns the state before and now (`None` now when the element is gone); `WalkToggled` is removed, and until 3.3 replaces it the existing `toggled` check in `app/walkthrough.rs` asks `WalkProbe` and compares the toggle fields, so behaviour is unchanged. No eval run: nothing in the plan path changed.
+
 #### 3.3 Advance on evidence, and end honestly
 
 **Why:** H5 and H10. Fixes "stops after step 1", P3, and keyboard use.
