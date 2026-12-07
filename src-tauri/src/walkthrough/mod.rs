@@ -17,6 +17,7 @@ pub mod fixture;
 pub mod geometry;
 pub mod machine;
 pub mod matching;
+pub mod needs;
 pub mod routes;
 
 use crate::platform::Rect;
@@ -60,6 +61,8 @@ pub const MAX_MODEL_CALLS: u8 = 20;
 /// Vision locates per step (reset by Retry, still capped by [`MAX_MODEL_CALLS`]).
 pub const MAX_VISION_PER_STEP: u8 = 2;
 pub const MAX_REPLANS: u8 = 2;
+/// Times a walkthrough goes back to "select the text" when the selection is lost.
+pub const MAX_SELECTION_RESETS: u8 = 2;
 
 /// Minimum time between two window captures.
 pub const MIN_CAPTURE_GAP: Duration = Duration::from_millis(1500);
@@ -200,6 +203,9 @@ pub struct PlannedStep {
     pub expect: Expectation,
     /// Fallback hint shown after [`HINT_AFTER`] or failed groundings, at most 160 characters.
     pub hint: String,
+    /// The control acts on selected text, so something must be selected first.
+    #[serde(default)]
+    pub needs_selection: bool,
 }
 
 /// What the webview may see about a step: no target labels beyond the instruction.

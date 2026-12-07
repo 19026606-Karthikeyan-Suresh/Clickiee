@@ -18,7 +18,7 @@ use super::{
     AppInfo, Expectation, ExpectedAction, PlannedStep, Role, TargetSpec,
     fixture::{Fixture, Hop, Screen, TEXT_HOP},
     matching::{self, Candidate},
-    routes,
+    needs, routes,
 };
 use crate::{
     platform::{Frame, Native, Rect, TextRecognition},
@@ -132,7 +132,7 @@ async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>
             ai::route(settings, &input).await?
         }
     };
-    Ok(ai::with_selection_first(steps, &fixture.goal))
+    Ok(needs::with_selection(steps, screen.selection, &fixture.goal, &fixture.app.exe))
 }
 
 /// The app a fixture was recorded from, as the planner is told it.
@@ -389,6 +389,7 @@ async fn walk_vision_live() {
         action: ExpectedAction::Click,
         expect: Expectation::None,
         hint: String::new(),
+        needs_selection: false,
     };
     let (mut hits, mut absent_ok, mut tried) = (0, 0, 0);
     for (w, h) in [(1344, 952), (1000, 700), (815, 610), (420, 300)] {

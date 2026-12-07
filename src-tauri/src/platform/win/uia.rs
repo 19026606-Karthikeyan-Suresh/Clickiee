@@ -185,6 +185,15 @@ pub enum Request {
         blocklist: Vec<String>,
         reply: tokio::sync::oneshot::Sender<Result<Option<Rect>, String>>,
     },
+    /// Whether text is selected in the largest document or text box of the
+    /// app's front window. `None` when there is none or it can't say. Reads
+    /// the selection only (never the text) and keeps no element.
+    WalkSelection {
+        pid: u32,
+        roots: Vec<isize>,
+        blocklist: Vec<String>,
+        reply: tokio::sync::oneshot::Sender<Option<bool>>,
+    },
     /// Whether text is highlighted in the remembered control. Never reads
     /// the selected text beyond telling it apart from whitespace.
     WalkHasSelection {
@@ -369,8 +378,14 @@ pub fn start(
                             });
                         let _ = reply.send(result);
                     }
+                    Request::WalkSelection { pid, roots, blocklist, reply } => {
+                        let selected = uia
+                            .and_then(|uia| text_area(uia, &roots, pid, &blocklist).ok().flatten())
+                            .and_then(|(_, element)| has_selection(&element));
+                        let _ = reply.send(selected);
+                    }
                     Request::WalkHasSelection { token, reply } => {
-                        let selected = matches!(&walk, Some((held, element, _)) if *held == token && has_selection(element));
+                        let selected = matches!(&walk, Some((held, element, _)) if *held == token && has_selection(element) == Some(true));
                         let _ = reply.send(selected);
                     }
                     Request::WalkRelease => walk = None,
@@ -1392,27 +1407,24 @@ fn text_area(
     Ok(best.map(|(index, rect)| (rect, walked.elements.swap_remove(index))))
 }
 
-/// Whether a non-protected text control has a non-blank selection.
-fn has_selection(element: &IUIAutomationElement) -> bool {
+/// Whether a non-protected text control has a non-blank selection; `None`
+/// when it is protected or has no Text pattern.
+fn has_selection(element: &IUIAutomationElement) -> Option<bool> {
     /// Enough characters to tell a real selection from stray whitespace.
     const PEEK: i32 = 64;
     if protected(element) != Some(false) {
-        return false;
+        return None;
     }
     unsafe {
-        let Ok(pattern) = element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) else {
-            return false;
-        };
-        let Ok(ranges) = pattern.GetSelection() else {
-            return false;
-        };
+        let pattern = element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId).ok()?;
+        let ranges = pattern.GetSelection().ok()?;
         let count = ranges.Length().unwrap_or(0);
-        (0..count).any(|index| {
+        Some((0..count).any(|index| {
             ranges
                 .GetElement(index)
                 .and_then(|range| range.GetText(PEEK))
                 .is_ok_and(|text| !text.to_string().trim().is_empty())
-        })
+        }))
     }
 }
 
@@ -1551,7 +1563,7 @@ mod tests {
         let selection = text_area(&automation.0, &roots, source.pid(), &[])
             .ok()
             .flatten()
-            .map(|(_, element)| has_selection(&element));
+            .and_then(|(_, element)| has_selection(&element));
 
         let dir = Fixture::path(&id).parent().unwrap().to_path_buf();
         std::fs::create_dir_all(&dir).unwrap();

@@ -9,7 +9,7 @@
 use crate::{
     platform::{Context, Masked},
     services::{calendar::Draft, privacy, settings::Settings},
-    walkthrough::{self, AppInfo, ExpectedAction, Expectation, PlannedStep, Role, TargetSpec, matching},
+    walkthrough::{self, AppInfo, ExpectedAction, Expectation, PlannedStep, Role, matching},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
@@ -1209,67 +1209,6 @@ pub fn text_controls(lines: &[crate::platform::OcrLine], have: &[matching::Contr
     found
 }
 
-/// Words that name a piece of text already in the document.
-const TEXT_UNITS: [&str; 14] = [
-    "sentence", "sentences", "word", "words", "paragraph", "paragraphs", "line", "lines",
-    "text", "title", "heading", "phrase", "letter", "letters",
-];
-
-/// Words for changes that apply to selected text.
-const TEXT_EDITS: [&str; 28] = [
-    "bold", "italic", "italics", "underline", "strikethrough", "highlight", "format",
-    "font", "color", "colour", "size", "bigger", "smaller", "larger", "bullet", "bullets",
-    "indent", "align", "center", "centre", "copy", "cut", "uppercase", "lowercase",
-    "capitalize", "capitalise", "link", "heading",
-];
-
-/// Words that can start the name of a piece of text ("the first sentence").
-const DETERMINERS: [&str; 9] = ["the", "this", "that", "these", "those", "my", "a", "an", "all"];
-
-/// For a task that changes text already there ("make the first sentence
-/// bold"), the text to select first ("the first sentence"); `None` otherwise.
-fn text_to_select(goal: &str) -> Option<String> {
-    let lowered = goal.to_lowercase();
-    let words: Vec<&str> = lowered
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|word| !word.is_empty())
-        .collect();
-    let unit = words.iter().position(|word| TEXT_UNITS.contains(word))?;
-    let edits = words
-        .iter()
-        .enumerate()
-        .any(|(index, word)| index != unit && TEXT_EDITS.contains(word));
-    if !edits {
-        return None;
-    }
-    let start = (unit.saturating_sub(3)..unit).find(|&index| DETERMINERS.contains(&words[index]));
-    Some(match start {
-        Some(start) => words[start..=unit].join(" "),
-        None => format!("the {}", words[unit]),
-    })
-}
-
-/// Small models often plan "Click Bold" for "make the first sentence bold",
-/// which changes nothing with no text selected. When the task changes text
-/// that is already there and the plan never selects it, select it first.
-pub fn with_selection_first(mut steps: Vec<PlannedStep>, goal: &str) -> Vec<PlannedStep> {
-    if steps.is_empty() || steps.iter().any(|step| step.action == ExpectedAction::Select) {
-        return steps;
-    }
-    let Some(text) = text_to_select(goal) else {
-        return steps;
-    };
-    steps.insert(0, PlannedStep {
-        instruction: clip_prose(&format!("Select {text}."), 200),
-        target: TargetSpec { label: "document".into(), role: Role::TextField, near: String::new(), ..Default::default() },
-        action: ExpectedAction::Select,
-        expect: Expectation::TextSelected,
-        hint: "Drag across the text, or click where it starts and Shift+click where it ends.".into(),
-    });
-    steps.truncate(walkthrough::MAX_STEPS);
-    steps
-}
-
 /// With at least this many readable controls, a walkthrough is planned from
 /// them alone; with fewer, the text of a picture of the app is added.
 pub const PLAN_FROM_CONTROLS: usize = 5;
@@ -1827,36 +1766,5 @@ mod tests {
         assert_eq!(app_name("chrome.EXE"), "chrome");
         assert_eq!(app_name("exe"), "exe");
         assert_eq!(app_name("Café"), "Café");
-    }
-
-    #[test]
-    fn tasks_that_change_existing_text_name_the_text_to_select() {
-        assert_eq!(text_to_select("How do I make the first sentence bold?").as_deref(), Some("the first sentence"));
-        assert_eq!(text_to_select("italicize this word, make it italic").as_deref(), Some("this word"));
-        assert_eq!(text_to_select("underline heading").as_deref(), Some("the heading"));
-        assert_eq!(text_to_select("How do I turn on word wrap?"), None);
-        assert_eq!(text_to_select("change the font of the app"), None);
-        assert_eq!(text_to_select("save the file"), None);
-    }
-
-    #[test]
-    fn a_formatting_plan_without_a_selection_selects_first() {
-        let bold = PlannedStep {
-            instruction: "Click Bold.".into(),
-            target: TargetSpec { label: "Bold (Ctrl+B)".into(), role: Role::Button, near: String::new(), ..Default::default() },
-            action: ExpectedAction::Click,
-            expect: Expectation::TargetGone,
-            hint: String::new(),
-        };
-        let steps = with_selection_first(vec![bold.clone()], "How do I make the first sentence bold?");
-        assert_eq!(steps.len(), 2);
-        assert_eq!(steps[0].instruction, "Select the first sentence.");
-        assert_eq!(steps[0].action, ExpectedAction::Select);
-        assert_eq!(steps[0].expect, Expectation::TextSelected);
-        assert_eq!(steps[1], bold);
-        // A plan that already selects, or a task about no text, is left alone.
-        assert_eq!(with_selection_first(steps.clone(), "make the first sentence bold"), steps);
-        assert_eq!(with_selection_first(vec![bold.clone()], "turn on bold"), vec![bold]);
-        assert!(with_selection_first(vec![], "make the first sentence bold").is_empty());
     }
 }

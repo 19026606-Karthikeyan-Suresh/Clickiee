@@ -9,7 +9,7 @@
 use super::{
     HINT_AFTER, IDLE_PAUSE, MAX_MODEL_CALLS, MAX_REPLANS, MAX_STEPS, MAX_VISION_PER_STEP,
     MIN_CAPTURE_GAP, OFF_TARGET_PULSE, PAUSE_EXIT, PRESENT_TIMEOUT, PlannedStep, REGROUND_DEBOUNCE,
-    ExpectedAction, Target, TargetSpec,
+    ExpectedAction, Target, TargetSpec, needs, MAX_SELECTION_RESETS,
 };
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
@@ -44,6 +44,8 @@ pub enum PauseReason {
 pub enum Recovery {
     NotFound,
     Budget,
+    /// A select step found no document or text box to point at.
+    NoText,
     Failed { message: String },
 }
 
@@ -53,6 +55,8 @@ pub enum GroundError {
     NotFound,
     /// Worth one more try: a capture timed out or focus could not be restored.
     Transient(String),
+    /// A select step found no document or text box.
+    NoText,
     /// Retrying cannot help, such as an app running as administrator.
     Fatal(String),
 }
@@ -112,6 +116,8 @@ pub enum WalkEvent {
     Start { steps: Vec<PlannedStep> },
     Grounded { revision: u32, target: Target, used_vision: bool },
     GroundFailed { revision: u32, error: GroundError, used_vision: bool },
+    /// A step that acts on selected text found nothing selected.
+    NeedSelection { revision: u32 },
     /// The remaining steps, from the current one on.
     Replanned { revision: u32, steps: Vec<PlannedStep> },
     ReplanFailed { revision: u32, message: String },
@@ -143,7 +149,8 @@ pub enum GroundMode {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum WalkEffect {
-    Ground { revision: u32, index: usize, mode: GroundMode, after: Duration },
+    /// `check_selection`: first look for selected text if the step needs it.
+    Ground { revision: u32, index: usize, mode: GroundMode, after: Duration, check_selection: bool },
     /// Plan again from the screen after step `index` couldn't be found.
     Replan { revision: u32, index: usize },
     Present { revision: u32, index: usize, target: Target, pulse: bool },
@@ -203,6 +210,8 @@ pub struct Walk {
     fatal: bool,
     /// A replan is in flight (for the status text).
     replanning: bool,
+    /// Times a lost selection sent the walk back to select again.
+    selection_resets: u8,
 }
 
 impl Walk {
@@ -227,6 +236,7 @@ impl Walk {
             transients: 0,
             fatal: false,
             replanning: false,
+            selection_resets: 0,
         }
     }
 
@@ -283,6 +293,7 @@ impl Walk {
             WalkPhase::ErrorRecovery => match &self.recovery {
                 Some(Recovery::NotFound) => Some("Couldn't find it on screen"),
                 Some(Recovery::Budget) => Some("Out of automatic attempts"),
+                Some(Recovery::NoText) => Some("Open the document you want to change, then choose Retry."),
                 Some(Recovery::Failed { .. }) | None => None,
             },
         };
@@ -332,6 +343,22 @@ impl Walk {
                     return vec![];
                 }
                 self.ground_failed(error, used_vision, now)
+            }
+            E::NeedSelection { revision } => {
+                if self.stale(revision) || self.phase != WalkPhase::CapturingOrAnalyzing {
+                    return vec![];
+                }
+                self.selection_resets += 1;
+                // The step before is already "select": go back to it. Otherwise
+                // put a select step in front of this one.
+                if self.index > 0 && self.steps[self.index - 1].action == ExpectedAction::Select {
+                    self.index -= 1;
+                } else {
+                    self.steps.insert(self.index, needs::select_step(None));
+                    self.steps.truncate(MAX_STEPS);
+                }
+                self.reset_step();
+                self.ground(Duration::ZERO, false, now)
             }
             E::Replanned { revision, steps } => {
                 if self.stale(revision) || self.phase != WalkPhase::CapturingOrAnalyzing {
@@ -515,6 +542,7 @@ impl Walk {
                 index: self.index,
                 mode: self.mode,
                 after,
+                check_selection: self.selection_resets < MAX_SELECTION_RESETS,
             },
             WalkEffect::Coach(self.coach()),
         ]
@@ -559,6 +587,7 @@ impl Walk {
                     self.fail(Recovery::Failed { message })
                 }
             }
+            GroundError::NoText => self.fail(Recovery::NoText),
             GroundError::Fatal(message) => {
                 self.fatal = true;
                 self.fail(Recovery::Failed { message })
@@ -741,6 +770,7 @@ mod tests {
             action: ExpectedAction::Click,
             expect: Expectation::TargetGone,
             hint: format!("Look for {label}"),
+            needs_selection: false,
         }
     }
 
@@ -790,7 +820,7 @@ mod tests {
         effects
             .iter()
             .filter_map(|effect| match effect {
-                WalkEffect::Ground { revision, index, mode, after } => {
+                WalkEffect::Ground { revision, index, mode, after, .. } => {
                     Some((*revision, *index, *mode, *after))
                 }
                 _ => None,
@@ -1402,5 +1432,92 @@ mod tests {
         let (mut walk, now) = selecting(2);
         walk.step(WalkEvent::Command(WalkCommand::Next), now);
         assert_eq!(walk.coach().index, 1);
+    }
+
+    /// Whether the Ground effect among `effects` asks for the selection check.
+    fn checks_selection(effects: &[WalkEffect]) -> bool {
+        effects
+            .iter()
+            .find_map(|effect| match effect {
+                WalkEffect::Ground { check_selection, .. } => Some(*check_selection),
+                _ => None,
+            })
+            .expect("a grounding job")
+    }
+
+    /// Grounds, presents and skips the step in front of the walk.
+    fn skip_current(walk: &mut Walk, now: Instant) -> Vec<WalkEffect> {
+        ground_with(walk, Grounding::Uia, now);
+        walk.step(WalkEvent::Presented { revision: walk.revision() }, now);
+        walk.step(WalkEvent::Command(WalkCommand::Next), now)
+    }
+
+    /// A walk grounding step `index` (which needs a selection) of `count`.
+    fn grounding_flagged(index: usize, count: usize) -> (Walk, Instant) {
+        let now = Instant::now();
+        let mut walk = Walk::new(now, 1);
+        let mut steps = plan(count);
+        steps[index].needs_selection = true;
+        if index > 0 {
+            steps[index - 1].action = ExpectedAction::Select;
+            steps[index - 1].expect = Expectation::TextSelected;
+        }
+        walk.step(WalkEvent::Start { steps }, now);
+        for _ in 0..index {
+            skip_current(&mut walk, now);
+        }
+        assert_eq!(walk.coach().index, index);
+        (walk, now)
+    }
+
+    #[test]
+    fn a_lost_selection_goes_back_to_the_select_step() {
+        // The step before is the select step: go back to it.
+        let (mut walk, now) = grounding_flagged(1, 3);
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::NeedSelection { revision }, now);
+        assert_eq!(walk.coach().index, 0);
+        assert_eq!(walk.coach().count, 3);
+        assert_eq!(grounds(&effects).len(), 1);
+        assert_eq!(grounds(&effects)[0].1, 0);
+        // No select step before it: one goes in at this index.
+        let (mut walk, now) = grounding_flagged(0, 2);
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::NeedSelection { revision }, now);
+        assert_eq!(walk.coach().index, 0);
+        assert_eq!(walk.coach().count, 3);
+        assert_eq!(walk.steps()[0].action, ExpectedAction::Select);
+        assert!(walk.steps()[1].needs_selection);
+        assert_eq!(grounds(&effects)[0].1, 0);
+        // A stale answer changes nothing.
+        walk.step(WalkEvent::NeedSelection { revision }, now);
+        assert_eq!(walk.coach().count, 3);
+    }
+
+    #[test]
+    fn the_selection_check_gives_up_after_two_tries() {
+        let (mut walk, now) = grounding_flagged(0, 1);
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::NeedSelection { revision }, now);
+        assert!(checks_selection(&effects));
+        // Back on the select step, the person selects, and the flagged step comes again.
+        let first = skip_current(&mut walk, now);
+        assert!(checks_selection(&first));
+        let revision = walk.revision();
+        let effects = walk.step(WalkEvent::NeedSelection { revision }, now);
+        assert!(!checks_selection(&effects), "two resets are all a walkthrough gets");
+        let after = skip_current(&mut walk, now);
+        assert!(!checks_selection(&after));
+    }
+
+    #[test]
+    fn a_select_step_with_no_text_area_asks_for_the_document() {
+        let (mut walk, now) = started(2);
+        let revision = walk.revision();
+        walk.step(WalkEvent::GroundFailed { revision, error: GroundError::NoText, used_vision: false }, now);
+        assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
+        assert_eq!(walk.coach().recovery, Some(Recovery::NoText));
+        assert_eq!(walk.coach().status, Some("Open the document you want to change, then choose Retry."));
+        assert!(walk.coach().can_retry);
     }
 }

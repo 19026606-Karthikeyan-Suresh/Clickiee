@@ -19,6 +19,7 @@ use std::{
 
 pub type Recapture<'a> = Pin<Box<dyn Future<Output = Result<Arc<Masked>, String>> + Send + 'a>>;
 pub type Controls<'a> = Pin<Box<dyn Future<Output = Result<ControlList, String>> + Send + 'a>>;
+pub type Selection<'a> = Pin<Box<dyn Future<Output = Option<bool>> + Send + 'a>>;
 pub type AppFuture<'a> = Pin<Box<dyn Future<Output = AppInfo> + Send + 'a>>;
 pub type FocusApp<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
@@ -36,6 +37,8 @@ pub trait JobHost: Send + Sync {
     /// planning a walkthrough; empty when UI Automation can't read them. An
     /// error means the app can't be guided at all (administrator, private window).
     fn controls(&self) -> Controls<'_>;
+    /// Whether text is selected in the app's document; `None` when it can't be told.
+    fn selection(&self) -> Selection<'_>;
     /// Which app is being guided, by name and version.
     fn app(&self) -> AppFuture<'_>;
     /// Hides the panel and brings the original app back to the front, so the
@@ -240,6 +243,9 @@ mod tests {
         }
         fn controls(&self) -> Controls<'_> {
             Box::pin(async { Ok(ControlList::default()) })
+        }
+        fn selection(&self) -> Selection<'_> {
+            Box::pin(async { None })
         }
         fn app(&self) -> AppFuture<'_> {
             Box::pin(async { AppInfo::default() })

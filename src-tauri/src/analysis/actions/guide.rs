@@ -9,7 +9,7 @@ use crate::{
         registry::{Running, quote},
     },
     services::ai,
-    walkthrough::{self, StepSummary, matching::{Control, ControlList}, routes},
+    walkthrough::{self, StepSummary, matching::{Control, ControlList}, needs, routes},
 };
 
 use std::time::Instant;
@@ -75,7 +75,8 @@ impl Action for Guide {
                     (ai::route(job.settings, &input).await?, 1)
                 }
             };
-            let steps = ai::with_selection_first(steps, job.request);
+            let selected = job.host.selection().await;
+            let steps = needs::with_selection(steps, selected, job.request, &app.exe);
             walkthrough::log_stage("plan", stage);
             if steps.is_empty() {
                 return Err(format!(
@@ -96,7 +97,7 @@ impl Action for Guide {
 mod tests {
     use super::*;
     use crate::{
-        analysis::pipeline::{AppFuture, Controls, FocusApp, JobHost, Recapture},
+        analysis::pipeline::{AppFuture, Controls, FocusApp, JobHost, Recapture, Selection},
         platform::Context,
         services::settings::Settings,
         walkthrough::{AppInfo, PlannedStep},
@@ -119,6 +120,9 @@ mod tests {
                 .map(|n| Control { name: format!("Control {n}"), kind: "button", keys: String::new(), toggle: false })
                 .collect();
             Box::pin(async move { Ok(ControlList { controls, nodes: Vec::new() }) })
+        }
+        fn selection(&self) -> Selection<'_> {
+            Box::pin(async { None })
         }
         fn app(&self) -> AppFuture<'_> {
             Box::pin(async { AppInfo::default() })
@@ -147,6 +151,9 @@ mod tests {
                 let file = Control { name: "File".into(), kind: "menu item", keys: String::new(), toggle: false };
                 Ok(ControlList { controls: vec![file], nodes: Vec::new() })
             })
+        }
+        fn selection(&self) -> Selection<'_> {
+            Box::pin(async { None })
         }
         fn app(&self) -> AppFuture<'_> {
             Box::pin(async { AppInfo::default() })
@@ -182,6 +189,9 @@ mod tests {
                 .map(|n| Control { name: format!("Control {n}"), kind: "button", keys: String::new(), toggle: false })
                 .collect();
             Box::pin(async move { Ok(ControlList { controls, nodes }) })
+        }
+        fn selection(&self) -> Selection<'_> {
+            Box::pin(async { None })
         }
         fn app(&self) -> AppFuture<'_> {
             Box::pin(async { AppInfo { exe: "Notepad.exe".into(), name: "Notepad".into(), ..AppInfo::default() } })

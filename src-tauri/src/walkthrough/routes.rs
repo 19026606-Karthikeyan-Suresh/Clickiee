@@ -104,6 +104,7 @@ pub fn planned_step(label: &str, role: Role, toggles: bool, id: &str) -> Planned
         action,
         expect: if toggles { Expectation::Toggled } else { Expectation::None },
         hint: String::new(),
+        needs_selection: false,
     }
 }
 

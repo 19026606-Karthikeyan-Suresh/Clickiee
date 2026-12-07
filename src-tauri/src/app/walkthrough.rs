@@ -32,7 +32,7 @@ use crate::{
         SETTLE, Target, UIA_FIND_BUDGET, VERIFY_POLLS, VISION_MAX_EDGE, Verification, Walk,
         WalkCommand, WalkEffect, WalkEvent, WalkPhase,
         geometry::{self, InputFacts, InputTracker, InputVerdict},
-        matching,
+        matching, needs,
     },
 };
 use std::{
@@ -390,10 +390,10 @@ impl Actor {
 
     fn execute(&mut self, effect: WalkEffect) {
         match effect {
-            WalkEffect::Ground { revision, index, mode, after } => {
+            WalkEffect::Ground { revision, index, mode, after, check_selection } => {
                 if let Some(step) = self.walk.steps().get(index).cloned() {
                     let job = self.job.clone();
-                    tauri::async_runtime::spawn(ground(job, revision, step, mode, after));
+                    tauri::async_runtime::spawn(ground(job, revision, step, mode, after, check_selection));
                 }
             }
             WalkEffect::Replan { revision, index } => {
@@ -809,7 +809,7 @@ fn capture_failure(revision: u32, message: String, used_vision: bool) -> WalkEve
     }
 }
 
-async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, after: Duration) {
+async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, after: Duration, check_selection: bool) {
     if !after.is_zero() {
         tokio::time::sleep(after).await;
     }
@@ -817,7 +817,7 @@ async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, af
         return;
     }
     let started = std::time::Instant::now();
-    let grounded = try_ground(&job, revision, &step, mode).await;
+    let grounded = try_ground(&job, revision, &step, mode, check_selection).await;
     crate::walkthrough::log_stage("ground", started);
     if let Some(event) = grounded
         && !job.stale(revision)
@@ -827,7 +827,13 @@ async fn ground(job: Job, revision: u32, step: PlannedStep, mode: GroundMode, af
 }
 
 /// The result of grounding one step, or `None` when it was overtaken.
-async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMode) -> Option<WalkEvent> {
+async fn try_ground(
+    job: &Job,
+    revision: u32,
+    step: &PlannedStep,
+    mode: GroundMode,
+    check_selection: bool,
+) -> Option<WalkEvent> {
     let not_found = |used_vision| WalkEvent::GroundFailed {
         revision,
         error: GroundError::NotFound,
@@ -848,6 +854,29 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
     let monitors = monitor_bounds();
     let frame = source.frame().unwrap_or(source.bounds);
     let token = u64::from(revision);
+
+    // A step that acts on selected text needs one: if it was lost, go back
+    // to selecting. When it can't be told, carry on.
+    if check_selection && step.needs_selection {
+        let selected = job
+            .ask(
+                |reply| Request::WalkSelection {
+                    pid: source.pid(),
+                    roots: windows.iter().map(Source::hwnd_isize).collect(),
+                    blocklist: job.blocklist.to_vec(),
+                    reply,
+                },
+                UIA_FIND_BUDGET + UIA_QUICK,
+            )
+            .await
+            .flatten();
+        if job.stale(revision) {
+            return None;
+        }
+        if selected == Some(false) {
+            return Some(WalkEvent::NeedSelection { revision });
+        }
+    }
 
     // 0. A select step points at the document or text box itself, whatever
     //    the planner called it; its label is only a fallback for vision.
@@ -873,6 +902,10 @@ async fn try_ground(job: &Job, revision: u32, step: &PlannedStep, mode: GroundMo
                         used_vision: false,
                     });
                 }
+            }
+            // No document or text box in the window: there is nothing to point at.
+            Some(Ok(None)) => {
+                return Some(WalkEvent::GroundFailed { revision, error: GroundError::NoText, used_vision: false });
             }
             Some(Err(message)) if message == BLOCKED => {
                 return Some(WalkEvent::Foreground(ForegroundState::Blocked));
@@ -1052,11 +1085,13 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
         Err(WalkEvent::GroundFailed { error: GroundError::Fatal(text), .. }) => return Some(message(text)),
         Err(event) => return Some(event),
     };
+    let pid = source.pid();
+    let roots: Vec<isize> = windows.iter().map(Source::hwnd_isize).collect();
     let mut controls = match job
         .ask(
             |reply| Request::Controls {
-                pid: source.pid(),
-                roots: windows.iter().map(Source::hwnd_isize).collect(),
+                pid,
+                roots: roots.clone(),
                 blocklist: job.blocklist.to_vec(),
                 reply,
             },
@@ -1094,6 +1129,19 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
     let input = ai::PlanInput { goal: &job.goal, app: &job.info, controls: &controls, done };
     match ai::route(&job.settings, &input).await {
         Ok(steps) => {
+            let selected = job
+                .ask(
+                    |reply| Request::WalkSelection {
+                        pid,
+                        roots: roots.clone(),
+                        blocklist: job.blocklist.to_vec(),
+                        reply,
+                    },
+                    UIA_FIND_BUDGET + UIA_QUICK,
+                )
+                .await
+                .flatten();
+            let steps = needs::with_selection(steps, selected, &job.goal, &job.info.exe);
             if cfg!(debug_assertions) {
                 let plan: Vec<_> = steps.iter().map(|step| step.instruction.as_str()).collect();
                 eprintln!("[clickiee walk] new plan {plan:?} with {} controls", controls.len());

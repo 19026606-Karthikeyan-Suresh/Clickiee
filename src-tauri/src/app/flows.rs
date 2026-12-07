@@ -12,7 +12,7 @@ use crate::{
     analysis::{
         ActionId, Job, JobHost, Offer, Outcome, Payload, Style,
         actions::calendar as calendar_action,
-        pipeline::{self, AppFuture, Controls, FocusApp, Recapture},
+        pipeline::{self, AppFuture, Controls, FocusApp, Recapture, Selection},
     },
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
     platform::{
@@ -927,6 +927,29 @@ impl JobHost for ActionHost {
                 return AppInfo::default();
             };
             tauri::async_runtime::spawn_blocking(move || source.app_info()).await.unwrap_or_default()
+        })
+    }
+
+    fn selection(&self) -> Selection<'_> {
+        Box::pin(async move {
+            let state = self.app.state::<AppState>();
+            let found = state.with_session(self.session, |active| {
+                (active.source.clone(), active.config.blocklist.clone())
+            });
+            let (Some((Some(source), blocklist)), Some(worker)) =
+                (found, state.driver.get().map(|driver| driver.accessibility()))
+            else {
+                return None;
+            };
+            let pid = source.pid();
+            let roots = tauri::async_runtime::spawn_blocking(move || {
+                source.guided_windows().0.iter().map(Source::hwnd_isize).collect::<Vec<_>>()
+            })
+            .await
+            .ok()?;
+            let (reply, answer) = tokio::sync::oneshot::channel();
+            worker.send(Request::WalkSelection { pid, roots, blocklist, reply }).ok()?;
+            tokio::time::timeout(CONTROLS_WAIT, answer).await.ok()?.ok()?
         })
     }
 
