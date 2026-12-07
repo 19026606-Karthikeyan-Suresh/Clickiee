@@ -9,7 +9,7 @@
 use crate::{
     platform::{Context, Masked},
     services::{calendar::Draft, privacy, settings::Settings},
-    walkthrough::{self, AppInfo, ExpectedAction, PlannedStep, Role, matching},
+    walkthrough::{self, AppInfo, PlannedStep, Role, matching},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::Utc;
@@ -1297,6 +1297,7 @@ pub async fn plan(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::walkthrough::ExpectedAction;
 
     fn control(name: &str, kind: &'static str) -> matching::Control {
         matching::Control { name: name.into(), kind, keys: String::new(), toggle: false }

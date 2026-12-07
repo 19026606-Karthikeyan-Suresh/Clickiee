@@ -162,7 +162,8 @@ pub enum Request {
     /// The control under a point (after a vision box), remembered as the target.
     WalkElementAt {
         token: u64,
-        pid: u32,
+        /// Window handles of the app's visible top-level windows.
+        roots: Vec<isize>,
         point: Point,
         reply: tokio::sync::oneshot::Sender<Option<Rect>>,
     },
@@ -344,11 +345,11 @@ pub fn start(
                     }
                     Request::WalkElementAt {
                         token,
-                        pid,
+                        roots,
                         point,
                         reply,
                     } => {
-                        let found = uia.and_then(|uia| element_at(uia, pid, point));
+                        let found = uia.and_then(|uia| element_at(uia, &roots, point));
                         let bounds = found.as_ref().map(|(_, bounds)| *bounds);
                         if let Some((element, _)) = found {
                             let state = control_state(&element);
@@ -1195,6 +1196,62 @@ struct Walked {
     scrolled_away: bool,
 }
 
+/// How many parents up the tree to look when relating two elements.
+const ANCESTOR_LIMIT: usize = 12;
+
+/// What UI Automation finds at the centre of the visible part of a control that
+/// has been found, as a hint of whether the person can really see and use it.
+fn under(
+    uia: &IUIAutomation,
+    target: &IUIAutomationElement,
+    rect: Rect,
+    root: Option<isize>,
+    roots: &[isize],
+) -> matching::Under {
+    // A weak provider must not hide good targets: any failed call is `Coarse`.
+    let frame = root
+        .and_then(|raw| Source::from_window(raw as *mut std::ffi::c_void, (0, 0)).ok())
+        .and_then(|window| window.frame());
+    let visible = frame.and_then(|frame| rect.intersection(frame)).unwrap_or(rect);
+    let point = visible.center();
+    let coarse = matching::Under::Coarse;
+    let Ok(hit) = (unsafe { uia.ElementFromPoint(POINT { x: point.0, y: point.1 }) }) else {
+        return coarse;
+    };
+    let Ok(pid) = (unsafe { hit.CurrentProcessId() }) else {
+        return coarse;
+    };
+    let ours = pid as u32 == std::process::id();
+    let in_roots = roots.contains(&(Source::window_at(point) as isize));
+    let is_target = same(uia, &hit, target);
+    let Ok(walker) = (unsafe { uia.ControlViewWalker() }) else {
+        return coarse;
+    };
+    // Whether `above` is among the first few ancestors of `below`; `None` when the tree can't be read.
+    let among_ancestors = |below: &IUIAutomationElement, above: &IUIAutomationElement| -> Option<bool> {
+        let mut current = below.clone();
+        for _ in 0..ANCESTOR_LIMIT {
+            match unsafe { walker.GetParentElement(&current) } {
+                Ok(parent) => {
+                    if same(uia, &parent, above) {
+                        return Some(true);
+                    }
+                    current = parent;
+                }
+                // The root has no parent: that is an answer, not a failure.
+                Err(_) => return Some(false),
+            }
+        }
+        Some(false)
+    };
+    let (Some(is_descendant), Some(is_ancestor)) =
+        (among_ancestors(&hit, target), among_ancestors(target, &hit))
+    else {
+        return coarse;
+    };
+    matching::classify_hit(is_target, is_descendant, is_ancestor, ours, in_roots)
+}
+
 /// Searches the app's windows for the control a step names. Each window is
 /// privacy-checked first; password fields (and everything under them) are
 /// never read. The walk is breadth-first and bounded by node count, depth and
@@ -1212,8 +1269,15 @@ fn find(
     let mut found = FindResult { miss: settled.miss, ..FindResult::default() };
     let mut element = None;
     if let Some((index, score)) = settled.best {
-        found.best = Some((walked.candidates[index].rect, score));
-        element = Some(walked.elements.swap_remove(index));
+        let (rect, rank) = (walked.candidates[index].rect, walked.candidates[index].window_rank);
+        let target = walked.elements.swap_remove(index);
+        // Something else on top of it (another window, a pop-up) means it can't be used.
+        if under(uia, &target, rect, roots.get(rank).copied(), roots) == matching::Under::Other {
+            found.miss = Some(Miss::Covered);
+        } else {
+            found.best = Some((rect, score));
+            element = Some(target);
+        }
     } else {
         found.ambiguous = settled.ambiguous.into_iter().map(|index| walked.candidates[index].rect).collect();
     }
@@ -1511,13 +1575,13 @@ fn bounds_state(element: &IUIAutomationElement) -> TargetState {
     }
 }
 
-/// The control under `point` when it belongs to the guided process, is
-/// visible and is not a protected field.
-fn element_at(uia: &IUIAutomation, pid: u32, (x, y): Point) -> Option<(IUIAutomationElement, Rect)> {
+/// The control under `point` when its window is one of the guided app's, it
+/// is visible and is not a protected field.
+fn element_at(uia: &IUIAutomation, roots: &[isize], (x, y): Point) -> Option<(IUIAutomationElement, Rect)> {
     unsafe {
         let element = uia.ElementFromPoint(POINT { x, y }).ok()?;
-        if element.CurrentProcessId().ok()? as u32 != pid
-            || protected(&element)? 
+        if !roots.contains(&(Source::window_at((x, y)) as isize))
+            || protected(&element)?
             || element.CurrentIsOffscreen().ok()?.as_bool()
         {
             return None;

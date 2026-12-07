@@ -178,7 +178,6 @@ pub enum Miss {
     Disabled,
     Offscreen,
     /// Another window is on top of it; set when the target is checked before it is shown.
-    #[allow(dead_code)]
     Covered,
 }
 

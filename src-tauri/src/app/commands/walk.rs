@@ -121,7 +121,7 @@ mod tests {
                 count: 4,
                 instruction: "Click File".into(),
                 hint: Some("It is in the menu bar".into()),
-                status: Some("Looking for it"),
+                status: Some("Looking for it".into()),
                 pause: Some(PauseReason::ForegroundLost),
                 recovery: Some(Recovery::Failed { message: "No".into() }),
                 can_back: false,
@@ -140,8 +140,8 @@ mod tests {
         assert_eq!(value["state"]["status"], "Looking for it");
         assert_eq!(value["state"]["can_next"], true);
         assert_eq!(
-            serde_json::to_value(Recovery::NotFound).unwrap(),
-            json!({ "kind": "not_found" })
+            serde_json::to_value(Recovery::NotFound { miss: None }).unwrap(),
+            json!({ "kind": "not_found", "miss": null })
         );
     }
 }

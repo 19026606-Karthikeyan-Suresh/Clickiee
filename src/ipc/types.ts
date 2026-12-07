@@ -126,7 +126,8 @@ export type Overlay = {
 export type WalkPhase = "idle" | "capturing_or_analyzing" | "step_active" | "waiting_for_user_action"
   | "advancing" | "paused" | "completed" | "error_recovery";
 export type PauseReason = "user" | "escape" | "foreground_lost" | "minimized" | "blocked" | "idle";
-export type Recovery = { kind: "not_found" } | { kind: "budget" } | { kind: "no_text" } | { kind: "failed"; message: string };
+export type Miss = "disabled" | "offscreen" | "covered";
+export type Recovery = { kind: "not_found"; miss: Miss | null } | { kind: "budget" } | { kind: "no_text" } | { kind: "failed"; message: string };
 export type CoachState = {
   phase: WalkPhase; index: number; count: number; instruction: string; hint: string | null; status: string | null;
   pause: PauseReason | null; recovery: Recovery | null;

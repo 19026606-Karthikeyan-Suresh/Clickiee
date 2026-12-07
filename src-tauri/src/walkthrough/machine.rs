@@ -9,7 +9,7 @@
 use super::{
     HINT_AFTER, IDLE_PAUSE, MAX_MODEL_CALLS, MAX_REPLANS, MAX_STEPS, MAX_VISION_PER_STEP,
     MIN_CAPTURE_GAP, OFF_TARGET_PULSE, PAUSE_EXIT, PRESENT_TIMEOUT, PlannedStep, REGROUND_DEBOUNCE,
-    ExpectedAction, MAX_SELECTION_RESETS, Target, evidence::Evidence, needs,
+    ExpectedAction, MAX_SELECTION_RESETS, Miss, Target, evidence::Evidence, needs,
 };
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
@@ -42,7 +42,8 @@ pub enum PauseReason {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Recovery {
-    NotFound,
+    /// `miss`: UI Automation did find the control but it can't be shown.
+    NotFound { miss: Option<Miss> },
     Budget,
     /// A select step found no document or text box to point at.
     NoText,
@@ -51,14 +52,33 @@ pub enum Recovery {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum GroundError {
-    /// The control is not on screen (or the model could not find it).
-    NotFound,
+    /// The control is not on screen (or the model could not find it); `Some` when
+    /// it is there but can't be shown.
+    NotFound(Option<Miss>),
     /// Worth one more try: a capture timed out or focus could not be restored.
     Transient(String),
     /// A select step found no document or text box.
     NoText,
     /// Retrying cannot help, such as an app running as administrator.
     Fatal(String),
+}
+
+/// What the card says when a step's control can't be shown. `previous` is the
+/// step before, when there is one.
+pub fn not_found_text(miss: Option<Miss>, label: &str, previous: Option<&str>) -> String {
+    match (miss, previous) {
+        (Some(Miss::Disabled), _) => format!("\u{201c}{label}\u{201d} is greyed out right now."),
+        (Some(Miss::Offscreen), _) => {
+            format!("\u{201c}{label}\u{201d} is out of view. Scroll to find it, then choose Retry.")
+        }
+        (Some(Miss::Covered), _) => {
+            format!("Something is covering \u{201c}{label}\u{201d}. Move it, then choose Retry.")
+        }
+        (None, Some(previous)) => {
+            format!("I can't find \u{201c}{label}\u{201d}. It may be under \u{201c}{previous}\u{201d}.")
+        }
+        (None, None) => format!("I can't find \u{201c}{label}\u{201d} on this screen."),
+    }
 }
 
 /// Who owns the foreground relative to the app being guided.
@@ -160,7 +180,7 @@ pub struct CoachState {
     pub instruction: String,
     /// The fallback hint, once it is due or after a failure.
     pub hint: Option<String>,
-    pub status: Option<&'static str>,
+    pub status: Option<String>,
     pub pause: Option<PauseReason>,
     pub recovery: Option<Recovery>,
     pub can_back: bool,
@@ -281,21 +301,28 @@ impl Walk {
             .filter(|_| !matches!(self.phase, WalkPhase::Idle | WalkPhase::Completed));
         let status = match self.phase {
             WalkPhase::Idle | WalkPhase::StepActive | WalkPhase::WaitingForUserAction => None,
-            WalkPhase::CapturingOrAnalyzing if self.replanning => Some("Looking again…"),
-            WalkPhase::CapturingOrAnalyzing => Some("Finding it…"),
-            WalkPhase::Advancing => Some("Checking…"),
-            WalkPhase::Completed => Some("Done"),
-            WalkPhase::Paused => Some(match self.pause.map(|(reason, _)| reason) {
-                Some(PauseReason::ForegroundLost) => "Paused: switch back to the app",
-                Some(PauseReason::Minimized) => "Paused: the app is minimized",
-                Some(PauseReason::Blocked) => "Paused: this window is private",
-                Some(PauseReason::Idle) => "Paused: no activity",
-                Some(PauseReason::Escape | PauseReason::User) | None => "Paused",
-            }),
+            WalkPhase::CapturingOrAnalyzing if self.replanning => Some("Looking again…".to_owned()),
+            WalkPhase::CapturingOrAnalyzing => Some("Finding it…".to_owned()),
+            WalkPhase::Advancing => Some("Checking…".to_owned()),
+            WalkPhase::Completed => Some("Done".to_owned()),
+            WalkPhase::Paused => Some(
+                match self.pause.map(|(reason, _)| reason) {
+                    Some(PauseReason::ForegroundLost) => "Paused: switch back to the app",
+                    Some(PauseReason::Minimized) => "Paused: the app is minimized",
+                    Some(PauseReason::Blocked) => "Paused: this window is private",
+                    Some(PauseReason::Idle) => "Paused: no activity",
+                    Some(PauseReason::Escape | PauseReason::User) | None => "Paused",
+                }
+                .to_owned(),
+            ),
             WalkPhase::ErrorRecovery => match &self.recovery {
-                Some(Recovery::NotFound) => Some("Couldn't find it on screen"),
-                Some(Recovery::Budget) => Some("Out of automatic attempts"),
-                Some(Recovery::NoText) => Some("Open the document you want to change, then choose Retry."),
+                Some(Recovery::NotFound { miss }) => Some(not_found_text(
+                    *miss,
+                    self.steps.get(self.index).map_or("", |step| step.target.label.as_str()),
+                    self.index.checked_sub(1).and_then(|before| self.steps.get(before)).map(|step| step.target.label.as_str()),
+                )),
+                Some(Recovery::Budget) => Some("Out of automatic attempts".to_owned()),
+                Some(Recovery::NoText) => Some("Open the document you want to change, then choose Retry.".to_owned()),
                 Some(Recovery::Failed { .. }) | None => None,
             },
         };
@@ -598,7 +625,7 @@ impl Walk {
         } else if self.model_calls >= MAX_MODEL_CALLS {
             self.fail(Recovery::Budget)
         } else {
-            self.fail(Recovery::NotFound)
+            self.fail(Recovery::NotFound { miss: None })
         }
     }
 
@@ -609,16 +636,21 @@ impl Walk {
 
     fn ground_failed(&mut self, error: GroundError, used_vision: bool, now: Instant) -> Vec<WalkEffect> {
         match error {
-            GroundError::NotFound => {
+            GroundError::NotFound(miss) => {
                 if used_vision {
                     self.spend_vision();
+                }
+                // It exists but is disabled, out of view or covered: a new plan
+                // or a picture can't change that, so say so.
+                if miss.is_some() {
+                    return self.fail(Recovery::NotFound { miss });
                 }
                 if self.mode == GroundMode::Look {
                     // The picture was the last resort.
                     return if self.model_calls >= MAX_MODEL_CALLS {
                         self.fail(Recovery::Budget)
                     } else {
-                        self.fail(Recovery::NotFound)
+                        self.fail(Recovery::NotFound { miss: None })
                     };
                 }
                 if self.can_replan() {
@@ -1001,7 +1033,7 @@ mod tests {
         };
         assert_eq!((coach.index, coach.count), (0, 3));
         assert_eq!(coach.instruction, "Click step 0");
-        assert_eq!(coach.status, Some("Finding it…"));
+        assert_eq!(coach.status.as_deref(), Some("Finding it…"));
         assert!(!coach.can_back && !coach.can_next);
     }
 
@@ -1057,7 +1089,7 @@ mod tests {
         let before = walk.phase();
         for event in [
             WalkEvent::Grounded { revision: old, target: target(Grounding::Uia), used_vision: true },
-            WalkEvent::GroundFailed { revision: old, error: GroundError::NotFound, used_vision: true },
+            WalkEvent::GroundFailed { revision: old, error: GroundError::NotFound(None), used_vision: true },
             WalkEvent::Replanned { revision: old, steps: plan(2) },
             WalkEvent::ReplanFailed { revision: old, message: "x".into() },
             WalkEvent::Presented { revision: old },
@@ -1083,7 +1115,7 @@ mod tests {
         let effects = walk.step(WalkEvent::UserAction { revision: walk.revision() }, now);
         assert_eq!(walk.phase(), WalkPhase::Advancing);
         assert!(has(&effects, |e| matches!(e, WalkEffect::Settle { index: 0, clicked: true, .. })));
-        assert_eq!(walk.coach().status, Some("Checking…"));
+        assert_eq!(walk.coach().status.as_deref(), Some("Checking…"));
         // The late acknowledgement of the ring changes nothing.
         assert!(walk.step(WalkEvent::Presented { revision: walk.revision() }, now).is_empty());
         assert_eq!(walk.phase(), WalkPhase::Advancing);
@@ -1246,7 +1278,7 @@ mod tests {
         let effects = settled(&mut walk, Evidence::Opened, true, now);
         assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
         assert!(has(&effects, |e| matches!(e, WalkEffect::Replan { index: 0, done: 1, .. })));
-        assert_eq!(walk.coach().status, Some("Looking again…"));
+        assert_eq!(walk.coach().status.as_deref(), Some("Looking again…"));
         // The new steps go after the current one and the walk moves on to them.
         let revision = walk.revision();
         let effects = walk.step(WalkEvent::Replanned { revision, steps: plan(2) }, now);
@@ -1305,7 +1337,7 @@ mod tests {
         assert!(has(&effects, is_hide));
         assert!(has(&effects, |e| matches!(e, WalkEffect::Finish { proven: true })));
         let coach = walk.coach();
-        assert_eq!(coach.status, Some("Done"));
+        assert_eq!(coach.status.as_deref(), Some("Done"));
         assert!(coach.can_replay && !coach.can_next);
         assert_eq!(coach.instruction, "");
 
@@ -1491,7 +1523,7 @@ mod tests {
     fn fail(walk: &mut Walk, used_vision: bool, now: Instant) -> Vec<WalkEffect> {
         let revision = walk.revision();
         walk.step(
-            WalkEvent::GroundFailed { revision, error: GroundError::NotFound, used_vision },
+            WalkEvent::GroundFailed { revision, error: GroundError::NotFound(None), used_vision },
             now,
         )
     }
@@ -1503,14 +1535,14 @@ mod tests {
         let effects = fail(&mut walk, false, now);
         assert!(matches!(effects[0], WalkEffect::Replan { index: 0, .. }));
         assert_eq!(walk.phase(), WalkPhase::CapturingOrAnalyzing);
-        assert_eq!(walk.coach().status, Some("Looking again…"));
+        assert_eq!(walk.coach().status.as_deref(), Some("Looking again…"));
         // The re-plan returns new steps and grounding restarts on the first of them.
         let revision = walk.revision();
         let effects = walk.step(WalkEvent::Replanned { revision, steps: other_plan(2) }, now);
         assert_eq!(grounds(&effects).len(), 1);
         assert_eq!(grounds(&effects)[0].2, GroundMode::Quick);
         assert_eq!(walk.coach().count, 2);
-        assert_eq!(walk.coach().status, Some("Finding it…"));
+        assert_eq!(walk.coach().status.as_deref(), Some("Finding it…"));
         // Later misses re-plan until the budget (three) is spent.
         for round in 1..MAX_REPLANS {
             let effects = fail(&mut walk, false, now);
@@ -1526,7 +1558,7 @@ mod tests {
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert!(has(&effects, is_hide));
         let coach = walk.coach();
-        assert_eq!(coach.recovery, Some(Recovery::NotFound));
+        assert_eq!(coach.recovery, Some(Recovery::NotFound { miss: None }));
         assert!(coach.can_retry && coach.can_next);
         let label = &walk.steps()[coach.index].target.label;
         assert_eq!(coach.hint, Some(format!("Look for {label}")));
@@ -1575,7 +1607,7 @@ mod tests {
         // The picture finds nothing either.
         fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
-        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound { miss: None }));
         assert_eq!(walk.steps().len(), 3);
         let effects = walk.step(WalkEvent::Command(WalkCommand::Retry), now);
         assert_eq!((grounds(&effects)[0].1, grounds(&effects)[0].2), (0, GroundMode::Look));
@@ -1590,7 +1622,7 @@ mod tests {
         // Vision was not available (no OCR): the job reports a plain miss.
         fail(&mut walk, false, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
-        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound { miss: None }));
     }
 
     #[test]
@@ -1602,7 +1634,7 @@ mod tests {
         walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
         let effects = fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
-        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound { miss: None }));
         assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish { .. })));
     }
 
@@ -1614,7 +1646,7 @@ mod tests {
         walk.step(WalkEvent::Replanned { revision, steps: vec![] }, now);
         let effects = fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
-        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound { miss: None }));
         assert!(!has(&effects, |e| matches!(e, WalkEffect::Finish { .. })));
         assert_eq!(walk.steps().len(), 3);
     }
@@ -1628,7 +1660,7 @@ mod tests {
         assert_eq!(grounds(&effects)[0].2, GroundMode::Look);
         fail(&mut walk, true, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
-        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound));
+        assert_eq!(walk.coach().recovery, Some(Recovery::NotFound { miss: None }));
     }
 
     #[test]
@@ -1651,7 +1683,7 @@ mod tests {
         fail(&mut walk, false, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::Budget));
-        assert_eq!(walk.coach().status, Some("Out of automatic attempts"));
+        assert_eq!(walk.coach().status.as_deref(), Some("Out of automatic attempts"));
         let effects = walk.step(WalkEvent::Command(WalkCommand::Retry), now);
         let ground = grounds(&effects);
         assert_eq!(ground.len(), 1);
@@ -1687,7 +1719,7 @@ mod tests {
         walk.replans = MAX_REPLANS;
         let revision = walk.revision();
         walk.step(
-            WalkEvent::GroundFailed { revision, error: GroundError::NotFound, used_vision: false },
+            WalkEvent::GroundFailed { revision, error: GroundError::NotFound(None), used_vision: false },
             now,
         );
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
@@ -1804,7 +1836,7 @@ mod tests {
         assert_eq!(json["can_back"], false);
         let recovery = serde_json::to_value(Recovery::Failed { message: "x".into() }).unwrap();
         assert_eq!(recovery, serde_json::json!({"kind": "failed", "message": "x"}));
-        assert_eq!(serde_json::to_value(Recovery::NotFound).unwrap(), serde_json::json!({"kind": "not_found"}));
+        assert_eq!(serde_json::to_value(Recovery::NotFound { miss: None }).unwrap(), serde_json::json!({"kind": "not_found", "miss": null}));
         assert_eq!(serde_json::to_value(PauseReason::ForegroundLost).unwrap(), "foreground_lost");
         assert_eq!(serde_json::from_str::<WalkCommand>("\"replay\"").unwrap(), WalkCommand::Replay);
     }
@@ -1926,7 +1958,57 @@ mod tests {
         walk.step(WalkEvent::GroundFailed { revision, error: GroundError::NoText, used_vision: false }, now);
         assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
         assert_eq!(walk.coach().recovery, Some(Recovery::NoText));
-        assert_eq!(walk.coach().status, Some("Open the document you want to change, then choose Retry."));
+        assert_eq!(walk.coach().status.as_deref(), Some("Open the document you want to change, then choose Retry."));
         assert!(walk.coach().can_retry);
+    }
+
+    #[test]
+    fn the_card_says_why_a_control_cannot_be_shown() {
+        let say = not_found_text;
+        assert_eq!(say(Some(Miss::Disabled), "Bold", None), "\u{201c}Bold\u{201d} is greyed out right now.");
+        assert_eq!(
+            say(Some(Miss::Offscreen), "Size", Some("Font")),
+            "\u{201c}Size\u{201d} is out of view. Scroll to find it, then choose Retry."
+        );
+        assert_eq!(
+            say(Some(Miss::Covered), "Settings", None),
+            "Something is covering \u{201c}Settings\u{201d}. Move it, then choose Retry."
+        );
+        assert_eq!(
+            say(None, "Size", Some("Font")),
+            "I can't find \u{201c}Size\u{201d}. It may be under \u{201c}Font\u{201d}."
+        );
+        assert_eq!(say(None, "Settings", None), "I can't find \u{201c}Settings\u{201d} on this screen.");
+    }
+
+    #[test]
+    fn a_control_that_is_there_but_unusable_is_reported_at_once() {
+        for miss in [Miss::Disabled, Miss::Offscreen, Miss::Covered] {
+            let (mut walk, now) = started(3);
+            let revision = walk.revision();
+            let effects = walk.step(
+                WalkEvent::GroundFailed { revision, error: GroundError::NotFound(Some(miss)), used_vision: false },
+                now,
+            );
+            // No re-plan and no picture: neither can fix it.
+            assert!(grounds(&effects).is_empty());
+            assert!(!has(&effects, |e| matches!(e, WalkEffect::Replan { .. })));
+            assert_eq!(walk.phase(), WalkPhase::ErrorRecovery);
+            assert_eq!(walk.coach().recovery, Some(Recovery::NotFound { miss: Some(miss) }));
+            assert_eq!(walk.coach().status, Some(not_found_text(Some(miss), "step 0", None)));
+        }
+    }
+
+    #[test]
+    fn the_card_names_the_step_before_when_it_cannot_find_a_later_one() {
+        let (mut walk, now) = waiting(3, Grounding::Uia);
+        walk.step(WalkEvent::Command(WalkCommand::Skip), now);
+        walk.replans = MAX_REPLANS;
+        fail(&mut walk, false, now);
+        fail(&mut walk, true, now);
+        assert_eq!(
+            walk.coach().status.as_deref(),
+            Some("I can't find \u{201c}step 1\u{201d}. It may be under \u{201c}step 0\u{201d}.")
+        );
     }
 }

@@ -9,7 +9,7 @@ use crate::{
         registry::{Running, quote},
     },
     services::ai,
-    walkthrough::{self, StepSummary, matching::{Control, ControlList}, needs, routes},
+    walkthrough::{self, StepSummary, matching::ControlList, needs, routes},
 };
 
 use std::time::Instant;
@@ -96,6 +96,7 @@ impl Action for Guide {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::walkthrough::matching::Control;
     use crate::{
         analysis::pipeline::{AppFuture, Controls, FocusApp, JobHost, Recapture, Selection},
         platform::Context,

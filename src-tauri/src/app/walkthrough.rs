@@ -27,7 +27,7 @@ use crate::{
     },
     services::{ai, settings::Settings},
     walkthrough::{
-        AppInfo, CoachPayload, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction,
+        AppInfo, CoachPayload, Miss, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction,
         ForegroundState, GroundError, GroundMode, Grounding, MIN_CAPTURE_GAP, POLL, PlannedStep, Role,
         SETTLE, Target, TargetSpec, UIA_FIND_BUDGET, UNPROVEN_LINGER, VERIFY_POLLS, VISION_MAX_EDGE, Walk,
         WalkCommand, WalkEffect, WalkEvent, WalkPhase,
@@ -855,7 +855,7 @@ fn capture_failure(revision: u32, message: String, used_vision: bool) -> WalkEve
     if message == BLOCKED {
         WalkEvent::Foreground(ForegroundState::Blocked)
     } else if message.starts_with("Capture paused") {
-        WalkEvent::GroundFailed { revision, error: GroundError::NotFound, used_vision }
+        WalkEvent::GroundFailed { revision, error: GroundError::NotFound(None), used_vision }
     } else {
         WalkEvent::GroundFailed { revision, error: GroundError::Transient(message), used_vision }
     }
@@ -897,7 +897,7 @@ async fn try_ground(
 ) -> Option<WalkEvent> {
     let not_found = |used_vision| WalkEvent::GroundFailed {
         revision,
-        error: GroundError::NotFound,
+        error: GroundError::NotFound(None),
         used_vision,
     };
     let gated = {
@@ -991,6 +991,8 @@ async fn try_ground(
     // for a while, with the app's windows read afresh each time.
     let started = std::time::Instant::now();
     let mut attempt = 0;
+    // Why a control that is there can't be shown, as of the last look.
+    let mut miss: Option<Miss> = None;
     loop {
         if attempt > 0 {
             let regated = {
@@ -1048,7 +1050,8 @@ async fn try_ground(
             other => other,
         };
         match found {
-            Some(Ok(FindResult { best, ambiguous: candidates, .. })) => {
+            Some(Ok(FindResult { best, ambiguous: candidates, miss: seen })) => {
+                miss = seen;
                 if let Some((rect, confidence)) = best
                     && let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia)
                 {
@@ -1075,7 +1078,12 @@ async fn try_ground(
         tokio::time::sleep(QUICK_GAP).await;
     }
     if mode == GroundMode::Quick {
-        return Some(not_found(false));
+        return Some(WalkEvent::GroundFailed { revision, error: GroundError::NotFound(miss), used_vision: false });
+    }
+    // A control that is there but disabled, out of view or covered is not made
+    // findable by a picture.
+    if miss.is_some() {
+        return Some(WalkEvent::GroundFailed { revision, error: GroundError::NotFound(miss), used_vision: false });
     }
 
     // 2. The vision model, within budget.
@@ -1124,10 +1132,11 @@ async fn try_ground(
 
     // Snap the box to the real control under it, which can then be tracked.
     let (mut rect, mut grounding, mut confidence) = (raw, Grounding::Vision, 0.5);
-    let pid = source.pid();
+    let roots: Vec<isize> = windows.iter().map(Source::hwnd_isize).collect();
     let element_at = |point| {
+        let roots = roots.clone();
         job.ask(
-            move |reply| Request::WalkElementAt { token, pid, point, reply },
+            move |reply| Request::WalkElementAt { token, roots, point, reply },
             UIA_QUICK,
         )
     };
@@ -1375,7 +1384,7 @@ mod tests {
         // OCR found nothing to verify: no vision, but the step may still be findable another way.
         assert_eq!(
             capture_failure(3, "Capture paused: Windows OCR found no text to verify.".into(), false),
-            WalkEvent::GroundFailed { revision: 3, error: GroundError::NotFound, used_vision: false }
+            WalkEvent::GroundFailed { revision: 3, error: GroundError::NotFound(None), used_vision: false }
         );
         assert_eq!(
             capture_failure(3, "Could not refocus the original app.".into(), false),

@@ -398,6 +398,35 @@ fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
     scored
 }
 
+/// What UI Automation finds at the centre of a control's visible part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Under {
+    /// The control itself, or something inside it.
+    Same,
+    /// A container of it: some apps report nothing finer there.
+    Coarse,
+    /// One of Clickiee's own windows, such as the card, which will move.
+    Ours,
+    /// Anything else: another window, or a pop-up, is in the way.
+    Other,
+}
+
+/// Relates the element at a control's centre to the control. `in_roots`: the
+/// top-level window at that point is one of the guided app's.
+pub fn classify_hit(is_target: bool, is_descendant: bool, is_ancestor: bool, ours: bool, in_roots: bool) -> Under {
+    if ours {
+        Under::Ours
+    } else if !in_roots {
+        Under::Other
+    } else if is_target || is_descendant {
+        Under::Same
+    } else if is_ancestor {
+        Under::Coarse
+    } else {
+        Under::Other
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -666,6 +695,20 @@ mod tests {
         // An id alone, with a name that matches nothing, is not a match.
         wanted.label = "Something else".into();
         assert!(!best(&same, &wanted).unwrap().is_confident());
+    }
+
+    #[test]
+    fn what_is_under_a_control_decides_whether_it_is_covered() {
+        // (is_target, is_descendant, is_ancestor, ours, in_roots)
+        assert_eq!(classify_hit(true, false, false, false, true), Under::Same);
+        assert_eq!(classify_hit(false, true, false, false, true), Under::Same);
+        assert_eq!(classify_hit(false, false, true, false, true), Under::Coarse);
+        assert_eq!(classify_hit(false, false, false, false, true), Under::Other);
+        // Another app's window on top, even when the element there looks like the target.
+        assert_eq!(classify_hit(true, false, false, false, false), Under::Other);
+        // Clickiee's own card or ring is never what covers a control.
+        assert_eq!(classify_hit(false, false, false, true, false), Under::Ours);
+        assert_eq!(classify_hit(false, false, false, true, true), Under::Ours);
     }
 
     #[test]
