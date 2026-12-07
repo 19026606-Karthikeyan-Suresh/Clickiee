@@ -4,7 +4,7 @@
 //! calls [`best`]. Names never leave the worker; callers only see the rect.
 
 use super::{Miss, Role, TargetSpec};
-use crate::platform::Rect;
+use crate::platform::{OcrLine, Rect};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -427,9 +427,74 @@ pub fn classify_hit(is_target: bool, is_descendant: bool, is_ancestor: bool, our
     }
 }
 
+/// A name this good counts as the label (the same bar a text hit must clear).
+pub const LABEL_FIT: f32 = 0.7;
+
+/// How well a control's name or a line of text fits a step's label, 0..1.
+pub fn label_fit(name: &str, label: &str) -> f32 {
+    name_score(&normalize(name), &normalize(label))
+}
+
+/// The one line of text on screen that reads exactly as `label`, outside
+/// `exclude` (the document, where a word is not a control). Two or more such
+/// lines say nothing about which is meant, so they give `None`.
+pub fn text_match(lines: &[OcrLine], label: &str, exclude: Option<Rect>) -> Option<Rect> {
+    let wanted = normalize(label);
+    if wanted.is_empty() {
+        return None;
+    }
+    let mut hits = lines.iter().filter(|line| {
+        normalize(&line.text) == wanted && exclude.is_none_or(|area| !area.contains(line.rect.center().0, line.rect.center().1))
+    });
+    let first = hits.next()?;
+    hits.next().is_none().then_some(first.rect)
+}
+
+/// Whether a line of text inside `area`, grown a little, fits `label`: an
+/// unnamed box from a picture model is trusted only when this holds.
+pub fn text_in(lines: &[OcrLine], label: &str, area: Rect) -> bool {
+    let grown = Rect::new(area.x - 8, area.y - 8, area.w + 16, area.h + 16);
+    lines.iter().any(|line| grown.intersection(line.rect).is_some() && label_fit(&line.text, label) >= LABEL_FIT)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn line(text: &str, x: i32, y: i32) -> OcrLine {
+        OcrLine { text: text.into(), rect: Rect::new(x, y, 60, 16) }
+    }
+
+    #[test]
+    fn a_document_word_is_not_a_control() {
+        let document = Rect::new(0, 100, 800, 500);
+        let lines = [line("Settings", 20, 300), line("Home", 20, 20)];
+        assert_eq!(text_match(&lines, "Settings", Some(document)), None);
+        assert_eq!(text_match(&lines, "Settings", None), Some(Rect::new(20, 300, 60, 16)));
+        assert_eq!(text_match(&lines, "home", Some(document)), Some(Rect::new(20, 20, 60, 16)));
+    }
+
+    #[test]
+    fn two_matching_lines_are_not_a_match() {
+        let lines = [line("Save", 20, 20), line("Save", 400, 20), line("Save as", 200, 20)];
+        assert_eq!(text_match(&lines, "Save", None), None);
+        assert_eq!(text_match(&lines, "Save as", None), Some(Rect::new(200, 20, 60, 16)));
+        assert_eq!(text_match(&lines, "", None), None);
+    }
+
+    #[test]
+    fn an_unnamed_box_is_not_trusted() {
+        let area = Rect::new(100, 100, 80, 24);
+        // Text under the box that is not the label does not confirm it...
+        assert!(!text_in(&[line("Cancel", 104, 104)], "Settings", area));
+        // ...text of the label does, even a little outside the box...
+        assert!(text_in(&[line("Settings", 104, 104)], "Settings", area));
+        assert!(text_in(&[line("Settings", 100, 110)], "settings\u{2026}", area));
+        // ...and text far from it does not.
+        assert!(!text_in(&[line("Settings", 400, 400)], "Settings", area));
+        assert!(label_fit("Bold (Ctrl+B)", "Bold") >= LABEL_FIT);
+        assert!(label_fit("Cancel", "Settings") < LABEL_FIT);
+    }
 
     fn control(name: &str, role: Role, rank: usize) -> Candidate {
         Candidate { name: name.into(), role, enabled: true, window_rank: rank, ..Default::default() }

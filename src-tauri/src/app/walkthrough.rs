@@ -1092,6 +1092,7 @@ async fn try_ground(
         return None;
     }
     let _working = status::begin(&job.app, Some(ActionId::Guide));
+    let before = source.frame();
     let masked = match look(job, source.clone()).await {
         Ok(masked) => masked,
         Err(message) => {
@@ -1110,60 +1111,111 @@ async fn try_ground(
     if job.stale(revision) {
         return None;
     }
-    let located = ai::locate(&job.settings, &masked, step).await;
+    // The picture's text is looked at first: a line that reads exactly as the
+    // label, outside the document, is the control. Only then is the model asked.
+    let roots: Vec<isize> = windows.iter().map(Source::hwnd_isize).collect();
+    let area = job
+        .ask(
+            |reply| Request::WalkTextAreaRect {
+                pid: source.pid(),
+                roots: roots.clone(),
+                blocklist: job.blocklist.to_vec(),
+                reply,
+            },
+            UIA_FIND_BUDGET + UIA_QUICK,
+        )
+        .await
+        .flatten();
     if job.stale(revision) {
         return None;
     }
-    let raw = match located {
-        Err(message) => {
-            return Some(WalkEvent::GroundFailed {
-                revision,
-                error: GroundError::Transient(message),
-                used_vision: true,
-            });
+    let label = step.target.label.clone();
+    let by_text = matching::text_match(&masked.lines, &label, area);
+    let used_vision = by_text.is_none();
+    let raw = match by_text {
+        Some(rect) => rect,
+        None => {
+            let located = ai::locate(&job.settings, &masked, step).await;
+            if job.stale(revision) {
+                return None;
+            }
+            match located {
+                Err(message) => {
+                    return Some(WalkEvent::GroundFailed {
+                        revision,
+                        error: GroundError::Transient(message),
+                        used_vision: true,
+                    });
+                }
+                Ok(None) => return Some(not_found(true)),
+                Ok(Some(bbox)) => match geometry::image_to_desktop(bbox, masked.rect, masked.png_size) {
+                    Some(rect) => rect,
+                    None => return Some(not_found(true)),
+                },
+            }
         }
-        Ok(None) => return Some(not_found(true)),
-        Ok(Some(bbox)) => match geometry::image_to_desktop(bbox, masked.rect, masked.png_size) {
-            Some(rect) => rect,
-            None => return Some(not_found(true)),
-        },
     };
-    drop(masked);
+    // The picture is of where the window was: if it moved since, its boxes are not.
+    if source.frame() != before {
+        return Some(WalkEvent::GroundFailed {
+            revision,
+            error: GroundError::Transient("The window moved.".to_owned()),
+            used_vision,
+        });
+    }
 
-    // Snap the box to the real control under it, which can then be tracked.
-    let (mut rect, mut grounding, mut confidence) = (raw, Grounding::Vision, 0.5);
-    let roots: Vec<isize> = windows.iter().map(Source::hwnd_isize).collect();
+    // A picture result is used only when a name confirms it: the control under
+    // it is named like the step's label, or the picture reads the label there.
     let element_at = |point| {
-        let roots = roots.clone();
+        let (roots, label) = (roots.clone(), label.clone());
         job.ask(
-            move |reply| Request::WalkElementAt { token, roots, point, reply },
+            move |reply| Request::WalkElementAt { token, roots, point, label, reply },
             UIA_QUICK,
         )
     };
-    if let Some(element) = element_at(raw.center()).await.flatten()
-        && geometry::iou(raw, element) >= SNAP_IOU
-        && element.area() <= 4 * raw.area()
-    {
-        (rect, grounding, confidence) = (element, Grounding::VisionSnapped, 0.7);
-    } else if let Some(best) = ambiguous
-        .iter()
-        .copied()
-        .filter(|candidate| geometry::iou(raw, *candidate) >= SNAP_IOU)
-        .max_by(|a, b| geometry::iou(raw, *a).total_cmp(&geometry::iou(raw, *b)))
-        && let Some(element) = element_at(best.center()).await.flatten()
-    {
-        (rect, grounding, confidence) = (element, Grounding::VisionSnapped, 0.7);
+    let named = |found: Option<(Rect, f32)>| found.filter(|(_, fit)| *fit >= matching::LABEL_FIT).map(|(rect, _)| rect);
+    let mut chosen: Option<(Rect, Grounding, f32)> = None;
+    if by_text.is_some() {
+        // A line of text sits inside its control: follow the control when it is named so.
+        chosen = match named(element_at(raw.center()).await.flatten()) {
+            Some(element) if element.area() <= 6 * raw.area() => Some((element, Grounding::VisionSnapped, 0.7)),
+            _ => Some((raw, Grounding::Vision, 0.6)),
+        };
+    } else {
+        if let Some(element) = named(element_at(raw.center()).await.flatten())
+            && geometry::iou(raw, element) >= SNAP_IOU
+            && element.area() <= 4 * raw.area()
+        {
+            chosen = Some((element, Grounding::VisionSnapped, 0.7));
+        } else if let Some(best) = ambiguous
+            .iter()
+            .copied()
+            .filter(|candidate| geometry::iou(raw, *candidate) >= SNAP_IOU)
+            .max_by(|a, b| geometry::iou(raw, *a).total_cmp(&geometry::iou(raw, *b)))
+            && let Some(element) = named(element_at(best.center()).await.flatten())
+        {
+            chosen = Some((element, Grounding::VisionSnapped, 0.7));
+        } else if matching::text_in(&masked.lines, &label, raw) {
+            chosen = Some((raw, Grounding::Vision, 0.5));
+        }
     }
+    drop(masked);
+    if job.stale(revision) {
+        return None;
+    }
+    let Some((rect, grounding, confidence)) = chosen else {
+        return Some(not_found(used_vision));
+    };
     match geometry::validate_target(rect, &visible, &monitors, grounding) {
         Ok(rect) => {
             let (open, next_was_visible) = arrival(job, token, step, next).await;
             Some(WalkEvent::Grounded {
                 revision,
                 target: Target { rect, grounding, frame, confidence, next_was_visible, open },
-                used_vision: true,
+                used_vision,
             })
         }
-        Err(_) => Some(not_found(true)),
+        Err(_) => Some(not_found(used_vision)),
     }
 }
 

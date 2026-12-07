@@ -159,12 +159,23 @@ pub enum Request {
         token: u64,
         reply: tokio::sync::oneshot::Sender<TargetState>,
     },
-    /// The control under a point (after a vision box), remembered as the target.
+    /// The control under a point (after a picture result) and how well its
+    /// name fits `label`. It is remembered as the target only when the fit is
+    /// good, so a control that merely sits there is never tracked.
     WalkElementAt {
         token: u64,
         /// Window handles of the app's visible top-level windows.
         roots: Vec<isize>,
         point: Point,
+        label: String,
+        reply: tokio::sync::oneshot::Sender<Option<(Rect, f32)>>,
+    },
+    /// The document or text box a select step would point at, remembering
+    /// nothing. Words inside it are not controls.
+    WalkTextAreaRect {
+        pid: u32,
+        roots: Vec<isize>,
+        blocklist: Vec<String>,
         reply: tokio::sync::oneshot::Sender<Option<Rect>>,
     },
     /// Whether keyboard focus is on the remembered control.
@@ -347,15 +358,27 @@ pub fn start(
                         token,
                         roots,
                         point,
+                        label,
                         reply,
                     } => {
+                        walk = None;
                         let found = uia.and_then(|uia| element_at(uia, &roots, point));
-                        let bounds = found.as_ref().map(|(_, bounds)| *bounds);
-                        if let Some((element, _)) = found {
-                            let state = control_state(&element);
-                            walk = Some((token, element, state));
-                        }
-                        let _ = reply.send(bounds);
+                        let answer = found.map(|(element, bounds)| {
+                            let name = unsafe { element.CurrentName() }.map(|name| name.to_string()).unwrap_or_default();
+                            let fit = matching::label_fit(&name, &label);
+                            if fit >= matching::LABEL_FIT {
+                                let state = control_state(&element);
+                                walk = Some((token, element, state));
+                            }
+                            (bounds, fit)
+                        });
+                        let _ = reply.send(answer);
+                    }
+                    Request::WalkTextAreaRect { pid, roots, blocklist, reply } => {
+                        let area = uia
+                            .and_then(|uia| text_area(uia, &roots, pid, &blocklist).ok().flatten())
+                            .map(|(rect, _)| rect);
+                        let _ = reply.send(area);
                     }
                     Request::WalkFocusIs { token, reply } => {
                         let focused = uia
