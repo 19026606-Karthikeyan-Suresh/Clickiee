@@ -1,0 +1,1080 @@
+{
+  "version": 1,
+  "id": "web-bbc-sport",
+  "goal": "how do I read only sports news",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "bbc.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "BBC Home | Breaking News, World News, US News, Sports, Business, Innovation, Climate, Culture, Travel, Video & Audio - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1918,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Open menu",
+          "role": "button",
+          "rect": {
+            "x": 66,
+            "y": 800,
+            "w": 100,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Header-styles__HeaderMenuButtonStyled-sc-36071384-3 hUnMtK",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Register",
+          "role": "link",
+          "rect": {
+            "x": 2156,
+            "y": 796,
+            "w": 182,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Anchor-styles__AnchorStyled-sc-651d33db-0 hygVWX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign In",
+          "role": "link",
+          "rect": {
+            "x": 2377,
+            "y": 796,
+            "w": 159,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Anchor-styles__AnchorStyled-sc-651d33db-0 hygVWX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "British Broadcasting Corporation",
+          "role": "link",
+          "rect": {
+            "x": 1161,
+            "y": 790,
+            "w": 280,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Anchor-styles__AnchorStyled-sc-651d33db-0 hygVWX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Register",
+          "role": "button",
+          "rect": {
+            "x": 2156,
+            "y": 796,
+            "w": 182,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Button-styles__ButtonBase-sc-c0f7f974-2 Button-styles__GeneralButton-sc-c0f7f974",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign In",
+          "role": "button",
+          "rect": {
+            "x": 2377,
+            "y": 796,
+            "w": 159,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Button-styles__ButtonBase-sc-c0f7f974-2 Button-styles__UnboxedButton-sc-c0f7f974",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "British Broadcasting Corporation",
+          "role": "other",
+          "rect": {
+            "x": 1161,
+            "y": 790,
+            "w": 280,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "Icon-styles__IconStyled-sc-4d91d42a-0 csOpzq",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Home",
+          "role": "list_item",
+          "rect": {
+            "x": 545,
+            "y": 912,
+            "w": 112,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bKWmxy",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "News",
+          "role": "list_item",
+          "rect": {
+            "x": 656,
+            "y": 912,
+            "w": 105,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sport",
+          "role": "list_item",
+          "rect": {
+            "x": 760,
+            "y": 912,
+            "w": 106,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Business",
+          "role": "list_item",
+          "rect": {
+            "x": 866,
+            "y": 912,
+            "w": 147,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Technology",
+          "role": "list_item",
+          "rect": {
+            "x": 1012,
+            "y": 912,
+            "w": 185,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Health",
+          "role": "list_item",
+          "rect": {
+            "x": 1196,
+            "y": 912,
+            "w": 121,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Culture",
+          "role": "list_item",
+          "rect": {
+            "x": 1316,
+            "y": 912,
+            "w": 131,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Arts",
+          "role": "list_item",
+          "rect": {
+            "x": 1446,
+            "y": 912,
+            "w": 90,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Travel",
+          "role": "list_item",
+          "rect": {
+            "x": 1535,
+            "y": 912,
+            "w": 114,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Earth",
+          "role": "list_item",
+          "rect": {
+            "x": 1648,
+            "y": 912,
+            "w": 105,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Audio",
+          "role": "list_item",
+          "rect": {
+            "x": 1752,
+            "y": 912,
+            "w": 111,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 iCkEIX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Video",
+          "role": "list_item",
+          "rect": {
+            "x": 1862,
+            "y": 912,
+            "w": 109,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Live",
+          "role": "list_item",
+          "rect": {
+            "x": 1970,
+            "y": 912,
+            "w": 87,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationItemStyled-sc-f1c1fa10-3 bMXHds",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Gadi Eisenkot smiling inside the Knesset",
+          "role": "other",
+          "rect": {
+            "x": 685,
+            "y": 1220,
+            "w": 1232,
+            "h": 693
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "Image-styles__ImageStyled-sc-8c99a12b-0 cVsHni",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Home",
+          "role": "link",
+          "rect": {
+            "x": 545,
+            "y": 912,
+            "w": 112,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 guUEkx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "News",
+          "role": "link",
+          "rect": {
+            "x": 656,
+            "y": 912,
+            "w": 105,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sport",
+          "role": "link",
+          "rect": {
+            "x": 760,
+            "y": 912,
+            "w": 106,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Business",
+          "role": "link",
+          "rect": {
+            "x": 866,
+            "y": 912,
+            "w": 147,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Technology",
+          "role": "link",
+          "rect": {
+            "x": 1012,
+            "y": 912,
+            "w": 185,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Health",
+          "role": "link",
+          "rect": {
+            "x": 1196,
+            "y": 912,
+            "w": 121,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Culture",
+          "role": "link",
+          "rect": {
+            "x": 1316,
+            "y": 912,
+            "w": 131,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Arts",
+          "role": "link",
+          "rect": {
+            "x": 1446,
+            "y": 912,
+            "w": 90,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Travel",
+          "role": "link",
+          "rect": {
+            "x": 1535,
+            "y": 912,
+            "w": 114,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Earth",
+          "role": "link",
+          "rect": {
+            "x": 1648,
+            "y": 912,
+            "w": 105,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Audio",
+          "role": "link",
+          "rect": {
+            "x": 1752,
+            "y": 912,
+            "w": 111,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Video",
+          "role": "link",
+          "rect": {
+            "x": 1862,
+            "y": 912,
+            "w": 109,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Live",
+          "role": "link",
+          "rect": {
+            "x": 1970,
+            "y": 912,
+            "w": 87,
+            "h": 84
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Navigation-styles__MainNavigationLink-sc-f1c1fa10-4 gkFqwf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "A composite image of Jon Donnison and Gadi Eisenkot",
+          "role": "other",
+          "rect": {
+            "x": 53,
+            "y": 1220,
+            "w": 600,
+            "h": 338
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "Image-styles__ImageStyled-sc-8c99a12b-0 cVsHni",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Sport"
+      }
+    ]
+  ]
+}

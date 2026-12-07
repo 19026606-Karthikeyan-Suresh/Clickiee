@@ -22,7 +22,7 @@ use crate::{
         win::window::describe,
     },
     services::{ai, calendar::Draft, page, settings},
-    walkthrough::{AppInfo, PlannedStep, matching::ControlList},
+    walkthrough::{AppInfo, PlannedStep, matching::{self, ControlList}},
 };
 use serde::Serialize;
 use std::{
@@ -926,7 +926,8 @@ impl JobHost for ActionHost {
             let Some(source) = source else {
                 return AppInfo::default();
             };
-            tauri::async_runtime::spawn_blocking(move || source.app_info()).await.unwrap_or_default()
+            tauri::async_runtime::spawn_blocking(move || AppInfo { site: source.web_place(), ..source.app_info() })
+                .await.unwrap_or_default()
         })
     }
 
@@ -1000,9 +1001,10 @@ impl JobHost for ActionHost {
                 return Ok(ControlList::default());
             };
             let pid = source.pid();
-            let Ok((elevated, roots)) = tauri::async_runtime::spawn_blocking(move || {
+            let Ok((elevated, site, roots)) = tauri::async_runtime::spawn_blocking(move || {
                 (
                     source.elevated_mismatch(),
+                    !source.web_place().is_empty(),
                     source.guided_windows().0.iter().map(Source::hwnd_isize).collect::<Vec<_>>(),
                 )
             })
@@ -1011,7 +1013,7 @@ impl JobHost for ActionHost {
                 return Ok(ControlList::default());
             };
             if elevated {
-                return Err("Clickiee can't guide inside apps running as administrator.".into());
+                return Err(pipeline::ELEVATED.into());
             }
             let mut found_list = ControlList::default();
             // A browser builds its accessibility tree when first asked, so a thin
@@ -1030,7 +1032,7 @@ impl JobHost for ActionHost {
                     Ok(Ok(Err(message))) if message == BLOCKED => return Err(BLOCKED.into()),
                     _ => return Ok(found_list),
                 }
-                if found_list.controls.len() >= ai::PLAN_FROM_CONTROLS {
+                if matching::usable(&found_list.controls, site) >= ai::PLAN_FROM_CONTROLS {
                     break;
                 }
             }

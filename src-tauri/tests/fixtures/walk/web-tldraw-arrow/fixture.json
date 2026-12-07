@@ -1,0 +1,1759 @@
+{
+  "version": 1,
+  "id": "web-tldraw-arrow",
+  "goal": "how do I connect two boxes with a line",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "tldraw.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "tldraw • very good free whiteboard - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "tldraw • very good free whiteboard - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tldraw • very good free whiteboard - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 20,
+            "w": 2564,
+            "h": 1618
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "BrowserRootView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1750,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tldraw • very good free whiteboard",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true
+        },
+        {
+          "name": "Install tldraw",
+          "role": "button",
+          "rect": {
+            "x": 2116,
+            "y": 122,
+            "w": 152,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tldraw - free and instant collaborative whiteboarding",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "visually-hidden",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tldraw",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "tl-container tl-theme__light tl-container__focused tl-container__no-focus-ring",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Notifications (F8)",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Build with the tldraw SDK Build with the tldraw SDK",
+          "role": "link",
+          "rect": {
+            "x": 2168,
+            "y": 1548,
+            "w": 360,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Dismiss",
+          "role": "button",
+          "rect": {
+            "x": 2528,
+            "y": 1550,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon _anonDotDevDismissButton_9tavp_58",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Build with the tldraw SDK",
+          "role": "other",
+          "rect": {
+            "x": 2482,
+            "y": 1563,
+            "w": 30,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "tlui-icon tlui-icon__small",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Dismiss",
+          "role": "other",
+          "rect": {
+            "x": 2544,
+            "y": 1566,
+            "w": 24,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "tlui-icon tlui-icon__small",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "tldraw.dev",
+          "role": "link",
+          "rect": {
+            "x": 38,
+            "y": 198,
+            "w": 176,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "_topLeftOfflineLogo_h1hzt_3",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Page menu",
+          "role": "button",
+          "rect": {
+            "x": 206,
+            "y": 202,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "radix-_r_1_",
+          "class": "tlui-button tlui-button__icon _topLeftMainMenuTrigger_h1hzt_158",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Share",
+          "role": "button",
+          "rect": {
+            "x": 2259,
+            "y": 203,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon _topRightAnonShareButton_h1hzt_258",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Sign in to share",
+          "role": "button",
+          "rect": {
+            "x": 2343,
+            "y": 206,
+            "w": 243,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tla-primary-button _ctaButton_yxyw9_1 _ctaButtonCanvas_yxyw9_48",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Color",
+          "role": "other",
+          "rect": {
+            "x": 2286,
+            "y": 290,
+            "w": 296,
+            "h": 224
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Fill",
+          "role": "other",
+          "rect": {
+            "x": 2286,
+            "y": 618,
+            "w": 296,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Dash",
+          "role": "other",
+          "rect": {
+            "x": 2286,
+            "y": 698,
+            "w": 296,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Size",
+          "role": "other",
+          "rect": {
+            "x": 2286,
+            "y": 778,
+            "w": 296,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Navigation",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 1558,
+            "w": 192,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Actions",
+          "role": "other",
+          "rect": {
+            "x": 894,
+            "y": 1442,
+            "w": 448,
+            "h": 88
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar tlui-main-toolbar__extras__controls",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Tools",
+          "role": "other",
+          "rect": {
+            "x": 878,
+            "y": 1526,
+            "w": 876,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50021,
+          "id": "",
+          "class": "tlui-row tlui-toolbar tlui-main-toolbar__tools",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "tldraw",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 219,
+            "w": 140,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_logo_9ap5j_1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Opacity — 100%",
+          "role": "slider",
+          "rect": {
+            "x": 2522,
+            "y": 538,
+            "w": 36,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50015,
+          "id": "",
+          "class": "tlui-slider__thumb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "tldraw"
+        },
+        {
+          "name": "Fill",
+          "role": "button",
+          "rect": {
+            "x": 2502,
+            "y": 618,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Fill"
+        },
+        {
+          "name": "Zoom — 100%",
+          "role": "button",
+          "rect": {
+            "x": 34,
+            "y": 1558,
+            "w": 120,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "radix-_r_t_",
+          "class": "tlui-button tlui-button__icon tlui-zoom-menu__button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Navigation"
+        },
+        {
+          "name": "Toggle minimap",
+          "role": "button",
+          "rect": {
+            "x": 146,
+            "y": 1558,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Navigation"
+        },
+        {
+          "name": "Undo — Ctrl + Z",
+          "role": "button",
+          "rect": {
+            "x": 898,
+            "y": 1446,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Actions"
+        },
+        {
+          "name": "Redo — Ctrl + Shift + Z",
+          "role": "button",
+          "rect": {
+            "x": 970,
+            "y": 1446,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Actions"
+        },
+        {
+          "name": "Delete — ⌫",
+          "role": "button",
+          "rect": {
+            "x": 1042,
+            "y": 1446,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Actions"
+        },
+        {
+          "name": "Duplicate — Ctrl + D",
+          "role": "button",
+          "rect": {
+            "x": 1114,
+            "y": 1446,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Actions"
+        },
+        {
+          "name": "Comment — C",
+          "role": "button",
+          "rect": {
+            "x": 1186,
+            "y": 1446,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Actions"
+        },
+        {
+          "name": "Actions",
+          "role": "button",
+          "rect": {
+            "x": 1258,
+            "y": 1446,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__icon",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Actions"
+        },
+        {
+          "name": "Select — V",
+          "role": "button",
+          "rect": {
+            "x": 878,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Hand — H",
+          "role": "button",
+          "rect": {
+            "x": 966,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Draw — D",
+          "role": "button",
+          "rect": {
+            "x": 1054,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Eraser — E",
+          "role": "button",
+          "rect": {
+            "x": 1142,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Arrow — A",
+          "role": "button",
+          "rect": {
+            "x": 1230,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Text — T",
+          "role": "button",
+          "rect": {
+            "x": 1318,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Note — N",
+          "role": "button",
+          "rect": {
+            "x": 1406,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Media — Ctrl + U",
+          "role": "button",
+          "rect": {
+            "x": 1494,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Rectangle — R",
+          "role": "button",
+          "rect": {
+            "x": 1582,
+            "y": 1526,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "More",
+          "role": "button",
+          "rect": {
+            "x": 1674,
+            "y": 1526,
+            "w": 80,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "tlui-button tlui-button__tool tlui-main-toolbar__overflow",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Tools"
+        },
+        {
+          "name": "Color — Black (selected)",
+          "role": "radio",
+          "rect": {
+            "x": 2286,
+            "y": 290,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Grey",
+          "role": "radio",
+          "rect": {
+            "x": 2358,
+            "y": 290,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Light violet",
+          "role": "radio",
+          "rect": {
+            "x": 2430,
+            "y": 290,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Violet",
+          "role": "radio",
+          "rect": {
+            "x": 2502,
+            "y": 290,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Blue",
+          "role": "radio",
+          "rect": {
+            "x": 2286,
+            "y": 362,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Light blue",
+          "role": "radio",
+          "rect": {
+            "x": 2358,
+            "y": 362,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Yellow",
+          "role": "radio",
+          "rect": {
+            "x": 2430,
+            "y": 362,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Orange",
+          "role": "radio",
+          "rect": {
+            "x": 2502,
+            "y": 362,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Green",
+          "role": "radio",
+          "rect": {
+            "x": 2286,
+            "y": 434,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Light green",
+          "role": "radio",
+          "rect": {
+            "x": 2358,
+            "y": 434,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Light red",
+          "role": "radio",
+          "rect": {
+            "x": 2430,
+            "y": 434,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Color — Red",
+          "role": "radio",
+          "rect": {
+            "x": 2502,
+            "y": 434,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Color"
+        },
+        {
+          "name": "Fill — None (selected)",
+          "role": "radio",
+          "rect": {
+            "x": 2286,
+            "y": 618,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Fill"
+        },
+        {
+          "name": "Fill — Semi",
+          "role": "radio",
+          "rect": {
+            "x": 2358,
+            "y": 618,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Fill"
+        },
+        {
+          "name": "Fill — Solid",
+          "role": "radio",
+          "rect": {
+            "x": 2430,
+            "y": 618,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Fill"
+        },
+        {
+          "name": "Dash — Draw (selected)",
+          "role": "radio",
+          "rect": {
+            "x": 2286,
+            "y": 698,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Dash"
+        },
+        {
+          "name": "Dash — Dashed",
+          "role": "radio",
+          "rect": {
+            "x": 2358,
+            "y": 698,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Dash"
+        },
+        {
+          "name": "Dash — Dotted",
+          "role": "radio",
+          "rect": {
+            "x": 2430,
+            "y": 698,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Dash"
+        },
+        {
+          "name": "Dash — Solid",
+          "role": "radio",
+          "rect": {
+            "x": 2502,
+            "y": 698,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Dash"
+        },
+        {
+          "name": "Size — Small",
+          "role": "radio",
+          "rect": {
+            "x": 2286,
+            "y": 778,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Size"
+        },
+        {
+          "name": "Size — Medium (selected)",
+          "role": "radio",
+          "rect": {
+            "x": 2358,
+            "y": 778,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Size"
+        },
+        {
+          "name": "Size — Large",
+          "role": "radio",
+          "rect": {
+            "x": 2430,
+            "y": 778,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Size"
+        },
+        {
+          "name": "Size — Extra large",
+          "role": "radio",
+          "rect": {
+            "x": 2502,
+            "y": 778,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "",
+          "class": "tlui-button tlui-button__icon tlui-toolbar-toggle-group-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Size"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Arrow — A"
+      }
+    ]
+  ]
+}

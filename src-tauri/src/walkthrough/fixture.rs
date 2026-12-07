@@ -30,6 +30,9 @@ pub struct FixtureApp {
     pub name: String,
     pub version: String,
     pub store: bool,
+    /// The website, for a screen recorded in a browser (`AppInfo::site`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub site: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -59,6 +62,21 @@ pub struct Hop {
     pub name: String,
     #[serde(default)]
     pub id: String,
+    /// The control's role and area (`Candidate::within`), when its name is not the only one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<super::Role>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub near: String,
+}
+
+impl Hop {
+    /// Whether `node` is the one this hop means.
+    pub fn is(&self, node: &Candidate) -> bool {
+        node.name == self.name
+            && (self.id.is_empty() || node.id == self.id)
+            && self.role.is_none_or(|role| node.role == role)
+            && (self.near.is_empty() || node.within == self.near)
+    }
 }
 
 /// The name that stands for "select text in the document" in a [`Hop`].
@@ -136,7 +154,7 @@ mod tests {
             app: FixtureApp::default(),
             monitors: vec![],
             screens: vec![screen("a"), screen("b")],
-            routes: vec![vec![Hop { screen: 0, name: "X".into(), id: String::new() }]],
+            routes: vec![vec![Hop { screen: 0, name: "X".into(), id: String::new(), role: None, near: String::new() }]],
         }
     }
 
@@ -176,8 +194,7 @@ mod tests {
                         continue;
                     }
                     let found = screen.nodes.iter().any(|node| {
-                        node.name == hop.name
-                            && (hop.id.is_empty() || node.id == hop.id)
+                        hop.is(node)
                             && node.enabled
                             && !node.offscreen
                             && node.rect.w > 0

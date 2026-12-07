@@ -1,0 +1,3387 @@
+{
+  "version": 1,
+  "id": "web-github-impossible",
+  "goal": "how do I book a flight",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "github.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "GitHub - tauri-apps/tauri: Build smaller, faster, and more secure desktop and mobile applications with a web frontend. · GitHub - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1926,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Skip to content",
+          "role": "link",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "px-2 tmp-py-4 color-bg-accent-emphasis color-fg-on-emphasis show-on-focus js-ski",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Install GitHub",
+          "role": "button",
+          "rect": {
+            "x": 2292,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Navigation Menu",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "visuallyHidden__TIbnmb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Homepage",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 230,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "logo__bX9RKh",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Global",
+          "role": "other",
+          "rect": {
+            "x": 162,
+            "y": 234,
+            "w": 924,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "Nav__rJ6HZw",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search or jump to, type / to search",
+          "role": "button",
+          "rect": {
+            "x": 1730,
+            "y": 226,
+            "w": 401,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button-",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Sign in",
+          "role": "link",
+          "rect": {
+            "x": 2146,
+            "y": 230,
+            "w": 143,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button-",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign up",
+          "role": "link",
+          "rect": {
+            "x": 2304,
+            "y": 230,
+            "w": 152,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button-",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Appearance settings",
+          "role": "button",
+          "rect": {
+            "x": 2472,
+            "y": 230,
+            "w": 64,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button-",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Global navigation menu",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 330,
+            "w": 2534,
+            "h": 200
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "GlobalNav appHeader__6OmbvL prc-Stack-Stack-UQ9k6",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Breadcrumbs",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 362,
+            "w": 2454,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "contextRegion__Wb1-GR prc-Breadcrumbs-BreadcrumbsBase-3Gb-B",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global navigation menu"
+        },
+        {
+          "name": "Repository navigation",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 330,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "prc-src-InternalVisuallyHidden-2YaI6",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global navigation menu"
+        },
+        {
+          "name": "Repository",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 434,
+            "w": 2534,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "prc-components-UnderlineWrapper-eT-Yj prc-UnderlineNav-UnderlineWrapper-GWONT Lo",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global navigation menu"
+        },
+        {
+          "name": "Products",
+          "role": "list_item",
+          "rect": {
+            "x": 162,
+            "y": 234,
+            "w": 185,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Developers",
+          "role": "list_item",
+          "rect": {
+            "x": 346,
+            "y": 234,
+            "w": 216,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Businesses",
+          "role": "list_item",
+          "rect": {
+            "x": 561,
+            "y": 234,
+            "w": 209,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Resources",
+          "role": "list_item",
+          "rect": {
+            "x": 769,
+            "y": 234,
+            "w": 201,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Pricing",
+          "role": "list_item",
+          "rect": {
+            "x": 969,
+            "y": 234,
+            "w": 117,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "dev branch",
+          "role": "button",
+          "rect": {
+            "x": 98,
+            "y": 716,
+            "w": 194,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "ref-picker-repos-header-ref-selector",
+          "class": "prc-Button-ButtonBase-9n-Xk overview-ref-selector width-full RefSelectorOverlayB",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "66 Branches",
+          "role": "link",
+          "rect": {
+            "x": 307,
+            "y": 716,
+            "w": 223,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk Button__AyoG5z",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1998 Tags",
+          "role": "link",
+          "rect": {
+            "x": 529,
+            "y": 716,
+            "w": 191,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk Button__AyoG5z",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Code",
+          "role": "button",
+          "rect": {
+            "x": 1666,
+            "y": 716,
+            "w": 214,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "_r_t_",
+          "class": "prc-Button-ButtonBase-9n-Xk",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Latest commit",
+          "role": "other",
+          "rect": {
+            "x": 124,
+            "y": 865,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only userSelectNone__I6NSfK prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "chore(deps): update rust crate jsonschema to 0.64 (",
+          "role": "link",
+          "rect": {
+            "x": 371,
+            "y": 847,
+            "w": 632,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1094,
+            "y": 847,
+            "w": 10,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Open commit details",
+          "role": "button",
+          "rect": {
+            "x": 1119,
+            "y": 838,
+            "w": 57,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk IconButton__9oMQ5T prc-Button-IconButton-fyge7",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "success",
+          "role": "button",
+          "rect": {
+            "x": 1191,
+            "y": 838,
+            "w": 57,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk ChecksStatusBadgeIconButton__O8V97i prc-Button-IconB",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Commit 4fcccaf",
+          "role": "link",
+          "rect": {
+            "x": 1405,
+            "y": 848,
+            "w": 74,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " · ",
+          "role": "other",
+          "rect": {
+            "x": 1478,
+            "y": 850,
+            "w": 20,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Dec 6, 2026, 12:52 PM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1497,
+            "y": 848,
+            "w": 102,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "History",
+          "role": "other",
+          "rect": {
+            "x": 1614,
+            "y": 838,
+            "w": 3,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only userSelectNone__I6NSfK prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "6,545 Commits",
+          "role": "link",
+          "rect": {
+            "x": 1614,
+            "y": 838,
+            "w": 240,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk d-none d-lg-flex linkButton__rBg5F1 flex-items-cente",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Folders and files",
+          "role": "other",
+          "rect": {
+            "x": 98,
+            "y": 920,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "folders-and-files",
+          "class": "sr-only userSelectNone__I6NSfK prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Folders and files",
+          "role": "other",
+          "rect": {
+            "x": 98,
+            "y": 920,
+            "w": 1782,
+            "h": 2624
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50036,
+          "id": "",
+          "class": "Box__0K17vj OverviewTable__rPbUfl",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "About",
+          "role": "other",
+          "rect": {
+            "x": 1960,
+            "y": 716,
+            "w": 544,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sectionHeading__4n11uG prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Topics",
+          "role": "other",
+          "rect": {
+            "x": 1960,
+            "y": 1022,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "app-framework",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1022,
+            "w": 221,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "cross-platform",
+          "role": "link",
+          "rect": {
+            "x": 2184,
+            "y": 1022,
+            "w": 212,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "desktop",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1089,
+            "w": 140,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "gui",
+          "role": "link",
+          "rect": {
+            "x": 2103,
+            "y": 1089,
+            "w": 88,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "high-performance",
+          "role": "link",
+          "rect": {
+            "x": 2194,
+            "y": 1089,
+            "w": 251,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "mobile",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1156,
+            "w": 128,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "rust",
+          "role": "link",
+          "rect": {
+            "x": 2091,
+            "y": 1156,
+            "w": 95,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "web-frontend",
+          "role": "link",
+          "rect": {
+            "x": 2189,
+            "y": 1156,
+            "w": 203,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "webview",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1223,
+            "w": 147,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-TopicTag-TopicTag-LS-jX",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Resources",
+          "role": "other",
+          "rect": {
+            "x": 1960,
+            "y": 1274,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Readme",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1292,
+            "w": 149,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Apache-2.0, MIT licenses found",
+          "role": "button",
+          "rect": {
+            "x": 1960,
+            "y": 1348,
+            "w": 457,
+            "h": 42
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "_r_1o_",
+          "class": "licensesTrigger__fTrdA_",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Code of conduct",
+          "role": "other",
+          "rect": {
+            "x": 1960,
+            "y": 1395,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Code of conduct",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1413,
+            "w": 254,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Contributing",
+          "role": "other",
+          "rect": {
+            "x": 1960,
+            "y": 1453,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Contributing",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1471,
+            "w": 205,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Security policy",
+          "role": "other",
+          "rect": {
+            "x": 1960,
+            "y": 1511,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "sr-only prc-Heading-Heading-MtWFE",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Security policy",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1529,
+            "w": 227,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Activity",
+          "role": "link",
+          "rect": {
+            "x": 1960,
+            "y": 1587,
+            "w": 139,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Products",
+          "role": "button",
+          "rect": {
+            "x": 162,
+            "y": 234,
+            "w": 185,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Button__wfsCbG",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Developers",
+          "role": "button",
+          "rect": {
+            "x": 346,
+            "y": 234,
+            "w": 216,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Button__wfsCbG",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Businesses",
+          "role": "button",
+          "rect": {
+            "x": 561,
+            "y": 234,
+            "w": 209,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Button__wfsCbG",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Resources",
+          "role": "button",
+          "rect": {
+            "x": 769,
+            "y": 234,
+            "w": 201,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "Button__wfsCbG",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "Pricing",
+          "role": "link",
+          "rect": {
+            "x": 969,
+            "y": 234,
+            "w": 117,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "NavLink__zcO0BA",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Global"
+        },
+        {
+          "name": "tauri-apps",
+          "role": "list_item",
+          "rect": {
+            "x": 66,
+            "y": 362,
+            "w": 181,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-Breadcrumbs-ItemWrapper-k0NLn",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Breadcrumbs"
+        },
+        {
+          "name": "tauri",
+          "role": "list_item",
+          "rect": {
+            "x": 246,
+            "y": 362,
+            "w": 84,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-Breadcrumbs-ItemWrapper-k0NLn",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Breadcrumbs"
+        },
+        {
+          "name": "Code",
+          "role": "list_item",
+          "rect": {
+            "x": 66,
+            "y": 450,
+            "w": 146,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Issues (1.3k)",
+          "role": "list_item",
+          "rect": {
+            "x": 227,
+            "y": 450,
+            "w": 242,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Pull requests (176)",
+          "role": "list_item",
+          "rect": {
+            "x": 484,
+            "y": 450,
+            "w": 324,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Discussions",
+          "role": "list_item",
+          "rect": {
+            "x": 823,
+            "y": 450,
+            "w": 226,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Actions",
+          "role": "list_item",
+          "rect": {
+            "x": 1064,
+            "y": 450,
+            "w": 176,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Projects",
+          "role": "list_item",
+          "rect": {
+            "x": 1255,
+            "y": 450,
+            "w": 181,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Security and quality (9)",
+          "role": "list_item",
+          "rect": {
+            "x": 1451,
+            "y": 450,
+            "w": 391,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Insights",
+          "role": "list_item",
+          "rect": {
+            "x": 1857,
+            "y": 450,
+            "w": 180,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "prc-UnderlineNav-UnderlineNavItem-syRjR",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "tauri-apps",
+          "role": "other",
+          "rect": {
+            "x": 98,
+            "y": 574,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "mr-2 flex-shrink-0 prc-Avatar-Avatar-0xaUi",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tauri",
+          "role": "link",
+          "rect": {
+            "x": 162,
+            "y": 571,
+            "w": 84,
+            "h": 53
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "color-fg-default prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Public",
+          "role": "other",
+          "rect": {
+            "x": 275,
+            "y": 582,
+            "w": 68,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "dev",
+          "role": "other",
+          "rect": {
+            "x": 172,
+            "y": 729,
+            "w": 46,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Go to file",
+          "role": "combo_box",
+          "rect": {
+            "x": 1297,
+            "y": 718,
+            "w": 320,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "prc-components-Input-IwWrt",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "yesterday",
+          "role": "other",
+          "rect": {
+            "x": 1497,
+            "y": 850,
+            "w": 102,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Dec 6, 2026, 12:52 PM GMT+8"
+        },
+        {
+          "name": "tauri.app",
+          "role": "link",
+          "rect": {
+            "x": 2008,
+            "y": 958,
+            "w": 114,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "text-bold prc-Link-Link-9ZwDx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tauri-apps",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 362,
+            "w": 151,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "contextCrumb__Q8nET8 prc-Breadcrumbs-Item-jcraJ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Breadcrumbs"
+        },
+        {
+          "name": "tauri",
+          "role": "link",
+          "rect": {
+            "x": 246,
+            "y": 362,
+            "w": 84,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "contextCrumb__Q8nET8 prc-Breadcrumbs-Item-jcraJ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Breadcrumbs"
+        },
+        {
+          "name": "Code",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 450,
+            "w": 146,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Issues  (1.3k)",
+          "role": "link",
+          "rect": {
+            "x": 227,
+            "y": 450,
+            "w": 242,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Pull requests  (176)",
+          "role": "link",
+          "rect": {
+            "x": 484,
+            "y": 450,
+            "w": 324,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Discussions",
+          "role": "link",
+          "rect": {
+            "x": 823,
+            "y": 450,
+            "w": 226,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Actions",
+          "role": "link",
+          "rect": {
+            "x": 1064,
+            "y": 450,
+            "w": 176,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Projects",
+          "role": "link",
+          "rect": {
+            "x": 1255,
+            "y": 450,
+            "w": 181,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Security and quality  (9)",
+          "role": "link",
+          "rect": {
+            "x": 1451,
+            "y": 450,
+            "w": 391,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Insights",
+          "role": "link",
+          "rect": {
+            "x": 1857,
+            "y": 450,
+            "w": 180,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-components-UnderlineItem-7fP-n",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Repository"
+        },
+        {
+          "name": "Sponsor",
+          "role": "list_item",
+          "rect": {
+            "x": 1669,
+            "y": 570,
+            "w": 166,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Notifications",
+          "role": "list_item",
+          "rect": {
+            "x": 1850,
+            "y": 570,
+            "w": 217,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Fork (4.3k)",
+          "role": "list_item",
+          "rect": {
+            "x": 2082,
+            "y": 570,
+            "w": 206,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Star (114k)",
+          "role": "list_item",
+          "rect": {
+            "x": 2303,
+            "y": 570,
+            "w": 201,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".cargo, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 920,
+            "w": 712,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "last week",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 920,
+            "w": 272,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".changes, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1000,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 days ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1000,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".devcontainer, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1082,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 years ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1082,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".docker/cross, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1164,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "fix(cross): Fix docker image and cross setup (#8094)",
+          "role": "list_item",
+          "rect": {
+            "x": 811,
+            "y": 1164,
+            "w": 795,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-commit-cell",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "3 years ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1164,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".github, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1246,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 weeks ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1246,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".scripts/ci, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1328,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 months ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1328,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".vscode, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1410,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 years ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1410,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "audits, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1492,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 years ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1492,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "bench, (Directory)",
+          "role": "list_item",
+          "rect": {
+            "x": 100,
+            "y": 1574,
+            "w": 712,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "react-directory-row-name-cell-large-screen",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "2 weeks ago",
+          "role": "list_item",
+          "rect": {
+            "x": 1606,
+            "y": 1574,
+            "w": 272,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50029,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sponsor tauri-apps/tauri",
+          "role": "button",
+          "rect": {
+            "x": 1669,
+            "y": 570,
+            "w": 166,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "You must be signed in to change notification settings",
+          "role": "link",
+          "rect": {
+            "x": 1850,
+            "y": 570,
+            "w": 217,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You must be signed in to fork a repository",
+          "role": "link",
+          "rect": {
+            "x": 2082,
+            "y": 570,
+            "w": 206,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Star  (114k)",
+          "role": "link",
+          "rect": {
+            "x": 2303,
+            "y": 570,
+            "w": 201,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "prc-Button-ButtonBase-9n-Xk IconOnlyWhenNarrow__FbBSx0",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".cargo, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 941,
+            "w": 76,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "chore(deps): update rust crate notify to v9 (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 941,
+            "w": 535,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1469,
+            "y": 941,
+            "w": 10,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Nov 30, 2026, 12:06 PM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1732,
+            "y": 941,
+            "w": 114,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".changes, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1023,
+            "w": 108,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1675,
+            "y": 1023,
+            "w": 9,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Dec 5, 2026, 9:42 AM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1712,
+            "y": 1023,
+            "w": 134,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".devcontainer, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1105,
+            "w": 167,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Change V1 links to V2 site (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1105,
+            "w": 338,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1272,
+            "y": 1105,
+            "w": 10,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sep 24, 2024, 7:09 PM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1704,
+            "y": 1105,
+            "w": 142,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".docker/cross, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1187,
+            "w": 164,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "fix(cross): Fix docker image and cross setup (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1187,
+            "w": 548,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "#8094",
+          "role": "link",
+          "rect": {
+            "x": 1390,
+            "y": 1187,
+            "w": 78,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "issue-link js-issue-link",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1467,
+            "y": 1187,
+            "w": 10,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Oct 27, 2023, 12:58 AM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1704,
+            "y": 1187,
+            "w": 142,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".github, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1269,
+            "w": 87,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "ci: retry pushing benchmark results 3 times (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1269,
+            "w": 545,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1479,
+            "y": 1269,
+            "w": 9,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Nov 26, 2026, 4:01 PM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1693,
+            "y": 1269,
+            "w": 153,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".scripts/ci, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1351,
+            "w": 116,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "fix(cli): xcode-script tauri CWD rewrite (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1351,
+            "w": 482,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1416,
+            "y": 1351,
+            "w": 9,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Oct 15, 2026, 12:35 AM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1674,
+            "y": 1351,
+            "w": 172,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ".vscode, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1433,
+            "w": 92,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "ci: check toml formatting with taplo-cli (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1433,
+            "w": 493,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1427,
+            "y": 1433,
+            "w": 9,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Aug 27, 2024, 8:46 AM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1704,
+            "y": 1433,
+            "w": 142,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "audits, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1515,
+            "w": 75,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "add v2 report (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1515,
+            "w": 184,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1118,
+            "y": 1515,
+            "w": 10,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Aug 11, 2024, 1:52 AM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1704,
+            "y": 1515,
+            "w": 142,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "bench, (Directory)",
+          "role": "link",
+          "rect": {
+            "x": 184,
+            "y": 1597,
+            "w": 76,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--primary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "chore(deps): update gtk crates to 0.19 (",
+          "role": "link",
+          "rect": {
+            "x": 843,
+            "y": 1597,
+            "w": 484,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": ")",
+          "role": "link",
+          "rect": {
+            "x": 1418,
+            "y": 1597,
+            "w": 10,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "Link--secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Nov 25, 2026, 9:35 PM GMT+8",
+          "role": "other",
+          "rect": {
+            "x": 1693,
+            "y": 1597,
+            "w": 153,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": []
+}

@@ -1,0 +1,1130 @@
+{
+  "version": 1,
+  "id": "web-mdn-dark",
+  "goal": "how do I make this website dark",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "developer.mozilla.org"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "MDN Web Docs - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "MDN Web Docs - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "MDN Web Docs - High memory usage - 814 MB - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 20,
+            "w": 2564,
+            "h": 1618
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "BrowserRootView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1926,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "AD",
+          "role": "link",
+          "rect": {
+            "x": 2479,
+            "y": 210,
+            "w": 49,
+            "h": 34
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "placement-note",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Don't want to see ads?",
+          "role": "link",
+          "rect": {
+            "x": 2328,
+            "y": 274,
+            "w": 208,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "placement-no",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "MDN Web Docs - High memory usage - 814 MB",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Install MDN Web Docs",
+          "role": "button",
+          "rect": {
+            "x": 2292,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Descope",
+          "role": "other",
+          "rect": {
+            "x": 70,
+            "y": 198,
+            "w": 100,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Resources for Developers, by Developers _",
+          "role": "other",
+          "rect": {
+            "x": 533,
+            "y": 604,
+            "w": 1183,
+            "h": 240
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Documenting ",
+          "role": "other",
+          "rect": {
+            "x": 533,
+            "y": 903,
+            "w": 304,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "CSS",
+          "role": "link",
+          "rect": {
+            "x": 836,
+            "y": 903,
+            "w": 96,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": ", ",
+          "role": "other",
+          "rect": {
+            "x": 931,
+            "y": 903,
+            "w": 26,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "HTML",
+          "role": "link",
+          "rect": {
+            "x": 956,
+            "y": 903,
+            "w": 134,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": ", and ",
+          "role": "other",
+          "rect": {
+            "x": 1089,
+            "y": 903,
+            "w": 119,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "JavaScript",
+          "role": "link",
+          "rect": {
+            "x": 1207,
+            "y": 903,
+            "w": 231,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": ", since 2005.",
+          "role": "other",
+          "rect": {
+            "x": 1437,
+            "y": 903,
+            "w": 279,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Search",
+          "role": "button",
+          "rect": {
+            "x": 966,
+            "y": 1020,
+            "w": 317,
+            "h": 158
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "mdn-homepage-search",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Descope",
+          "role": "link",
+          "rect": {
+            "x": 98,
+            "y": 1212,
+            "w": 2246,
+            "h": 500
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "placement-link",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "AD",
+          "role": "link",
+          "rect": {
+            "x": 2447,
+            "y": 1220,
+            "w": 49,
+            "h": 34
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "placement-note",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "MDN",
+          "role": "link",
+          "rect": {
+            "x": 54,
+            "y": 402,
+            "w": 198,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "logo",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Search the site",
+          "role": "button",
+          "rect": {
+            "x": 2276,
+            "y": 408,
+            "w": 160,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "mdn-search-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "MDN",
+          "role": "list_item",
+          "rect": {
+            "x": 70,
+            "y": 516,
+            "w": 76,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Switch color theme",
+          "role": "button",
+          "rect": {
+            "x": 2054,
+            "y": 510,
+            "w": 186,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "color-theme__button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "English (US)",
+          "role": "button",
+          "rect": {
+            "x": 2271,
+            "y": 510,
+            "w": 265,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "language-switcher__button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Descope",
+          "role": "other",
+          "rect": {
+            "x": 250,
+            "y": 1212,
+            "w": 1941,
+            "h": 500
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "MDN",
+          "role": "other",
+          "rect": {
+            "x": 70,
+            "y": 418,
+            "w": 166,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "logo__image",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Blog",
+          "role": "link",
+          "rect": {
+            "x": 1970,
+            "y": 406,
+            "w": 113,
+            "h": 71
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu__tab-link",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Log in",
+          "role": "link",
+          "rect": {
+            "x": 2468,
+            "y": 408,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "MDN",
+          "role": "link",
+          "rect": {
+            "x": 70,
+            "y": 516,
+            "w": 76,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "HTML",
+          "role": "button",
+          "rect": {
+            "x": 445,
+            "y": 405,
+            "w": 176,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "CSS",
+          "role": "button",
+          "rect": {
+            "x": 620,
+            "y": 405,
+            "w": 150,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "JavaScript",
+          "role": "button",
+          "rect": {
+            "x": 769,
+            "y": 405,
+            "w": 245,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Web APIs",
+          "role": "button",
+          "rect": {
+            "x": 1013,
+            "y": 405,
+            "w": 235,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "All",
+          "role": "button",
+          "rect": {
+            "x": 1247,
+            "y": 405,
+            "w": 125,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Learn",
+          "role": "button",
+          "rect": {
+            "x": 1371,
+            "y": 405,
+            "w": 216,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "Tools",
+          "role": "button",
+          "rect": {
+            "x": 1586,
+            "y": 405,
+            "w": 211,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        },
+        {
+          "name": "About",
+          "role": "button",
+          "rect": {
+            "x": 1796,
+            "y": 405,
+            "w": 175,
+            "h": 74
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "menu__tab-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "MDN Web Docs - Google Chrome"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Switch color theme"
+      }
+    ]
+  ]
+}

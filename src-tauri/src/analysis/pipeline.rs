@@ -23,6 +23,9 @@ pub type Selection<'a> = Pin<Box<dyn Future<Output = Option<bool>> + Send + 'a>>
 pub type AppFuture<'a> = Pin<Box<dyn Future<Output = AppInfo> + Send + 'a>>;
 pub type FocusApp<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
+/// Why an app running as administrator has no controls to point at: Windows blocks reading it.
+pub const ELEVATED: &str = "Clickiee can't guide inside apps running as administrator.";
+
 /// Desktop-facing services an action may need while it runs.
 pub trait JobHost: Send + Sync {
     fn calendar_progress(&self, outcome: &Outcome, warnings: &[String]);

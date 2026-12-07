@@ -1,0 +1,1703 @@
+{
+  "version": 1,
+  "id": "web-osm-export",
+  "goal": "how do I save this map to my computer",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "openstreetmap.org"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "OpenStreetMap - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "OpenStreetMap - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "OpenStreetMap - High memory usage - 857 MB - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 20,
+            "w": 2564,
+            "h": 1618
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50033,
+          "id": "",
+          "class": "BrowserRootView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1926,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "OpenStreetMap - High memory usage - 857 MB",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Install OpenStreetMap",
+          "role": "button",
+          "rect": {
+            "x": 2292,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 50,
+            "y": 320,
+            "w": 510,
+            "h": 69
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "query",
+          "class": "form-control z-0 py-1 px-2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Where is this?",
+          "role": "button",
+          "rect": {
+            "x": 411,
+            "y": 331,
+            "w": 139,
+            "h": 47
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "describe_location position-absolute end-0 m-1 btn btn-outline-primary border-0 p",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Go",
+          "role": "button",
+          "rect": {
+            "x": 558,
+            "y": 320,
+            "w": 68,
+            "h": 69
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "btn btn-primary p-1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Find directions between two points",
+          "role": "link",
+          "rect": {
+            "x": 642,
+            "y": 320,
+            "w": 76,
+            "h": 69
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "btn btn-primary p-1 switch_link",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 658,
+            "y": 421,
+            "w": 60,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "btn-close position-absolute end-0 top-0 m-2 rounded-5 p-2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Welcome to OpenStreetMap!",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 437,
+            "w": 588,
+            "h": 154
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "me-4 text-break",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Hosting is supported by ",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 784,
+            "w": 288,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Fastly",
+          "role": "link",
+          "rect": {
+            "x": 353,
+            "y": 784,
+            "w": 62,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": ", ",
+          "role": "other",
+          "rect": {
+            "x": 414,
+            "y": 784,
+            "w": 15,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "OSMF corporate members",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 784,
+            "w": 556,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": ", and other ",
+          "role": "other",
+          "rect": {
+            "x": 176,
+            "y": 826,
+            "w": 137,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "partners",
+          "role": "link",
+          "rect": {
+            "x": 312,
+            "y": 826,
+            "w": 99,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": ".",
+          "role": "other",
+          "rect": {
+            "x": 410,
+            "y": 826,
+            "w": 7,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Terms of Use",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 984,
+            "w": 149,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": ".",
+          "role": "other",
+          "rect": {
+            "x": 214,
+            "y": 984,
+            "w": 7,
+            "h": 38
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Learn More",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 1056,
+            "w": 310,
+            "h": 77
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "btn btn-primary w-100 d-flex align-items-center justify-content-center",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Start Mapping",
+          "role": "link",
+          "rect": {
+            "x": 392,
+            "y": 1056,
+            "w": 310,
+            "h": 77
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "btn btn-primary w-100 d-flex align-items-center justify-content-center",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "OpenStreetMap logo OpenStreetMap",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 367,
+            "h": 110
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "d-flex m-0 align-items-center fw-semibold",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Main navigation",
+          "role": "other",
+          "rect": {
+            "x": 400,
+            "y": 194,
+            "w": 2198,
+            "h": 110
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "navbar-nav gap-2 flex-grow-1",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Zoom In",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 324,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button plus-lg control-button-first",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Zoom Out",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 404,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button dash-lg",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Show My Location",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 484,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "control-button control-button-last",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Layers",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 584,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button control-button-first",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Legend",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 664,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Share",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 744,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button control-button-last",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Add a note to the map",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 844,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button control-button-first control-button-last",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Query features",
+          "role": "link",
+          "rect": {
+            "x": 2518,
+            "y": 944,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "control-button control-button-first control-button-last disabled",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "3 km",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 1562,
+            "w": 53,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "2 mi",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 1598,
+            "w": 46,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "OpenStreetMap logo OpenStreetMap",
+          "role": "link",
+          "rect": {
+            "x": 54,
+            "y": 214,
+            "w": 327,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "icon-link gap-1 me-auto text-body-emphasis text-decoration-none geolink",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Edit",
+          "role": "link",
+          "rect": {
+            "x": 420,
+            "y": 214,
+            "w": 100,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "editanchor",
+          "class": "btn btn-outline-primary geolink editlink disabled",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "",
+          "role": "button",
+          "rect": {
+            "x": 2209,
+            "y": 214,
+            "w": 77,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "btn btn-outline-secondary align-self-stretch px-2 py-1 d-none d-md-block",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Log In",
+          "role": "link",
+          "rect": {
+            "x": 2301,
+            "y": 214,
+            "w": 130,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "geolink btn btn-outline-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Sign Up",
+          "role": "link",
+          "rect": {
+            "x": 2428,
+            "y": 214,
+            "w": 150,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "btn btn-outline-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "© ",
+          "role": "other",
+          "rect": {
+            "x": 1777,
+            "y": 1607,
+            "w": 25,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "OpenStreetMap contributors",
+          "role": "link",
+          "rect": {
+            "x": 1801,
+            "y": 1607,
+            "w": 303,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": " ♥️ ",
+          "role": "other",
+          "rect": {
+            "x": 2103,
+            "y": 1607,
+            "w": 47,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Make a Donation",
+          "role": "link",
+          "rect": {
+            "x": 2149,
+            "y": 1607,
+            "w": 182,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "donate-attr",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": ". ",
+          "role": "other",
+          "rect": {
+            "x": 2330,
+            "y": 1607,
+            "w": 15,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "Website and API terms",
+          "role": "link",
+          "rect": {
+            "x": 2344,
+            "y": 1607,
+            "w": 244,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "OpenStreetMap logo",
+          "role": "other",
+          "rect": {
+            "x": 54,
+            "y": 214,
+            "w": 60,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "object-fit-contain",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "OpenStreetMap - Google Chrome"
+        },
+        {
+          "name": "History",
+          "role": "list_item",
+          "rect": {
+            "x": 605,
+            "y": 220,
+            "w": 105,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Export",
+          "role": "list_item",
+          "rect": {
+            "x": 709,
+            "y": 220,
+            "w": 96,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "GPS Traces",
+          "role": "list_item",
+          "rect": {
+            "x": 804,
+            "y": 220,
+            "w": 150,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "User Diaries",
+          "role": "list_item",
+          "rect": {
+            "x": 953,
+            "y": 220,
+            "w": 164,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Communities",
+          "role": "list_item",
+          "rect": {
+            "x": 1116,
+            "y": 220,
+            "w": 180,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Copyright",
+          "role": "list_item",
+          "rect": {
+            "x": 1295,
+            "y": 220,
+            "w": 139,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Help",
+          "role": "list_item",
+          "rect": {
+            "x": 1433,
+            "y": 220,
+            "w": 75,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Donate",
+          "role": "list_item",
+          "rect": {
+            "x": 1507,
+            "y": 220,
+            "w": 107,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "About",
+          "role": "list_item",
+          "rect": {
+            "x": 1613,
+            "y": 220,
+            "w": 94,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-item",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "History",
+          "role": "link",
+          "rect": {
+            "x": 605,
+            "y": 220,
+            "w": 105,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary geolink",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Export",
+          "role": "link",
+          "rect": {
+            "x": 709,
+            "y": 220,
+            "w": 96,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary geolink",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "GPS Traces",
+          "role": "link",
+          "rect": {
+            "x": 804,
+            "y": 220,
+            "w": 150,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "User Diaries",
+          "role": "link",
+          "rect": {
+            "x": 953,
+            "y": 220,
+            "w": 164,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Communities",
+          "role": "link",
+          "rect": {
+            "x": 1116,
+            "y": 220,
+            "w": 180,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Copyright",
+          "role": "link",
+          "rect": {
+            "x": 1295,
+            "y": 220,
+            "w": 139,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Help",
+          "role": "link",
+          "rect": {
+            "x": 1433,
+            "y": 220,
+            "w": 75,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "Donate",
+          "role": "link",
+          "rect": {
+            "x": 1507,
+            "y": 220,
+            "w": 107,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        },
+        {
+          "name": "About",
+          "role": "link",
+          "rect": {
+            "x": 1613,
+            "y": 220,
+            "w": 94,
+            "h": 58
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-link px-1 py-2 py-md-1 text-secondary",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Main navigation"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Export"
+      }
+    ],
+    [
+      {
+        "screen": 0,
+        "name": "Share"
+      }
+    ]
+  ]
+}

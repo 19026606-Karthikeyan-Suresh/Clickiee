@@ -6,7 +6,7 @@
 use super::{Miss, Role, Seen, TargetSpec};
 use crate::platform::{OcrLine, Rect};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// A match needs at least this score...
 pub const ACCEPT_SCORE: f32 = 0.75;
@@ -19,6 +19,8 @@ pub const UNDER_SCROLLBAR: u8 = 1; // control type 50014
 pub const UNDER_TITLEBAR: u8 = 2; // control type 50037
 /// ...or a tab item.
 pub const UNDER_TAB: u8 = 4; // control type 50019
+/// ...or a document, such as a web page in a browser.
+pub const UNDER_PAGE: u8 = 8; // control type 50030
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -43,6 +45,9 @@ pub struct Candidate {
     /// 0 collapsed, 1 expanded, 2 partly; leaf nodes (3) are `None`.
     pub expand: Option<i32>,
     pub selected: Option<bool>,
+    /// Name of the closest named area around it ("YouTube Video Player"), at most 40 characters.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub within: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -88,9 +93,113 @@ pub struct Control {
     pub kind: &'static str,
     pub keys: String,
     pub toggle: bool,
+    /// In a browser: on the page (or a dialog over it), not the browser's own button.
+    pub page: bool,
+    /// The area it is in, only when another control has the same name.
+    pub within: String,
+}
+
+/// Which candidates belong to the page in a browser: everything under a
+/// document, and everything in a window that has none, such as a file dialog
+/// in front of the page.
+fn on_page(candidates: &[Candidate]) -> Vec<bool> {
+    let with_page: HashSet<usize> =
+        candidates.iter().filter(|c| c.under & UNDER_PAGE != 0).map(|c| c.window_rank).collect();
+    candidates
+        .iter()
+        .map(|c| c.under & UNDER_PAGE != 0 || (!with_page.is_empty() && !with_page.contains(&c.window_rank)))
+        .collect()
+}
+
+/// Words of a goal that is about the browser itself rather than the website.
+const BROWSER_WORDS: [&str; 24] = [
+    "browser", "chrome", "edge", "firefox", "brave", "opera", "vivaldi", "tab", "tabs", "bookmark", "bookmarks",
+    "extension", "extensions", "history", "incognito", "cookies", "cache", "zoom", "print", "reload", "refresh",
+    "popup", "popups", "homepage",
+];
+
+fn words(text: &str) -> Vec<String> {
+    text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).map(str::to_owned).collect()
+}
+
+/// Whether `goal` may need the browser's own buttons.
+pub fn about_browser(goal: &str) -> bool {
+    words(goal).iter().any(|word| BROWSER_WORDS.contains(&word.as_str()))
+}
+
+/// How many of `controls` say something about what is being guided. A
+/// browser's toolbar is always readable, so on a website only the page counts.
+pub fn usable(controls: &[Control], site: bool) -> usize {
+    controls.iter().filter(|control| !site || control.page).count()
+}
+
+/// Names of controls that usually lead somewhere else.
+const OPENERS: [&str; 16] = [
+    "menu", "more", "settings", "options", "preferences", "file", "edit", "view", "tools", "share", "account",
+    "profile", "help", "search", "create", "new",
+];
+
+/// Words that say nothing about which control is meant.
+const FILLER: [&str; 22] = [
+    "how", "the", "this", "that", "these", "those", "can", "you", "what", "where", "for", "with", "from", "into",
+    "and", "out", "get", "make", "things", "thing", "page", "web",
+];
+
+/// Most controls the planner is offered.
+pub const OFFERED: usize = 80;
+
+/// The controls the planner is offered for `goal`, at most `limit`. On a
+/// website that is the page's own, followed by the browser's only when the
+/// goal is about the browser. When there are too many, controls that share a
+/// word with the goal stay first, then those that open something, then
+/// buttons, then links; the order on screen is kept.
+pub fn offer(controls: Vec<Control>, goal: &str, site: bool, limit: usize) -> Vec<Control> {
+    let mut controls = controls;
+    if site {
+        if about_browser(goal) {
+            controls.sort_by_key(|control| !control.page);
+        } else {
+            controls.retain(|control| control.page);
+        }
+    }
+    let mut seen = HashSet::new();
+    controls.retain(|control| seen.insert(normalize(&control.listed())));
+    if controls.len() <= limit {
+        return controls;
+    }
+    let goal: Vec<String> =
+        words(goal).into_iter().filter(|word| word.chars().count() >= 3 && !FILLER.contains(&word.as_str())).collect();
+    // "downloads" is about "download".
+    let alike = |a: &str, b: &str| a == b || (a.len().min(b.len()) >= 4 && (a.starts_with(b) || b.starts_with(a)));
+    let tier = |control: &Control| {
+        let name = words(&control.name);
+        if name.iter().any(|word| goal.iter().any(|wanted| alike(word, wanted))) {
+            0
+        } else if name.len() <= 4 && name.iter().any(|word| OPENERS.contains(&word.as_str())) {
+            1
+        } else if control.kind != "link" {
+            2
+        } else {
+            3
+        }
+    };
+    let mut order: Vec<(u8, usize)> = controls.iter().enumerate().map(|(index, control)| (tier(control), index)).collect();
+    order.sort_unstable();
+    let kept: HashSet<usize> = order.into_iter().take(limit).map(|(_, index)| index).collect();
+    let mut index = 0;
+    controls.retain(|_| {
+        index += 1;
+        kept.contains(&(index - 1))
+    });
+    controls
 }
 
 impl Control {
+    /// What the planner is shown and answers with: the name, and the area when the name is not enough.
+    pub fn listed(&self) -> String {
+        if self.within.is_empty() { self.name.clone() } else { format!("{} in {}", self.name, self.within) }
+    }
+
     /// Whether using it opens something rather than changing a setting.
     pub fn expands(&self) -> bool {
         self.kind.starts_with("expander")
@@ -181,10 +290,14 @@ fn control_kind(candidate: &Candidate) -> Option<&'static str> {
         Role::Radio => "radio button",
         Role::ComboBox => "drop-down",
         Role::Slider => "slider",
+        Role::Link => "link",
         Role::ListItem if NAVIGATION_ITEMS.contains(&candidate.class.as_str()) => "list item",
         _ => return None,
     })
 }
+
+/// The area of a control that is in no named one.
+const MAIN_AREA: &str = "main area";
 
 /// The controls worth telling the planner about, in the order given with
 /// front windows first, at most `limit`. A control is left out when it is out
@@ -198,9 +311,16 @@ pub fn planner_controls(candidates: &[Candidate], title: &str, done: &[String], 
     let done: HashSet<String> = done.iter().map(|name| normalize(name)).collect();
     let mut order: Vec<usize> = (0..candidates.len()).collect();
     order.sort_by_key(|index| candidates[*index].window_rank);
+    let pages = on_page(candidates);
+    // Names shared by controls in different areas: those are listed with their area.
+    let mut areas: HashMap<String, HashSet<&str>> = HashMap::new();
+    for candidate in candidates.iter().filter(|c| !c.offscreen && c.enabled && c.role != Role::Link && control_kind(c).is_some()) {
+        areas.entry(normalize(&candidate.name)).or_default().insert(&candidate.within);
+    }
     let mut seen = HashSet::new();
     let mut controls = Vec::new();
     for index in order {
+        let page = pages[index];
         let candidate = &candidates[index];
         if candidate.offscreen || !candidate.enabled {
             continue;
@@ -229,16 +349,25 @@ pub fn planner_controls(candidates: &[Candidate], title: &str, done: &[String], 
         if shown.is_empty() || shown.chars().count() > PLANNER_LABEL {
             continue;
         }
-        if key == normal_title || document.as_ref().is_some_and(|document| key.starts_with(document.as_str())) {
+        // A page's title is often the name of a control on it ("Settings").
+        if !page && (key == normal_title || document.as_ref().is_some_and(|document| key.starts_with(document.as_str()))) {
             continue;
         }
         if done.contains(&key) && candidate.role != Role::ComboBox {
             continue;
         }
-        if !seen.insert(key) {
+        // More than a few areas is a list of rows ("More actions" on each): one is enough.
+        let apart = candidate.role != Role::Link && areas.get(&key).is_some_and(|areas| (2..=3).contains(&areas.len()));
+        let within = match (apart, candidate.within.is_empty()) {
+            (false, _) => String::new(),
+            // Without an area of its own it would read as the obvious choice.
+            (true, true) => MAIN_AREA.to_owned(),
+            (true, false) => candidate.within.clone(),
+        };
+        if !seen.insert((page, key, within.clone())) {
             continue;
         }
-        controls.push(Control { name: shown, kind, keys, toggle: candidate.toggle.is_some() });
+        controls.push(Control { name: shown, kind, keys, toggle: candidate.toggle.is_some(), page, within });
         if controls.len() == limit {
             break;
         }
@@ -354,7 +483,16 @@ pub fn settle(candidates: &[Candidate], spec: &TargetSpec, scrolled_away: bool, 
 pub fn best(candidates: &[Candidate], spec: &TargetSpec) -> Option<Match> {
     let scored = ranked(candidates, spec);
     let (index, top) = *scored.first()?;
-    let second = scored.get(1).map_or(0., |entry| entry.1);
+    // A twin is the same choice: a link shown twice, or a control and the
+    // same-named one it wraps.
+    let name = normalize(&candidates[index].name);
+    let twin = |other: &Candidate| {
+        let this = &candidates[index];
+        let wraps = |a: Rect, b: Rect| b.w > 0 && a.contains(b.x, b.y) && a.contains(b.right() - 1, b.bottom() - 1);
+        normalize(&other.name) == name
+            && ((this.role == Role::Link && other.role == Role::Link) || wraps(this.rect, other.rect) || wraps(other.rect, this.rect))
+    };
+    let second = scored.iter().skip(1).find(|(other, _)| !twin(&candidates[*other])).map_or(0., |entry| entry.1);
     Some(Match {
         index,
         score: top.clamp(0., 1.),
@@ -378,6 +516,7 @@ pub fn shortlist(candidates: &[Candidate], spec: &TargetSpec, limit: usize, floo
 fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
     let label = normalize(&spec.label);
     let near = normalize(&spec.near);
+    let pages = if spec.page { on_page(candidates) } else { Vec::new() };
     let mut scored: Vec<(usize, f32)> = candidates
         .iter()
         .enumerate()
@@ -398,7 +537,14 @@ fn ranked(candidates: &[Candidate], spec: &TargetSpec) -> Vec<(usize, f32)> {
                 score -= 0.5;
             }
             score -= 0.05 * candidate.window_rank as f32;
-            if !near.is_empty()
+            // The browser's own "Search" or "Share" is not the website's.
+            if spec.page && !pages[index] {
+                score -= 0.2;
+            }
+            let area = if candidate.within.is_empty() { MAIN_AREA.to_owned() } else { normalize(&candidate.within) };
+            if !near.is_empty() && area == near {
+                score += 0.15;
+            } else if !near.is_empty()
                 && candidates.iter().enumerate().any(|(other, neighbor)| {
                     other != index
                         && labels(neighbor.rect, candidate.rect)
@@ -547,6 +693,97 @@ mod tests {
         assert_eq!(found[1].keys, "Ctrl+S");
         let one = planner_controls(&[control("A", Role::Button, 0), control("B", Role::Button, 0)], "", &[], 1);
         assert_eq!(names(&one), ["A (button)"]);
+    }
+
+    /// A browser window: two toolbar buttons, then a page with a button, a link and a "Search" of its own.
+    fn browser() -> Vec<Candidate> {
+        let mut found = vec![
+            control("Search", Role::Button, 0),
+            control("Bookmark this tab", Role::Button, 0),
+            control("Share", Role::Button, 0),
+            control("Log in", Role::Link, 0),
+            control("Search", Role::Button, 0),
+        ];
+        for (index, node) in found.iter_mut().enumerate() {
+            node.control_type = if node.role == Role::Link { 50005 } else { 50000 };
+            node.under = if index >= 2 { UNDER_PAGE } else { 0 };
+        }
+        found
+    }
+
+    #[test]
+    fn a_website_offers_its_own_controls_and_links() {
+        let all = planner_controls(&browser(), "Share - Google Chrome", &[], 60);
+        assert_eq!((usable(&all, true), usable(&all, false)), (3, 5));
+        let page = offer(all.clone(), "how do I download these", true, 60);
+        assert_eq!(names(&page), ["Share (button)", "Log in (link)", "Search (button)"]);
+        // A goal about the browser gets its buttons too, after the page's.
+        let both = offer(all.clone(), "how do I bookmark this", true, 60);
+        assert_eq!(names(&both).last().unwrap(), "Bookmark this tab (button)");
+        // A program is not a website: nothing is left out but the repeated name.
+        assert_eq!(offer(all, "download", false, 60).len(), 4);
+    }
+
+    #[test]
+    fn buttons_that_share_a_name_are_told_apart_by_their_area() {
+        let settings = |within: &str, x: i32| Candidate {
+            within: within.into(),
+            rect: Rect::new(x, 0, 40, 40),
+            control_type: 50000,
+            ..control("Settings", Role::Button, 0)
+        };
+        let nodes = vec![settings("", 900), settings("Video Player", 100), control("Share", Role::Button, 0)];
+        let offered = offer(planner_controls(&nodes, "", &[], 60), "slow it down", false, 60);
+        let listed: Vec<String> = offered.iter().map(Control::listed).collect();
+        assert_eq!(listed, ["Settings in main area", "Settings in Video Player", "Share"]);
+        let mut wanted = spec("Settings", Role::Button);
+        assert!(!best(&nodes, &wanted).unwrap().is_confident());
+        wanted.near = "Video Player".into();
+        let found = best(&nodes, &wanted).unwrap();
+        assert!(found.is_confident() && found.index == 1);
+        wanted.near = MAIN_AREA.into();
+        let found = best(&nodes, &wanted).unwrap();
+        assert!(found.is_confident() && found.index == 0);
+    }
+
+    #[test]
+    fn a_link_shown_twice_is_one_choice_but_two_buttons_are_not() {
+        let twice = |role, control_type| {
+            [20, 800].map(|y| Candidate { rect: Rect::new(0, y, 60, 20), control_type, ..control("Help", role, 0) })
+        };
+        assert!(best(&twice(Role::Link, 50005), &spec("Help", Role::Link)).unwrap().is_confident());
+        assert!(!best(&twice(Role::Button, 50000), &spec("Help", Role::Button)).unwrap().is_confident());
+    }
+
+    #[test]
+    fn a_dialog_over_a_page_counts_as_the_page() {
+        let mut windows = browser();
+        windows.push(control("Save", Role::Button, 1));
+        let offered = offer(planner_controls(&windows, "", &[], 60), "download this", true, 60);
+        assert!(names(&offered).contains(&"Save (button)".to_owned()));
+    }
+
+    #[test]
+    fn a_crowded_page_keeps_what_the_goal_names_then_what_opens_things() {
+        let mut crowd: Vec<Candidate> = (0..20).map(|n| control(&format!("Story {n}"), Role::Link, 0)).collect();
+        crowd.push(control("Like", Role::Button, 0));
+        crowd.push(control("More actions", Role::Button, 0));
+        crowd.push(control("Downloads", Role::Link, 0));
+        let all = planner_controls(&crowd, "", &[], 60);
+        let kept = |limit| names(&offer(all.clone(), "How do I download this?", false, limit));
+        assert_eq!(kept(1), ["Downloads (link)"]);
+        assert_eq!(kept(2), ["More actions (button)", "Downloads (link)"]);
+        assert_eq!(kept(4), ["Story 0 (link)", "Like (button)", "More actions (button)", "Downloads (link)"]);
+    }
+
+    #[test]
+    fn the_browsers_button_does_not_tie_with_the_websites() {
+        let nodes = browser();
+        let mut wanted = spec("Search", Role::Button);
+        assert!(!best(&nodes, &wanted).unwrap().is_confident());
+        wanted.page = true;
+        let found = best(&nodes, &wanted).unwrap();
+        assert!(found.is_confident() && found.index == 4);
     }
 
     #[test]

@@ -18,7 +18,7 @@ use super::{
     surfaces::{COACH, WALK_PREFIX},
 };
 use crate::{
-    analysis::ActionId,
+    analysis::{ActionId, actions::guide::question},
     interaction::Event,
     platform::{
         BLOCKED, Displays, ForegroundScope, InputEvent, InputKind, Masked, Native,
@@ -1136,6 +1136,8 @@ async fn try_ground(
         return None;
     }
     let label = step.target.label.clone();
+    // On a website the "document" is the whole page, controls included.
+    let area = area.filter(|_| !step.target.page);
     let by_text = matching::text_match(&masked.lines, &label, area);
     let used_vision = by_text.is_none();
     let raw = match by_text {
@@ -1265,16 +1267,25 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
         Some(Ok(list)) => list.controls,
         _ => Vec::new(),
     };
+    // A click can lead to another website, so it is read again.
+    let site = {
+        let source = source.clone();
+        tauri::async_runtime::spawn_blocking(move || source.web_place()).await.unwrap_or_default()
+    };
+    let goal = question(&job.goal);
+    let info = AppInfo { site, ..(*job.info).clone() };
     // What is done stays done: leave it off the list, except a combo box, which is set again.
     let finished: Vec<String> = done.iter().map(|label| matching::normalize(label)).collect();
     controls.retain(|control| control.kind == "drop-down" || !finished.contains(&matching::normalize(&control.name)));
+    let readable = matching::usable(&controls, info.is_site());
+    let mut controls = matching::offer(controls, &goal, info.is_site(), REPLAN_CONTROLS);
     job.pace().await;
     if job.stale(revision) {
         return None;
     }
     let _working = status::begin(&job.app, Some(ActionId::Guide));
     // With too few readable controls, the text of the screen stands in for the rest.
-    if controls.len() < ai::PLAN_FROM_CONTROLS {
+    if readable < ai::PLAN_FROM_CONTROLS {
         match look(job, source).await {
             Ok(masked) => {
                 let text = ai::text_controls(&masked.lines, &controls, REPLAN_CONTROLS);
@@ -1289,7 +1300,7 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
     if job.stale(revision) {
         return None;
     }
-    let input = ai::PlanInput { goal: &job.goal, app: &job.info, controls: &controls, done };
+    let input = ai::PlanInput { goal: &goal, app: &info, controls: &controls, done };
     match ai::route(&job.settings, &input).await {
         Ok(steps) => {
             if let Some(note) = ai::take_notice() {
@@ -1307,7 +1318,7 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
                 )
                 .await
                 .flatten();
-            let steps = needs::with_selection(steps, selected, &job.goal, &job.info.exe);
+            let steps = needs::with_selection(steps, selected, &goal, &job.info.exe);
             if cfg!(debug_assertions) {
                 let plan: Vec<_> = steps.iter().map(|step| step.instruction.as_str()).collect();
                 eprintln!("[clickiee walk] new plan {plan:?} with {} controls", controls.len());
@@ -1319,7 +1330,7 @@ async fn try_replan(job: &Job, revision: u32, done: &[String]) -> Option<WalkEve
 }
 
 /// Most controls a re-plan is told about.
-const REPLAN_CONTROLS: usize = 60;
+const REPLAN_CONTROLS: usize = matching::OFFERED;
 
 /// What settling needs to know about the step that was just acted on.
 struct Settling {

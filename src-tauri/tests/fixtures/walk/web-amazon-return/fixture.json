@@ -1,0 +1,2701 @@
+{
+  "version": 1,
+  "id": "web-amazon-return",
+  "goal": "how do I send back something I bought",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "amazon.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Amazon.sg: Shop Online for Electronics, Computers, Books, Toys, DVDs, Baby, Grocery, & more - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1990,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Visiting from Springfield?",
+          "role": "other",
+          "rect": {
+            "x": 818,
+            "y": 485,
+            "w": 380,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Choosing your Amazon website",
+          "role": "other",
+          "rect": {
+            "x": 822,
+            "y": 563,
+            "w": 994,
+            "h": 65
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Stay on Amazon.sg for ",
+          "role": "other",
+          "rect": {
+            "x": 822,
+            "y": 661,
+            "w": 249,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " on millions of eligible items",
+          "role": "other",
+          "rect": {
+            "x": 912,
+            "y": 693,
+            "w": 293,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Or go to Amazon.com",
+          "role": "other",
+          "rect": {
+            "x": 1352,
+            "y": 661,
+            "w": 233,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Stay on Amazon.sg",
+          "role": "link",
+          "rect": {
+            "x": 822,
+            "y": 788,
+            "w": 452,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "redir-stay-at-www",
+          "class": "redir-ol-goto redir-a-button redir-a-button-new-cx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Go to Amazon.com",
+          "role": "link",
+          "rect": {
+            "x": 1352,
+            "y": 788,
+            "w": 452,
+            "h": 63
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "redir-go-to-site",
+          "class": "redir-ol-goto redir-a-button redir-a-button-new-cx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Primary",
+          "role": "other",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 198
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "navbar",
+          "class": "nav-sprite-v1 celwidget nav-bluebeacon bold-focus-hover layout2 nav-flex layout3",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Carousel next slide",
+          "role": "link",
+          "rect": {
+            "x": 2502,
+            "y": 798,
+            "w": 96,
+            "h": 201
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "gwm-navigation-right-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Build, play, learn, collect - Shop Toys",
+          "role": "link",
+          "rect": {
+            "x": 92,
+            "y": 1454,
+            "w": 561,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal _multi-category-card_style_header-link__cUhOK _multi-category-card",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Premium sound, iconic names - Shop all",
+          "role": "link",
+          "rect": {
+            "x": 1350,
+            "y": 1454,
+            "w": 561,
+            "h": 95
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal _multi-category-card_style_header-link__cUhOK _multi-category-card",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Books by popular genre - Explore more",
+          "role": "link",
+          "rect": {
+            "x": 1979,
+            "y": 1454,
+            "w": 561,
+            "h": 51
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal _multi-category-card_style_header-link__cUhOK _multi-category-card",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "To get missing image descriptions, open the context menu.",
+          "role": "other",
+          "rect": {
+            "x": 848,
+            "y": 794,
+            "w": 67,
+            "h": 49
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "logo-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Amazon.sg",
+          "role": "link",
+          "rect": {
+            "x": 58,
+            "y": 204,
+            "w": 267,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-logo-sprites",
+          "class": "nav-logo-link nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Returns & Orders",
+          "role": "link",
+          "rect": {
+            "x": 2248,
+            "y": 204,
+            "w": 156,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-orders",
+          "class": "nav-a nav-a-2   nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "0 items in cart",
+          "role": "link",
+          "rect": {
+            "x": 2407,
+            "y": 204,
+            "w": 169,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "nav-cart",
+          "class": "nav-a nav-a-2 nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Open All Categories Menu",
+          "role": "button",
+          "rect": {
+            "x": 56,
+            "y": 314,
+            "w": 116,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "nav-hamburger-menu",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Prime Video",
+          "role": "link",
+          "rect": {
+            "x": 1798,
+            "y": 314,
+            "w": 800,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-imageHref",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Japan Mega Deals FestivalEnds 7 December 11pm",
+          "role": "list_item",
+          "rect": {
+            "x": 66,
+            "y": 408,
+            "w": 613,
+            "h": 981
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "gwm-window-tile",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Explore the Christmas StoreFind the perfect giftPause",
+          "role": "list_item",
+          "rect": {
+            "x": 695,
+            "y": 408,
+            "w": 613,
+            "h": 981
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "gwm-window-tile",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "$10 voucher just for shopping?Enrol in a mission now",
+          "role": "list_item",
+          "rect": {
+            "x": 1953,
+            "y": 408,
+            "w": 613,
+            "h": 981
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "gwm-window-tile",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Build, play, learn, collect",
+          "role": "other",
+          "rect": {
+            "x": 92,
+            "y": 1456,
+            "w": 497,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-color-base",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Building Sets",
+          "role": "list_item",
+          "rect": {
+            "x": 92,
+            "y": 1520,
+            "w": 273,
+            "h": 372
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Collectibles",
+          "role": "list_item",
+          "rect": {
+            "x": 380,
+            "y": 1520,
+            "w": 273,
+            "h": 372
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Unlock Prime benefits",
+          "role": "other",
+          "rect": {
+            "x": 721,
+            "y": 1456,
+            "w": 497,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-color-base",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Prime Video",
+          "role": "list_item",
+          "rect": {
+            "x": 1009,
+            "y": 1520,
+            "w": 273,
+            "h": 372
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Premium sound, iconic names",
+          "role": "other",
+          "rect": {
+            "x": 1350,
+            "y": 1454,
+            "w": 497,
+            "h": 95
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-color-base",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Marshall",
+          "role": "list_item",
+          "rect": {
+            "x": 1350,
+            "y": 1564,
+            "w": 273,
+            "h": 350
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bang & Olufsen",
+          "role": "list_item",
+          "rect": {
+            "x": 1638,
+            "y": 1564,
+            "w": 273,
+            "h": 350
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Books by popular genre",
+          "role": "other",
+          "rect": {
+            "x": 1979,
+            "y": 1456,
+            "w": 497,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-color-base",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Children's books",
+          "role": "list_item",
+          "rect": {
+            "x": 1979,
+            "y": 1520,
+            "w": 273,
+            "h": 372
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Business & Careers",
+          "role": "list_item",
+          "rect": {
+            "x": 2267,
+            "y": 1520,
+            "w": 273,
+            "h": 372
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search in",
+          "role": "combo_box",
+          "rect": {
+            "x": 758,
+            "y": 214,
+            "w": 485,
+            "h": 70
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "searchDropdownBox",
+          "class": "nav-search-dropdown searchSelect nav-progressive-attrubute nav-progressive-searc",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 860,
+            "y": 216,
+            "w": 819,
+            "h": 76
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "twotabsearchtextbox",
+          "class": "nav-input nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Go",
+          "role": "other",
+          "rect": {
+            "x": 1678,
+            "y": 214,
+            "w": 91,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "nav-search-submit-text",
+          "class": "nav-search-submit-text nav-sprite nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Expand to Change Language or Country",
+          "role": "button",
+          "rect": {
+            "x": 1903,
+            "y": 266,
+            "w": 17,
+            "h": 8
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "nav-flyout-button nav-icon nav-arrow",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Hello, sign in Account and Lists",
+          "role": "link",
+          "rect": {
+            "x": 1939,
+            "y": 204,
+            "w": 270,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a nav-a-2   nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Expand Account and Lists",
+          "role": "button",
+          "rect": {
+            "x": 2210,
+            "y": 267,
+            "w": 17,
+            "h": 8
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "nav-flyout-button nav-icon nav-arrow",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Today's Deals",
+          "role": "list_item",
+          "rect": {
+            "x": 171,
+            "y": 314,
+            "w": 215,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Vouchers",
+          "role": "list_item",
+          "rect": {
+            "x": 385,
+            "y": 314,
+            "w": 157,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Best Sellers",
+          "role": "list_item",
+          "rect": {
+            "x": 541,
+            "y": 314,
+            "w": 191,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Books",
+          "role": "list_item",
+          "rect": {
+            "x": 731,
+            "y": 314,
+            "w": 119,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Electronics",
+          "role": "list_item",
+          "rect": {
+            "x": 849,
+            "y": 314,
+            "w": 178,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Prime",
+          "role": "list_item",
+          "rect": {
+            "x": 1026,
+            "y": 314,
+            "w": 130,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Computers",
+          "role": "list_item",
+          "rect": {
+            "x": 1155,
+            "y": 314,
+            "w": 178,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Toys and Games",
+          "role": "list_item",
+          "rect": {
+            "x": 1332,
+            "y": 314,
+            "w": 251,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Customer Service",
+          "role": "list_item",
+          "rect": {
+            "x": 171,
+            "y": 392,
+            "w": 264,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Sell",
+          "role": "list_item",
+          "rect": {
+            "x": 434,
+            "y": 392,
+            "w": 87,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Health & Personal Care",
+          "role": "list_item",
+          "rect": {
+            "x": 521,
+            "y": 392,
+            "w": 335,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Pet Supplies",
+          "role": "list_item",
+          "rect": {
+            "x": 855,
+            "y": 392,
+            "w": 198,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Sports and Outdoors",
+          "role": "list_item",
+          "rect": {
+            "x": 1052,
+            "y": 392,
+            "w": 299,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Video Games",
+          "role": "list_item",
+          "rect": {
+            "x": 1350,
+            "y": 392,
+            "w": 210,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Automotive",
+          "role": "list_item",
+          "rect": {
+            "x": 1559,
+            "y": 392,
+            "w": 181,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Beauty",
+          "role": "list_item",
+          "rect": {
+            "x": 171,
+            "y": 470,
+            "w": 128,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Fashion",
+          "role": "list_item",
+          "rect": {
+            "x": 298,
+            "y": 470,
+            "w": 141,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Home Improvement",
+          "role": "list_item",
+          "rect": {
+            "x": 438,
+            "y": 470,
+            "w": 287,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "New Releases",
+          "role": "list_item",
+          "rect": {
+            "x": 724,
+            "y": 470,
+            "w": 221,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Home",
+          "role": "list_item",
+          "rect": {
+            "x": 944,
+            "y": 470,
+            "w": 116,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Baby",
+          "role": "list_item",
+          "rect": {
+            "x": 1059,
+            "y": 470,
+            "w": 105,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Gift Cards",
+          "role": "list_item",
+          "rect": {
+            "x": 1163,
+            "y": 470,
+            "w": 183,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "nav-li",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Prime Video",
+          "role": "other",
+          "rect": {
+            "x": 1798,
+            "y": 314,
+            "w": 800,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Explore the Christmas Store Find the perfect gift",
+          "role": "link",
+          "rect": {
+            "x": 695,
+            "y": 408,
+            "w": 613,
+            "h": 982
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal _single-video-card_style_cta-link__2xo74",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Video Player: Explore the Christmas Store",
+          "role": "other",
+          "rect": {
+            "x": 695,
+            "y": 408,
+            "w": 613,
+            "h": 981
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "singleVideoCard-f2c5c506-6bca-4589-a418-9912a20cf473",
+          "class": "video-js _single-video-card_skin-style_video-js-simple-control-skin__1-ZTg singl",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Deals on Toys",
+          "role": "link",
+          "rect": {
+            "x": 1348,
+            "y": 432,
+            "w": 565,
+            "h": 170
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Building Sets",
+          "role": "link",
+          "rect": {
+            "x": 92,
+            "y": 1520,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Collectibles",
+          "role": "link",
+          "rect": {
+            "x": 380,
+            "y": 1520,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Prime Video",
+          "role": "link",
+          "rect": {
+            "x": 1009,
+            "y": 1520,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Marshall",
+          "role": "link",
+          "rect": {
+            "x": 1350,
+            "y": 1564,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bang & Olufsen",
+          "role": "link",
+          "rect": {
+            "x": 1638,
+            "y": 1564,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Children's books",
+          "role": "link",
+          "rect": {
+            "x": 1979,
+            "y": 1520,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Business & Careers",
+          "role": "link",
+          "rect": {
+            "x": 2267,
+            "y": 1520,
+            "w": 273,
+            "h": 322
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "All",
+          "role": "other",
+          "rect": {
+            "x": 778,
+            "y": 241,
+            "w": 27,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Go",
+          "role": "button",
+          "rect": {
+            "x": 1678,
+            "y": 214,
+            "w": 91,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "nav-search-submit-button",
+          "class": "nav-input nav-progressive-attribute",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Go"
+        },
+        {
+          "name": "Springfield",
+          "role": "other",
+          "rect": {
+            "x": 1810,
+            "y": 247,
+            "w": 45,
+            "h": 34
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "icp-nav-flag icp-nav-flag-sg icp-nav-flag-lop",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Today's Deals",
+          "role": "link",
+          "rect": {
+            "x": 181,
+            "y": 324,
+            "w": 195,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Vouchers",
+          "role": "link",
+          "rect": {
+            "x": 395,
+            "y": 324,
+            "w": 137,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Best Sellers",
+          "role": "link",
+          "rect": {
+            "x": 551,
+            "y": 324,
+            "w": 171,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Books",
+          "role": "link",
+          "rect": {
+            "x": 741,
+            "y": 324,
+            "w": 99,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Electronics",
+          "role": "link",
+          "rect": {
+            "x": 859,
+            "y": 324,
+            "w": 158,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Computers",
+          "role": "link",
+          "rect": {
+            "x": 1165,
+            "y": 324,
+            "w": 158,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Toys and Games",
+          "role": "link",
+          "rect": {
+            "x": 1342,
+            "y": 324,
+            "w": 231,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Customer Service",
+          "role": "link",
+          "rect": {
+            "x": 181,
+            "y": 402,
+            "w": 244,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Sell",
+          "role": "link",
+          "rect": {
+            "x": 444,
+            "y": 402,
+            "w": 67,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Health & Personal Care",
+          "role": "link",
+          "rect": {
+            "x": 531,
+            "y": 402,
+            "w": 315,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Pet Supplies",
+          "role": "link",
+          "rect": {
+            "x": 865,
+            "y": 402,
+            "w": 178,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Sports and Outdoors",
+          "role": "link",
+          "rect": {
+            "x": 1062,
+            "y": 402,
+            "w": 279,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Video Games",
+          "role": "link",
+          "rect": {
+            "x": 1360,
+            "y": 402,
+            "w": 190,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Automotive",
+          "role": "link",
+          "rect": {
+            "x": 1569,
+            "y": 402,
+            "w": 161,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Beauty",
+          "role": "link",
+          "rect": {
+            "x": 181,
+            "y": 480,
+            "w": 108,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Fashion",
+          "role": "link",
+          "rect": {
+            "x": 308,
+            "y": 480,
+            "w": 121,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Home Improvement",
+          "role": "link",
+          "rect": {
+            "x": 448,
+            "y": 480,
+            "w": 267,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "New Releases",
+          "role": "link",
+          "rect": {
+            "x": 734,
+            "y": 480,
+            "w": 201,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Home",
+          "role": "link",
+          "rect": {
+            "x": 954,
+            "y": 480,
+            "w": 96,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Baby",
+          "role": "link",
+          "rect": {
+            "x": 1069,
+            "y": 480,
+            "w": 85,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Japan Mega Deals Festival",
+          "role": "other",
+          "rect": {
+            "x": 90,
+            "y": 432,
+            "w": 565,
+            "h": 152
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-spacing-none",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Japan Mega Deals Festival",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 408,
+            "w": 613,
+            "h": 981
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "a-amazon-image _single-creative-card_style_image__kEmO2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Explore the Christmas Store",
+          "role": "other",
+          "rect": {
+            "x": 719,
+            "y": 432,
+            "w": 565,
+            "h": 152
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-spacing-none",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Pause: Explore the Christmas Store",
+          "role": "button",
+          "rect": {
+            "x": 719,
+            "y": 1312,
+            "w": 60,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "vjs-play-control vjs-control vjs-button vjs-playing",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Deals on Toys",
+          "role": "other",
+          "rect": {
+            "x": 1348,
+            "y": 432,
+            "w": 565,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-spacing-none",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Hot Wheels JDY16 Racing Grand Prix Trackset63% off",
+          "role": "list_item",
+          "rect": {
+            "x": 1348,
+            "y": 991,
+            "w": 275,
+            "h": 374
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "_bnBhY_flex-height_2ThKi",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "$10 voucher just for shopping?",
+          "role": "other",
+          "rect": {
+            "x": 1977,
+            "y": 432,
+            "w": 565,
+            "h": 152
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "a-spacing-none",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Earn a $10 voucher",
+          "role": "other",
+          "rect": {
+            "x": 1953,
+            "y": 408,
+            "w": 613,
+            "h": 981
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "a-amazon-image _single-creative-card_style_image__kEmO2",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Building Sets",
+          "role": "other",
+          "rect": {
+            "x": 92,
+            "y": 1520,
+            "w": 273,
+            "h": 274
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Collectibles",
+          "role": "other",
+          "rect": {
+            "x": 380,
+            "y": 1520,
+            "w": 273,
+            "h": 274
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Prime Video",
+          "role": "other",
+          "rect": {
+            "x": 1009,
+            "y": 1520,
+            "w": 273,
+            "h": 274
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Marshall",
+          "role": "other",
+          "rect": {
+            "x": 1350,
+            "y": 1564,
+            "w": 273,
+            "h": 273
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bang & Olufsen",
+          "role": "other",
+          "rect": {
+            "x": 1638,
+            "y": 1564,
+            "w": 273,
+            "h": 273
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Children's books",
+          "role": "other",
+          "rect": {
+            "x": 1979,
+            "y": 1520,
+            "w": 273,
+            "h": 274
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Business & Careers",
+          "role": "other",
+          "rect": {
+            "x": 2267,
+            "y": 1520,
+            "w": 273,
+            "h": 274
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "_multi-category-card_image_round-corners__22iOW _multi-category-card_styleVisual",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Prime",
+          "role": "link",
+          "rect": {
+            "x": 1036,
+            "y": 324,
+            "w": 94,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Prime Details",
+          "role": "button",
+          "rect": {
+            "x": 1129,
+            "y": 350,
+            "w": 17,
+            "h": 8
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "nav-flyout-button nav-icon nav-arrow",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Gift Cards",
+          "role": "link",
+          "rect": {
+            "x": 1173,
+            "y": 480,
+            "w": 147,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "nav-a  ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Gift Cards Details",
+          "role": "button",
+          "rect": {
+            "x": 1319,
+            "y": 506,
+            "w": 17,
+            "h": 8
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "nav-flyout-button nav-icon nav-arrow",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Primary"
+        },
+        {
+          "name": "Hot Wheels JDY16 Racing Grand Prix Trackset 63% off",
+          "role": "link",
+          "rect": {
+            "x": 1356,
+            "y": 1300,
+            "w": 259,
+            "h": 57
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "a-link-normal _bnBhY_asin-metadata-link_1VwNx",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Returns & Orders"
+      }
+    ]
+  ]
+}

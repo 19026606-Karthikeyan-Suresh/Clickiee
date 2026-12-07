@@ -1,0 +1,3797 @@
+{
+  "version": 1,
+  "id": "web-youtube-speed",
+  "goal": "how do I make the video slower",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "youtube.com/watch"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film - YouTube - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Control your music, videos, and more",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "MediaToolbarButtonView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1854,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Install YouTube",
+          "role": "button",
+          "rect": {
+            "x": 2220,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Mute tab",
+          "role": "button",
+          "rect": {
+            "x": 486,
+            "y": 44,
+            "w": 32,
+            "h": 32
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "AlertIndicatorButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "YouTube Home",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 194,
+            "w": 246,
+            "h": 112
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "logo",
+          "class": "yt-simple-endpoint style-scope ytd-topbar-logo-renderer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "SG",
+          "role": "other",
+          "rect": {
+            "x": 372,
+            "y": 218,
+            "w": 26,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "like this video along with 110,696 other people",
+          "role": "button",
+          "rect": {
+            "x": 1225,
+            "y": 1416,
+            "w": 191,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Dislike this video",
+          "role": "button",
+          "rect": {
+            "x": 1415,
+            "y": 1416,
+            "w": 113,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Share",
+          "role": "button",
+          "rect": {
+            "x": 1543,
+            "y": 1416,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Save to playlist",
+          "role": "button",
+          "rect": {
+            "x": 1639,
+            "y": 1416,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 1735,
+            "y": 1416,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Guide",
+          "role": "button",
+          "rect": {
+            "x": 82,
+            "y": 226,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "button",
+          "class": "style-scope yt-icon-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search with your voice",
+          "role": "button",
+          "rect": {
+            "x": 1897,
+            "y": 210,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign in",
+          "role": "link",
+          "rect": {
+            "x": 2326,
+            "y": 210,
+            "w": 210,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextOutline ytSpecButtonShapeNextCall",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "YouTube Video Player",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 330,
+            "w": 1750,
+            "h": 985
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "movie_player",
+          "class": "html5-video-player ytp-transparent ytp-exp-bottom-control-flexbox ytp-modern-cap",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "110K",
+          "role": "other",
+          "rect": {
+            "x": 1317,
+            "y": 1439,
+            "w": 67,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "big buck bunny [HD] 9 minutes, 57 seconds",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 330,
+            "w": 215,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "ytLockupMetadataViewModelHeadingReset",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 492,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 750,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 1008,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 1266,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 1524,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search",
+          "role": "button",
+          "rect": {
+            "x": 1737,
+            "y": 210,
+            "w": 128,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSearchboxComponentSearchButton ytSearchboxComponentSearchButtonDark",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Channel watermark",
+          "role": "button",
+          "rect": {
+            "x": 1711,
+            "y": 1186,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "branding-img-container ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Seek slider",
+          "role": "slider",
+          "rect": {
+            "x": 90,
+            "y": 1190,
+            "w": 1702,
+            "h": 13
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50015,
+          "id": "",
+          "class": "ytp-progress-bar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Pause (k)",
+          "role": "button",
+          "rect": {
+            "x": 90,
+            "y": 1218,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-play-button ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Autoplay is on",
+          "role": "button",
+          "rect": {
+            "x": 1304,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-button ytp-autonav-toggle delhi-fast-follow-autonav-toggle",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Subtitles/closed captions unavailable",
+          "role": "button",
+          "rect": {
+            "x": 1400,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-subtitles-button ytp-button",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Settings",
+          "role": "button",
+          "rect": {
+            "x": 1496,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-button ytp-settings-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Theater mode (t)",
+          "role": "button",
+          "rect": {
+            "x": 1592,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-size-button ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Full screen (f)",
+          "role": "button",
+          "rect": {
+            "x": 1688,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-fullscreen-button ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Blender",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 1410,
+            "w": 104,
+            "h": 86
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "yt-simple-endpoint style-scope ytd-video-owner-renderer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1.26 million subscribers",
+          "role": "other",
+          "rect": {
+            "x": 170,
+            "y": 1456,
+            "w": 199,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "owner-sub-count",
+          "class": "style-scope ytd-video-owner-renderer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Subscribe to Blender.",
+          "role": "button",
+          "rect": {
+            "x": 424,
+            "y": 1412,
+            "w": 190,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextFilled ytSpecButtonShapeNextMono ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "23M views",
+          "role": "other",
+          "rect": {
+            "x": 90,
+            "y": 1546,
+            "w": 135,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "12y ago",
+          "role": "other",
+          "rect": {
+            "x": 238,
+            "y": 1546,
+            "w": 100,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tooltip",
+          "role": "other",
+          "rect": {
+            "x": 90,
+            "y": 1543,
+            "w": 1702,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50022,
+          "id": "",
+          "class": "style-scope ytd-watch-info-text",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "https://studio.blender.org/projects/b...",
+          "role": "link",
+          "rect": {
+            "x": 1229,
+            "y": 1586,
+            "w": 478,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "ytAttributedStringLink ytAttributedStringLinkCallToActionColor",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "big buck bunny [HD] 9 minutes, 57 seconds",
+          "role": "link",
+          "rect": {
+            "x": 2301,
+            "y": 330,
+            "w": 215,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "ytLockupMetadataViewModelTitle",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "daogenify",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 373,
+            "w": 107,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "218 thousand views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 410,
+            "w": 57,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "17 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 410,
+            "w": 85,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Q36BN",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 703,
+            "w": 77,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "171 thousand views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 740,
+            "w": 57,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "12 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 740,
+            "w": 85,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Jungle Book",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 961,
+            "w": 133,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "29 million views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 998,
+            "w": 49,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "4 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 998,
+            "w": 72,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Nintendo of America",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 1219,
+            "w": 198,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Verified",
+          "role": "other",
+          "rect": {
+            "x": 2508,
+            "y": 1220,
+            "w": 28,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytIconWrapperHost ytContentMetadataViewModelIcon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "24 million views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1256,
+            "w": 49,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "6 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 1256,
+            "w": 72,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "NativeLoop English",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 1477,
+            "w": 207,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "308 views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1514,
+            "w": 42,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1 month ago",
+          "role": "other",
+          "rect": {
+            "x": 2386,
+            "y": 1514,
+            "w": 95,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search",
+          "role": "combo_box",
+          "rect": {
+            "x": 699,
+            "y": 226,
+            "w": 1030,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "ytSearchboxComponentInput yt-searchbox-input title",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Settings",
+          "role": "button",
+          "rect": {
+            "x": 2246,
+            "y": 226,
+            "w": 49,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "button",
+          "class": "style-scope yt-icon-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Channel watermark",
+          "role": "other",
+          "rect": {
+            "x": 1711,
+            "y": 1186,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "branding-img iv-click-target",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Mute (m)",
+          "role": "button",
+          "rect": {
+            "x": 194,
+            "y": 1218,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-volume-icon ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "0 Minutes 2 Seconds of 10 Minutes 34 Seconds",
+          "role": "button",
+          "rect": {
+            "x": 322,
+            "y": 1218,
+            "w": 151,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-time-contents",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Blender",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 1410,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "img",
+          "class": "style-scope yt-img-shadow",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Blender",
+          "role": "link",
+          "rect": {
+            "x": 170,
+            "y": 1412,
+            "w": 113,
+            "h": 45
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "yt-simple-endpoint style-scope yt-formatted-string",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Verified",
+          "role": "other",
+          "rect": {
+            "x": 287,
+            "y": 1416,
+            "w": 27,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "ytBadgeShapeHost ytBadgeShapeDefault ytBadgeShapeNoText ytBadgeShapeModern ytBad",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1.26M subscribers",
+          "role": "other",
+          "rect": {
+            "x": 170,
+            "y": 1459,
+            "w": 199,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "1.26 million subscribers"
+        },
+        {
+          "name": "218K",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 413,
+            "w": 57,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "218 thousand views"
+        },
+        {
+          "name": "17y ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 413,
+            "w": 85,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "17 years ago"
+        },
+        {
+          "name": "171K",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 743,
+            "w": 57,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "171 thousand views"
+        },
+        {
+          "name": "12y ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 743,
+            "w": 85,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "12 years ago"
+        },
+        {
+          "name": "29M",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1001,
+            "w": 49,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "29 million views"
+        },
+        {
+          "name": "4y ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 1001,
+            "w": 72,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "4 years ago"
+        },
+        {
+          "name": "24M",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1259,
+            "w": 49,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "24 million views"
+        },
+        {
+          "name": "6y ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 1259,
+            "w": 72,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "6 years ago"
+        },
+        {
+          "name": "308",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1517,
+            "w": 42,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "308 views"
+        },
+        {
+          "name": "1mo ago",
+          "role": "other",
+          "rect": {
+            "x": 2386,
+            "y": 1517,
+            "w": 95,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "1 month ago"
+        }
+      ],
+      "image": null
+    },
+    {
+      "title": "Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film - YouTube - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Control your music, videos, and more",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "MediaToolbarButtonView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1854,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Install YouTube",
+          "role": "button",
+          "rect": {
+            "x": 2220,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Mute tab",
+          "role": "button",
+          "rect": {
+            "x": 486,
+            "y": 44,
+            "w": 32,
+            "h": 32
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "AlertIndicatorButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "YouTube Home",
+          "role": "link",
+          "rect": {
+            "x": 146,
+            "y": 194,
+            "w": 246,
+            "h": 112
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "logo",
+          "class": "yt-simple-endpoint style-scope ytd-topbar-logo-renderer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "SG",
+          "role": "other",
+          "rect": {
+            "x": 372,
+            "y": 218,
+            "w": 26,
+            "h": 24
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "like this video along with 110,696 other people",
+          "role": "button",
+          "rect": {
+            "x": 1225,
+            "y": 1416,
+            "w": 191,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Dislike this video",
+          "role": "button",
+          "rect": {
+            "x": 1415,
+            "y": 1416,
+            "w": 113,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Share",
+          "role": "button",
+          "rect": {
+            "x": 1543,
+            "y": 1416,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Save to playlist",
+          "role": "button",
+          "rect": {
+            "x": 1639,
+            "y": 1416,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 1735,
+            "y": 1416,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextTonal ytSpecButtonShapeNextMono y",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Guide",
+          "role": "button",
+          "rect": {
+            "x": 82,
+            "y": 226,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "button",
+          "class": "style-scope yt-icon-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search with your voice",
+          "role": "button",
+          "rect": {
+            "x": 1897,
+            "y": 210,
+            "w": 80,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Sign in",
+          "role": "link",
+          "rect": {
+            "x": 2326,
+            "y": 210,
+            "w": 210,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextOutline ytSpecButtonShapeNextCall",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "YouTube Video Player",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 330,
+            "w": 1750,
+            "h": 985
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "movie_player",
+          "class": "html5-video-player ytp-transparent ytp-exp-bottom-control-flexbox ytp-modern-cap",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "110K",
+          "role": "other",
+          "rect": {
+            "x": 1317,
+            "y": 1439,
+            "w": 67,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "big buck bunny [HD] 9 minutes, 57 seconds",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 330,
+            "w": 215,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "ytLockupMetadataViewModelHeadingReset",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 492,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 750,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 1008,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 1266,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More actions",
+          "role": "button",
+          "rect": {
+            "x": 2456,
+            "y": 1524,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextText ytSpecButtonShapeNextMono yt",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search",
+          "role": "button",
+          "rect": {
+            "x": 1737,
+            "y": 210,
+            "w": 128,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSearchboxComponentSearchButton ytSearchboxComponentSearchButtonDark",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Channel watermark",
+          "role": "button",
+          "rect": {
+            "x": 1711,
+            "y": 1074,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "branding-img-container ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Seek slider",
+          "role": "slider",
+          "rect": {
+            "x": 90,
+            "y": 1190,
+            "w": 1702,
+            "h": 13
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50015,
+          "id": "",
+          "class": "ytp-progress-bar",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Pause (k)",
+          "role": "button",
+          "rect": {
+            "x": 90,
+            "y": 1218,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-play-button ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Autoplay is on",
+          "role": "button",
+          "rect": {
+            "x": 1304,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-button ytp-autonav-toggle delhi-fast-follow-autonav-toggle",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Subtitles/closed captions unavailable",
+          "role": "button",
+          "rect": {
+            "x": 1400,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-subtitles-button ytp-button",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Settings",
+          "role": "button",
+          "rect": {
+            "x": 1496,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-button ytp-settings-button",
+          "under": 8,
+          "toggle": null,
+          "expand": 1,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Theater mode (t)",
+          "role": "button",
+          "rect": {
+            "x": 1592,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-size-button ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Full screen (f)",
+          "role": "button",
+          "rect": {
+            "x": 1688,
+            "y": 1218,
+            "w": 96,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-fullscreen-button ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Blender",
+          "role": "link",
+          "rect": {
+            "x": 66,
+            "y": 1410,
+            "w": 104,
+            "h": 86
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "yt-simple-endpoint style-scope ytd-video-owner-renderer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1.26 million subscribers",
+          "role": "other",
+          "rect": {
+            "x": 170,
+            "y": 1456,
+            "w": 199,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "owner-sub-count",
+          "class": "style-scope ytd-video-owner-renderer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Subscribe to Blender.",
+          "role": "button",
+          "rect": {
+            "x": 424,
+            "y": 1412,
+            "w": 190,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytSpecButtonShapeNextHost ytSpecButtonShapeNextFilled ytSpecButtonShapeNextMono ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "23M views",
+          "role": "other",
+          "rect": {
+            "x": 90,
+            "y": 1546,
+            "w": 135,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "12y ago",
+          "role": "other",
+          "rect": {
+            "x": 238,
+            "y": 1546,
+            "w": 100,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "tooltip",
+          "role": "other",
+          "rect": {
+            "x": 90,
+            "y": 1543,
+            "w": 1702,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50022,
+          "id": "",
+          "class": "style-scope ytd-watch-info-text",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "https://studio.blender.org/projects/b...",
+          "role": "link",
+          "rect": {
+            "x": 1229,
+            "y": 1586,
+            "w": 478,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "ytAttributedStringLink ytAttributedStringLinkCallToActionColor",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "big buck bunny [HD] 9 minutes, 57 seconds",
+          "role": "link",
+          "rect": {
+            "x": 2301,
+            "y": 330,
+            "w": 215,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "ytLockupMetadataViewModelTitle",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "daogenify",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 373,
+            "w": 107,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "218 thousand views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 410,
+            "w": 57,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "17 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 410,
+            "w": 85,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Q36BN",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 703,
+            "w": 77,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "171 thousand views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 740,
+            "w": 57,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "12 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 740,
+            "w": 85,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Jungle Book",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 961,
+            "w": 133,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "29 million views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 998,
+            "w": 49,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "4 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 998,
+            "w": 72,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Nintendo of America",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 1219,
+            "w": 198,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Verified",
+          "role": "other",
+          "rect": {
+            "x": 2508,
+            "y": 1220,
+            "w": 28,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytIconWrapperHost ytContentMetadataViewModelIcon",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "24 million views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1256,
+            "w": 49,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "6 years ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 1256,
+            "w": 72,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "NativeLoop English",
+          "role": "other",
+          "rect": {
+            "x": 2301,
+            "y": 1477,
+            "w": 207,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "308 views",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1514,
+            "w": 42,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedString",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1 month ago",
+          "role": "other",
+          "rect": {
+            "x": 2386,
+            "y": 1514,
+            "w": 95,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataV",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search",
+          "role": "combo_box",
+          "rect": {
+            "x": 699,
+            "y": 226,
+            "w": 1030,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "ytSearchboxComponentInput yt-searchbox-input title",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Settings",
+          "role": "button",
+          "rect": {
+            "x": 2246,
+            "y": 226,
+            "w": 49,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "button",
+          "class": "style-scope yt-icon-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Channel watermark",
+          "role": "other",
+          "rect": {
+            "x": 1711,
+            "y": 1074,
+            "w": 81,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "branding-img iv-click-target",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Stable Volume",
+          "role": "checkbox",
+          "rect": {
+            "x": 1143,
+            "y": 512,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50002,
+          "id": "",
+          "class": "ytp-menuitem ytp-drc-menu-item",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Voice boost",
+          "role": "checkbox",
+          "rect": {
+            "x": 1143,
+            "y": 608,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50002,
+          "id": "",
+          "class": "ytp-menuitem",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Ambient mode",
+          "role": "checkbox",
+          "rect": {
+            "x": 1143,
+            "y": 704,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50002,
+          "id": "",
+          "class": "ytp-menuitem",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Annotations",
+          "role": "checkbox",
+          "rect": {
+            "x": 1143,
+            "y": 800,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50002,
+          "id": "",
+          "class": "ytp-menuitem",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Sleep timer Off",
+          "role": "menu_item",
+          "rect": {
+            "x": 1143,
+            "y": 896,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50011,
+          "id": "",
+          "class": "ytp-menuitem",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Playback speed Normal",
+          "role": "menu_item",
+          "rect": {
+            "x": 1143,
+            "y": 992,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50011,
+          "id": "",
+          "class": "ytp-menuitem",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Quality Auto (720p60)",
+          "role": "menu_item",
+          "rect": {
+            "x": 1143,
+            "y": 1088,
+            "w": 603,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50011,
+          "id": "",
+          "class": "ytp-menuitem",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Mute (m)",
+          "role": "button",
+          "rect": {
+            "x": 194,
+            "y": 1218,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-volume-icon ytp-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "0 Minutes 15 Seconds of 10 Minutes 34 Seconds",
+          "role": "button",
+          "rect": {
+            "x": 322,
+            "y": 1218,
+            "w": 151,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ytp-time-contents",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "YouTube Video Player"
+        },
+        {
+          "name": "Blender",
+          "role": "other",
+          "rect": {
+            "x": 66,
+            "y": 1410,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "img",
+          "class": "style-scope yt-img-shadow",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Blender",
+          "role": "link",
+          "rect": {
+            "x": 170,
+            "y": 1412,
+            "w": 113,
+            "h": 45
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "yt-simple-endpoint style-scope yt-formatted-string",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Verified",
+          "role": "other",
+          "rect": {
+            "x": 287,
+            "y": 1416,
+            "w": 27,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "ytBadgeShapeHost ytBadgeShapeDefault ytBadgeShapeNoText ytBadgeShapeModern ytBad",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1.26M subscribers",
+          "role": "other",
+          "rect": {
+            "x": 170,
+            "y": 1459,
+            "w": 199,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "1.26 million subscribers"
+        },
+        {
+          "name": "218K",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 413,
+            "w": 57,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "218 thousand views"
+        },
+        {
+          "name": "17y ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 413,
+            "w": 85,
+            "h": 29
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "17 years ago"
+        },
+        {
+          "name": "171K",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 743,
+            "w": 57,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "171 thousand views"
+        },
+        {
+          "name": "12y ago",
+          "role": "other",
+          "rect": {
+            "x": 2401,
+            "y": 743,
+            "w": 85,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "12 years ago"
+        },
+        {
+          "name": "29M",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1001,
+            "w": 49,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "29 million views"
+        },
+        {
+          "name": "4y ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 1001,
+            "w": 72,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "4 years ago"
+        },
+        {
+          "name": "24M",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1259,
+            "w": 49,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "24 million views"
+        },
+        {
+          "name": "6y ago",
+          "role": "other",
+          "rect": {
+            "x": 2393,
+            "y": 1259,
+            "w": 72,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "6 years ago"
+        },
+        {
+          "name": "308",
+          "role": "other",
+          "rect": {
+            "x": 2329,
+            "y": 1517,
+            "w": 42,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "308 views"
+        },
+        {
+          "name": "1mo ago",
+          "role": "other",
+          "rect": {
+            "x": 2386,
+            "y": 1517,
+            "w": 95,
+            "h": 30
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "1 month ago"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Settings",
+        "near": "YouTube Video Player"
+      },
+      {
+        "screen": 1,
+        "name": "Playback speed Normal"
+      }
+    ]
+  ]
+}

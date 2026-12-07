@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 /// The same cap the UI Automation worker puts on the control list.
-const CONTROLS_LIMIT: usize = 60;
+const CONTROLS_LIMIT: usize = 300;
 /// The planner works from the control list only when it has this many.
 const MIN_CONTROLS: usize = 5;
 
@@ -66,9 +66,10 @@ struct Run {
     planned: Vec<String>,
 }
 
-/// The control labels the planner is given for a screen: the app's real function.
-fn controls_of(nodes: &[Candidate], title: &str) -> Vec<matching::Control> {
-    matching::planner_controls(nodes, title, &[], CONTROLS_LIMIT)
+/// The control labels the planner is given for a screen: the app's real functions.
+fn controls_of(fixture: &Fixture, screen: &Screen) -> Vec<matching::Control> {
+    let all = matching::planner_controls(&visible(fixture, screen), &screen.title, &[], CONTROLS_LIMIT);
+    matching::offer(all, &fixture.goal, app_info(fixture).is_site(), matching::OFFERED)
 }
 
 /// The controls a search of the guided window would see on `screen`. A fixture
@@ -109,7 +110,7 @@ fn expected_rect(hop: &Hop, nodes: &[Candidate]) -> Option<Rect> {
     }
     nodes
         .iter()
-        .find(|node| node.name == hop.name && (hop.id.is_empty() || node.id == hop.id))
+        .find(|node| hop.is(node))
         .map(|node| node.rect)
 }
 
@@ -127,7 +128,7 @@ async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>
     let steps = match routes::known(&fixture.goal, &app, &nodes) {
         Some(steps) => steps,
         None => {
-            let controls = controls_of(&nodes, &screen.title);
+            let controls = controls_of(fixture, screen);
             let input = ai::PlanInput { goal: &fixture.goal, app: &app, controls: &controls, done: &[] };
             ai::route(settings, &input).await?
         }
@@ -138,7 +139,7 @@ async fn plan(settings: &Settings, fixture: &Fixture) -> Result<Vec<PlannedStep>
 /// The app a fixture was recorded from, as the planner is told it.
 fn app_info(fixture: &Fixture) -> AppInfo {
     let app = &fixture.app;
-    AppInfo { exe: app.exe.clone(), name: app.name.clone(), version: app.version.clone(), store: app.store }
+    AppInfo { exe: app.exe.clone(), name: app.name.clone(), version: app.version.clone(), store: app.store, site: app.site.clone() }
 }
 
 /// Re-plans once from `screen` after a step could not be found. Nothing, or an error, is `[]`.
@@ -149,7 +150,7 @@ async fn replan(
     done: &[String],
 ) -> Vec<PlannedStep> {
     let finished: Vec<String> = done.iter().map(|label| matching::normalize(label)).collect();
-    let mut controls = controls_of(&visible(fixture, screen), &screen.title);
+    let mut controls = controls_of(fixture, screen);
     controls.retain(|control| control.kind == "drop-down" || !finished.contains(&matching::normalize(&control.name)));
     let app = app_info(fixture);
     let input = ai::PlanInput { goal: &fixture.goal, app: &app, controls: &controls, done };
@@ -280,9 +281,10 @@ async fn walk_eval_live() {
     let fixtures: Vec<Fixture> = Fixture::load_all()
         .unwrap()
         .into_iter()
+        .map(|fixture| Fixture { goal: crate::analysis::actions::guide::question(&fixture.goal), ..fixture })
         .filter(|fixture| fixture.id.contains(&only))
         .filter(|fixture| {
-            let controls = controls_of(&visible(fixture, &fixture.screens[0]), &fixture.screens[0].title).len();
+            let controls = controls_of(fixture, &fixture.screens[0]).len();
             // Before the route planner there is no picture to plan from.
             controls >= MIN_CONTROLS || {
                 println!("skipping {}: only {controls} controls on its first screen", fixture.id);
@@ -428,7 +430,7 @@ fn the_planner_is_offered_real_controls_only() {
     let fixture = Fixture::load(&Fixture::path("notepad11-font-size")).unwrap();
     let screen = &fixture.screens[0];
     let names: Vec<String> =
-        controls_of(&visible(&fixture, screen), &screen.title).into_iter().map(|control| control.name).collect();
+        controls_of(&fixture, screen).into_iter().map(|control| control.name).collect();
     for wanted in ["Settings", "Bold", "View"] {
         assert!(names.iter().any(|name| name == wanted), "{wanted} missing from {names:?}");
     }
@@ -446,11 +448,11 @@ fn walk_grounding_offline() {
             for hop in route.iter().filter(|hop| hop.name != super::fixture::TEXT_HOP) {
                 let screen = &fixture.screens[hop.screen];
                 let nodes = visible(&fixture, screen);
-                let spec = TargetSpec { label: hop.name.clone(), role: Role::Other, id: hop.id.clone(), ..TargetSpec::default() };
+                let spec = TargetSpec { label: hop.name.clone(), role: hop.role.unwrap_or(Role::Other), near: hop.near.clone(), id: hop.id.clone(), page: app_info(&fixture).is_site() };
                 let settled = matching::settle(&nodes, &spec, false, 8, 0.5);
                 let found = settled.best.map(|(index, _)| &nodes[index]);
                 assert!(
-                    found.is_some_and(|node| node.name == hop.name && (hop.id.is_empty() || node.id == hop.id)),
+                    found.is_some_and(|node| hop.is(node)),
                     "{}: {:?} on screen {} matched {:?}",
                     fixture.id,
                     hop.name,

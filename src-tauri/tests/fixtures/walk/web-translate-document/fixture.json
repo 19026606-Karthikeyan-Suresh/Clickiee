@@ -1,0 +1,1172 @@
+{
+  "version": 1,
+  "id": "web-translate-document",
+  "goal": "how do I translate a whole Word file",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "translate.google.com"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Google Translate - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Google Translate - Google Chrome",
+          "role": "other",
+          "rect": {
+            "x": 20,
+            "y": 20,
+            "w": 2590,
+            "h": 1630
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50032,
+          "id": "",
+          "class": "Chrome_WidgetWin_1",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1990,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Google Translate - High memory usage - 836 MB",
+          "role": "tab",
+          "rect": {
+            "x": 90,
+            "y": 20,
+            "w": 512,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "view_20",
+          "class": "Tab",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2356,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Translation types",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 330,
+            "w": 2486,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "U0xwnf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Text translation",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 434,
+            "w": 2486,
+            "h": 525
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "QsA0jb",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Side panels",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 959,
+            "w": 2486,
+            "h": 384
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": "VlPnLc",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Main menu",
+          "role": "button",
+          "rect": {
+            "x": 58,
+            "y": 210,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "gb_od",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Google Translate",
+          "role": "link",
+          "rect": {
+            "x": 162,
+            "y": 214,
+            "w": 328,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "sdgBod",
+          "class": "gb_ye gb_jd",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Switch between light and dark theme",
+          "role": "button",
+          "rect": {
+            "x": 2058,
+            "y": 210,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-Bz112c-LgbsSe VfPpkd-Bz112c-LgbsSe-OWXEXe-IT5dJd VfPpkd-Bz112c-LgbsSe-OWX",
+          "under": 8,
+          "toggle": 1,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Settings",
+          "role": "button",
+          "rect": {
+            "x": 2154,
+            "y": 210,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-Bz112c-LgbsSe VfPpkd-Bz112c-LgbsSe-OWXEXe-e5LLRc-SxQuSe yHy1rc eT1oJ mN1i",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Sign in",
+          "role": "link",
+          "rect": {
+            "x": 2358,
+            "y": 218,
+            "w": 170,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "gb_bb gb_je gb_gb gb_3d",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Translation types",
+          "role": "other",
+          "rect": {
+            "x": 80,
+            "y": 377,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "ucj-2",
+          "class": "oBOnKe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Translation types"
+        },
+        {
+          "name": "Text translation",
+          "role": "button",
+          "rect": {
+            "x": 82,
+            "y": 342,
+            "w": 160,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-LgbsSe VfPpkd-LgbsSe-OWXEXe-INsAgc VfPpkd-LgbsSe-OWXEXe-Bz112c-M1Soyc VfP",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Translation types"
+        },
+        {
+          "name": "Image translation",
+          "role": "button",
+          "rect": {
+            "x": 257,
+            "y": 342,
+            "w": 201,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-LgbsSe VfPpkd-LgbsSe-OWXEXe-INsAgc VfPpkd-LgbsSe-OWXEXe-Bz112c-M1Soyc VfP",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Translation types"
+        },
+        {
+          "name": "Document translation",
+          "role": "button",
+          "rect": {
+            "x": 473,
+            "y": 342,
+            "w": 257,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-LgbsSe VfPpkd-LgbsSe-OWXEXe-INsAgc VfPpkd-LgbsSe-OWXEXe-Bz112c-M1Soyc VfP",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Translation types"
+        },
+        {
+          "name": "Website translation",
+          "role": "button",
+          "rect": {
+            "x": 745,
+            "y": 342,
+            "w": 227,
+            "h": 72
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-LgbsSe VfPpkd-LgbsSe-OWXEXe-INsAgc VfPpkd-LgbsSe-OWXEXe-Bz112c-M1Soyc VfP",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Translation types"
+        },
+        {
+          "name": "Text translation",
+          "role": "other",
+          "rect": {
+            "x": 56,
+            "y": 432,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "ucj-3",
+          "class": "oBOnKe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "More source languages",
+          "role": "button",
+          "rect": {
+            "x": 747,
+            "y": 442,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-Bz112c-LgbsSe VfPpkd-Bz112c-LgbsSe-OWXEXe-e5LLRc-SxQuSe yHy1rc eT1oJ mN1i",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Swap languages (Ctrl+Shift+S)",
+          "role": "button",
+          "rect": {
+            "x": 1253,
+            "y": 434,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-Bz112c-LgbsSe yHy1rc eT1oJ mN1ivc ZihNHd lRTpdf",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "More target languages",
+          "role": "button",
+          "rect": {
+            "x": 1780,
+            "y": 442,
+            "w": 81,
+            "h": 80
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-Bz112c-LgbsSe VfPpkd-Bz112c-LgbsSe-OWXEXe-e5LLRc-SxQuSe yHy1rc eT1oJ mN1i",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Source text",
+          "role": "other",
+          "rect": {
+            "x": 58,
+            "y": 530,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "oBOnKe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Source text",
+          "role": "combo_box",
+          "rect": {
+            "x": 92,
+            "y": 556,
+            "w": 1079,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50003,
+          "id": "",
+          "class": "er8xn",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Translate by voice",
+          "role": "button",
+          "rect": {
+            "x": 68,
+            "y": 756,
+            "w": 96,
+            "h": 96
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "VfPpkd-Bz112c-LgbsSe VfPpkd-Bz112c-LgbsSe-OWXEXe-e5LLRc-SxQuSe yHy1rc eT1oJ mN1i",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "0 of 5,000 characters used",
+          "role": "other",
+          "rect": {
+            "x": 1059,
+            "y": 780,
+            "w": 94,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "ZTPlmc",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Translation results",
+          "role": "other",
+          "rect": {
+            "x": 1309,
+            "y": 530,
+            "w": 1235,
+            "h": 332
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50026,
+          "id": "",
+          "class": " sciAJc",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Send feedback",
+          "role": "button",
+          "rect": {
+            "x": 2351,
+            "y": 862,
+            "w": 193,
+            "h": 97
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "qgyq3b",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Side panels",
+          "role": "other",
+          "rect": {
+            "x": 1300,
+            "y": 1144,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "ucj-39",
+          "class": "oBOnKe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Side panels"
+        },
+        {
+          "name": "History",
+          "role": "link",
+          "rect": {
+            "x": 1095,
+            "y": 1047,
+            "w": 144,
+            "h": 196
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "mqNsCe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Side panels"
+        },
+        {
+          "name": "Saved",
+          "role": "link",
+          "rect": {
+            "x": 1363,
+            "y": 1047,
+            "w": 144,
+            "h": 196
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "mqNsCe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Side panels"
+        },
+        {
+          "name": "Google apps",
+          "role": "button",
+          "rect": {
+            "x": 2254,
+            "y": 218,
+            "w": 80,
+            "h": 81
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "gb_C",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null,
+          "within": "Google Translate - Google Chrome"
+        },
+        {
+          "name": "Detect language",
+          "role": "tab",
+          "rect": {
+            "x": 82,
+            "y": 434,
+            "w": 254,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i14",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-auswjd VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJY",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Text translation"
+        },
+        {
+          "name": "English",
+          "role": "tab",
+          "rect": {
+            "x": 335,
+            "y": 434,
+            "w": 129,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i15",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJYS0b V0XHEd Ose4Jf LxQvde",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Text translation"
+        },
+        {
+          "name": "Spanish",
+          "role": "tab",
+          "rect": {
+            "x": 463,
+            "y": 434,
+            "w": 137,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i16",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJYS0b V0XHEd Ose4Jf LxQvde",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Text translation"
+        },
+        {
+          "name": "French",
+          "role": "tab",
+          "rect": {
+            "x": 599,
+            "y": 434,
+            "w": 125,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i17",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJYS0b V0XHEd Ose4Jf LxQvde",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Text translation"
+        },
+        {
+          "name": "English",
+          "role": "tab",
+          "rect": {
+            "x": 1373,
+            "y": 434,
+            "w": 128,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i19",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-auswjd VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJY",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true,
+          "within": "Text translation"
+        },
+        {
+          "name": "Spanish",
+          "role": "tab",
+          "rect": {
+            "x": 1500,
+            "y": 434,
+            "w": 137,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i20",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJYS0b V0XHEd Ose4Jf LxQvde",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Text translation"
+        },
+        {
+          "name": "Arabic",
+          "role": "tab",
+          "rect": {
+            "x": 1636,
+            "y": 434,
+            "w": 121,
+            "h": 96
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50019,
+          "id": "i21",
+          "class": "VfPpkd-AznF2e VfPpkd-AznF2e-OWXEXe-jJNx8e-QBLLGd JJYS0b V0XHEd Ose4Jf LxQvde",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false,
+          "within": "Text translation"
+        },
+        {
+          "name": "Turn on Handwriting",
+          "role": "button",
+          "rect": {
+            "x": 1185,
+            "y": 773,
+            "w": 66,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "ita-kd-icon-button ita-kd-inputtool-icon ita-kd-small ita-kd-single",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null,
+          "within": "Text translation"
+        },
+        {
+          "name": "Translation results",
+          "role": "other",
+          "rect": {
+            "x": 1307,
+            "y": 528,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "ucj-12",
+          "class": "oBOnKe",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null,
+          "within": "Translation results"
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Document translation"
+      }
+    ]
+  ]
+}

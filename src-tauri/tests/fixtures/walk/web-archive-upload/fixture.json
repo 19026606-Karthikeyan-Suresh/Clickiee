@@ -1,0 +1,1932 @@
+{
+  "version": 1,
+  "id": "web-archive-upload",
+  "goal": "how do I add my own video here",
+  "app": {
+    "exe": "chrome.exe",
+    "name": "Google Chrome",
+    "version": "",
+    "store": false,
+    "site": "archive.org"
+  },
+  "monitors": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "work": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1600
+      },
+      "scale": 2.0
+    }
+  ],
+  "screens": [
+    {
+      "title": "Internet Archive: Digital Library of Free & Borrowable Texts, Movies, Music & Wayback Machine - Google Chrome",
+      "window": {
+        "x": 31,
+        "y": 20,
+        "w": 2568,
+        "h": 1619
+      },
+      "frames": [
+        {
+          "x": 31,
+          "y": 20,
+          "w": 2568,
+          "h": 1619
+        }
+      ],
+      "selection": false,
+      "nodes": [
+        {
+          "name": "Minimize",
+          "role": "button",
+          "rect": {
+            "x": 2324,
+            "y": 22,
+            "w": 90,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Maximize",
+          "role": "button",
+          "rect": {
+            "x": 2414,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_2",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 2506,
+            "y": 22,
+            "w": 92,
+            "h": 78
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_4",
+          "class": "WindowsCaptionButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "New Tab",
+          "role": "button",
+          "rect": {
+            "x": 590,
+            "y": 20,
+            "w": 56,
+            "h": 82
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripControlButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Back",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1001",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Forward",
+          "role": "button",
+          "rect": {
+            "x": 118,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": false,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1002",
+          "class": "BackForwardButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Reload",
+          "role": "button",
+          "rect": {
+            "x": 190,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1003",
+          "class": "ReloadButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Energy Saver is on",
+          "role": "button",
+          "rect": {
+            "x": 2374,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "BatterySaverButton",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "You",
+          "role": "button",
+          "rect": {
+            "x": 2446,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1018",
+          "class": "AvatarToolbarButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "Chrome",
+          "role": "button",
+          "rect": {
+            "x": 2518,
+            "y": 112,
+            "w": 68,
+            "h": 68
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1007",
+          "class": "BrowserAppMenuButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2564,
+            "h": 1444
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Tab search",
+          "role": "button",
+          "rect": {
+            "x": 46,
+            "y": 32,
+            "w": 56,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabStripFlatEdgeButton",
+          "under": 0,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "View site information",
+          "role": "button",
+          "rect": {
+            "x": 286,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "view_1011",
+          "class": "LocationIconView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 350,
+            "y": 122,
+            "w": 1918,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "view_1012",
+          "class": "OmniboxViewViews",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2534,
+            "h": 448
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Skip to main content",
+          "role": "link",
+          "rect": {
+            "x": 34,
+            "y": 642,
+            "w": 2,
+            "h": 2
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "skip-to-main-content-link",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Bookmark this tab",
+          "role": "button",
+          "rect": {
+            "x": 2284,
+            "y": 122,
+            "w": 48,
+            "h": 48
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "PageActionView",
+          "under": 0,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 34,
+            "y": 194,
+            "w": 2534,
+            "h": 448
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50030,
+          "id": "RootWebArea",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Search the history of more than ",
+          "role": "other",
+          "rect": {
+            "x": 824,
+            "y": 846,
+            "w": 456,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "1 trillion",
+          "role": "other",
+          "rect": {
+            "x": 1279,
+            "y": 846,
+            "w": 111,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "web pages",
+          "role": "link",
+          "rect": {
+            "x": 1398,
+            "y": 846,
+            "w": 156,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " on the Internet.",
+          "role": "other",
+          "rect": {
+            "x": 1553,
+            "y": 846,
+            "w": 225,
+            "h": 37
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Visit the Wayback Machine",
+          "role": "link",
+          "rect": {
+            "x": 748,
+            "y": 962,
+            "w": 550,
+            "h": 111
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "",
+          "role": "text_field",
+          "rect": {
+            "x": 1304,
+            "y": 987,
+            "w": 550,
+            "h": 61
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50004,
+          "id": "url",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Web Image 1T",
+          "role": "link",
+          "rect": {
+            "x": 821,
+            "y": 1497,
+            "w": 83,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Texts Image 53M",
+          "role": "link",
+          "rect": {
+            "x": 919,
+            "y": 1497,
+            "w": 82,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Videos Image 17M",
+          "role": "link",
+          "rect": {
+            "x": 1016,
+            "y": 1497,
+            "w": 83,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Audio Image 14M",
+          "role": "link",
+          "rect": {
+            "x": 1113,
+            "y": 1497,
+            "w": 83,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "TV Image 4.7M",
+          "role": "link",
+          "rect": {
+            "x": 1211,
+            "y": 1497,
+            "w": 82,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Software Image 1.5M",
+          "role": "link",
+          "rect": {
+            "x": 1308,
+            "y": 1497,
+            "w": 83,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Images Image 5.8M",
+          "role": "link",
+          "rect": {
+            "x": 1405,
+            "y": 1497,
+            "w": 83,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Concerts Image 298K",
+          "role": "link",
+          "rect": {
+            "x": 1503,
+            "y": 1497,
+            "w": 82,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Collections Image 3.8M",
+          "role": "link",
+          "rect": {
+            "x": 1600,
+            "y": 1497,
+            "w": 83,
+            "h": 119
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "media-type",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Archive News",
+          "role": "other",
+          "rect": {
+            "x": 1893,
+            "y": 1286,
+            "w": 449,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "More posts",
+          "role": "link",
+          "rect": {
+            "x": 1893,
+            "y": 1589,
+            "w": 449,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "more-announcements",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Terms of Service (last updated 12/31/2014)",
+          "role": "link",
+          "rect": {
+            "x": 1090,
+            "y": 1599,
+            "w": 422,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close",
+          "role": "button",
+          "rect": {
+            "x": 522,
+            "y": 34,
+            "w": 52,
+            "h": 52
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "TabCloseButton",
+          "under": 4,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Internet Archive",
+          "role": "link",
+          "rect": {
+            "x": 54,
+            "y": 662,
+            "w": 284,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "link-home",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Toggle login menu",
+          "role": "button",
+          "rect": {
+            "x": 1999,
+            "y": 662,
+            "w": 85,
+            "h": 64
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "",
+          "class": "logged-out-menu dropdown-toggle",
+          "under": 8,
+          "toggle": null,
+          "expand": 0,
+          "selected": null
+        },
+        {
+          "name": "SIGN UP",
+          "role": "link",
+          "rect": {
+            "x": 2092,
+            "y": 678,
+            "w": 116,
+            "h": 31
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": " | ",
+          "role": "other",
+          "rect": {
+            "x": 2207,
+            "y": 678,
+            "w": 24,
+            "h": 31
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "LOG IN",
+          "role": "link",
+          "rect": {
+            "x": 2230,
+            "y": 678,
+            "w": 96,
+            "h": 31
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Upload",
+          "role": "link",
+          "rect": {
+            "x": 2335,
+            "y": 642,
+            "w": 203,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "upload",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Internet Archive Logo",
+          "role": "other",
+          "rect": {
+            "x": 290,
+            "y": 1346,
+            "w": 291,
+            "h": 329
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "main-image",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Web Image",
+          "role": "other",
+          "rect": {
+            "x": 821,
+            "y": 1497,
+            "w": 83,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Texts Image",
+          "role": "other",
+          "rect": {
+            "x": 919,
+            "y": 1497,
+            "w": 82,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Audio Image",
+          "role": "other",
+          "rect": {
+            "x": 1113,
+            "y": 1497,
+            "w": 83,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "TV Image",
+          "role": "other",
+          "rect": {
+            "x": 1211,
+            "y": 1497,
+            "w": 82,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Software Image",
+          "role": "other",
+          "rect": {
+            "x": 1308,
+            "y": 1497,
+            "w": 83,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Images Image",
+          "role": "other",
+          "rect": {
+            "x": 1405,
+            "y": 1497,
+            "w": 83,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Concerts Image",
+          "role": "other",
+          "rect": {
+            "x": 1503,
+            "y": 1497,
+            "w": 82,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Collections Image",
+          "role": "other",
+          "rect": {
+            "x": 1600,
+            "y": 1497,
+            "w": 83,
+            "h": 83
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Petition to Unionize",
+          "role": "list_item",
+          "rect": {
+            "x": 1893,
+            "y": 1446,
+            "w": 449,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Close banner",
+          "role": "button",
+          "rect": {
+            "x": 2514,
+            "y": 214,
+            "w": 40,
+            "h": 40
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "donate-close-button",
+          "class": "donate-close",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Please Don't Scroll Past This",
+          "role": "other",
+          "rect": {
+            "x": 134,
+            "y": 219,
+            "w": 385,
+            "h": 31
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "please pitch in.",
+          "role": "other",
+          "rect": {
+            "x": 134,
+            "y": 513,
+            "w": 1600,
+            "h": 73
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Choose an amount (USD)",
+          "role": "other",
+          "rect": {
+            "x": 1908,
+            "y": 234,
+            "w": 435,
+            "h": 41
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "I'll generously add $0.60 to cover fees.",
+          "role": "checkbox",
+          "rect": {
+            "x": 1916,
+            "y": 456,
+            "w": 40,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50002,
+          "id": "cover-fees",
+          "class": "",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Make this monthly",
+          "role": "checkbox",
+          "rect": {
+            "x": 1916,
+            "y": 496,
+            "w": 40,
+            "h": 26
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50002,
+          "id": "make-this-monthly",
+          "class": "",
+          "under": 8,
+          "toggle": 0,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Continue",
+          "role": "button",
+          "rect": {
+            "x": 1898,
+            "y": 559,
+            "w": 144,
+            "h": 56
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50000,
+          "id": "continue-button",
+          "class": "cta-button",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Remind Me",
+          "role": "link",
+          "rect": {
+            "x": 2335,
+            "y": 573,
+            "w": 123,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "donate_later",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "WEB",
+          "role": "link",
+          "rect": {
+            "x": 348,
+            "y": 642,
+            "w": 160,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu-item web ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "TEXTS",
+          "role": "link",
+          "rect": {
+            "x": 507,
+            "y": 642,
+            "w": 185,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu-item texts ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "VIDEO",
+          "role": "link",
+          "rect": {
+            "x": 691,
+            "y": 642,
+            "w": 181,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu-item video ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "AUDIO",
+          "role": "link",
+          "rect": {
+            "x": 871,
+            "y": 642,
+            "w": 184,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu-item audio ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "SOFTWARE",
+          "role": "link",
+          "rect": {
+            "x": 1054,
+            "y": 642,
+            "w": 247,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu-item software ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "IMAGES",
+          "role": "link",
+          "rect": {
+            "x": 1300,
+            "y": 642,
+            "w": 202,
+            "h": 100
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "menu-item images ",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "ABOUT",
+          "role": "list_item",
+          "rect": {
+            "x": 555,
+            "y": 760,
+            "w": 144,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "BLOG",
+          "role": "list_item",
+          "rect": {
+            "x": 705,
+            "y": 760,
+            "w": 128,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "EVENTS",
+          "role": "list_item",
+          "rect": {
+            "x": 838,
+            "y": 760,
+            "w": 157,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "PROJECTS",
+          "role": "list_item",
+          "rect": {
+            "x": 1001,
+            "y": 760,
+            "w": 189,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "HELP",
+          "role": "list_item",
+          "rect": {
+            "x": 1196,
+            "y": 760,
+            "w": 123,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "DONATE",
+          "role": "list_item",
+          "rect": {
+            "x": 1325,
+            "y": 760,
+            "w": 198,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "CONTACT",
+          "role": "list_item",
+          "rect": {
+            "x": 1529,
+            "y": 760,
+            "w": 175,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "JOBS",
+          "role": "list_item",
+          "rect": {
+            "x": 1709,
+            "y": 760,
+            "w": 124,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "VOLUNTEER",
+          "role": "list_item",
+          "rect": {
+            "x": 1839,
+            "y": 760,
+            "w": 208,
+            "h": 35
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Petition to Unionize",
+          "role": "link",
+          "rect": {
+            "x": 1893,
+            "y": 1449,
+            "w": 207,
+            "h": 28
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "To get missing image descriptions, open the context menu.",
+          "role": "other",
+          "rect": {
+            "x": 2514,
+            "y": 214,
+            "w": 40,
+            "h": 40
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50006,
+          "id": "banner-close-image-white",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "Custom: $",
+          "role": "list_item",
+          "rect": {
+            "x": 2188,
+            "y": 369,
+            "w": 260,
+            "h": 60
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50007,
+          "id": "",
+          "class": "custom-amount",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "ABOUT",
+          "role": "link",
+          "rect": {
+            "x": 585,
+            "y": 763,
+            "w": 84,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "about",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "BLOG",
+          "role": "link",
+          "rect": {
+            "x": 735,
+            "y": 763,
+            "w": 68,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "blog",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "EVENTS",
+          "role": "link",
+          "rect": {
+            "x": 868,
+            "y": 763,
+            "w": 97,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "events",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "PROJECTS",
+          "role": "link",
+          "rect": {
+            "x": 1031,
+            "y": 763,
+            "w": 129,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "projects",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "HELP",
+          "role": "link",
+          "rect": {
+            "x": 1226,
+            "y": 763,
+            "w": 63,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "help",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "DONATE",
+          "role": "link",
+          "rect": {
+            "x": 1355,
+            "y": 760,
+            "w": 138,
+            "h": 32
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "donate",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "CONTACT",
+          "role": "link",
+          "rect": {
+            "x": 1559,
+            "y": 763,
+            "w": 115,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "contact",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "JOBS",
+          "role": "link",
+          "rect": {
+            "x": 1739,
+            "y": 763,
+            "w": 64,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "jobs",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "VOLUNTEER",
+          "role": "link",
+          "rect": {
+            "x": 1869,
+            "y": 763,
+            "w": 148,
+            "h": 27
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50005,
+          "id": "",
+          "class": "volunteer",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        },
+        {
+          "name": "$10",
+          "role": "radio",
+          "rect": {
+            "x": 1918,
+            "y": 295,
+            "w": 250,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "amount-10-option",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false
+        },
+        {
+          "name": "$14",
+          "role": "radio",
+          "rect": {
+            "x": 2198,
+            "y": 295,
+            "w": 250,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "amount-14-option",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": true
+        },
+        {
+          "name": "$50",
+          "role": "radio",
+          "rect": {
+            "x": 1918,
+            "y": 375,
+            "w": 250,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "amount-50-option",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false
+        },
+        {
+          "name": "Custom: $",
+          "role": "radio",
+          "rect": {
+            "x": 2198,
+            "y": 375,
+            "w": 250,
+            "h": 54
+          },
+          "enabled": true,
+          "offscreen": true,
+          "window_rank": 0,
+          "control_type": 50013,
+          "id": "custom-amount-button",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": false
+        },
+        {
+          "name": "Custom: $",
+          "role": "other",
+          "rect": {
+            "x": 2200,
+            "y": 383,
+            "w": 158,
+            "h": 36
+          },
+          "enabled": true,
+          "offscreen": false,
+          "window_rank": 0,
+          "control_type": 50020,
+          "id": "",
+          "class": "",
+          "under": 8,
+          "toggle": null,
+          "expand": null,
+          "selected": null
+        }
+      ],
+      "image": null
+    }
+  ],
+  "routes": [
+    [
+      {
+        "screen": 0,
+        "name": "Upload"
+      }
+    ],
+    [
+      {
+        "screen": 0,
+        "name": "SIGN UP"
+      }
+    ],
+    [
+      {
+        "screen": 0,
+        "name": "LOG IN"
+      }
+    ]
+  ]
+}
