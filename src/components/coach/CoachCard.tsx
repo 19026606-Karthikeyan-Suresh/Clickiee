@@ -27,6 +27,7 @@ export function CoachCard({ payload, onCommand }: { payload: CoachPayload; onCom
     {done && <p className="coach-instruction reveal">{state.proven
       ? "Done. “" + state.label + "” changed."
       : "That was the last step. I can't tell whether it worked."}</p>}
+    {state.detail && !done && <p className="coach-detail muted">{state.detail}</p>}
     {state.hint && !done && <p className="coach-hint">{state.hint}</p>}
     <p className="coach-status muted" role="status" aria-live="polite" data-working={working || undefined}>
       {done ? "Replay it any time while the app is open." : message}
@@ -40,7 +41,7 @@ export function CoachCard({ payload, onCommand }: { payload: CoachPayload; onCom
         <button className="secondary" disabled={!state.can_back} onClick={() => onCommand("back")}><ArrowLeft size={14} /> Back</button>
         {failed && <button className="primary" disabled={!state.can_retry} onClick={() => onCommand("retry")}><RotateCcw size={14} /> Retry</button>}
         <button className="secondary" disabled={!state.can_next} onClick={() => onCommand("next")}>
-          {state.phase === "step_active" ? "Next" : "Skip"} <ArrowRight size={14} />
+          Skip <ArrowRight size={14} />
         </button>
         {paused
           ? <button className="primary" onClick={() => onCommand("resume")}><Play size={14} /> Resume</button>

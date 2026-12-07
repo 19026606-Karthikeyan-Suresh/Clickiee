@@ -23,17 +23,17 @@ use crate::{
     platform::{
         BLOCKED, Displays, ForegroundScope, InputEvent, InputKind, Masked, Native,
         Rect, ScreenCapture, Source, TextRecognition, WindowState,
-        accessibility::{FindResult, Request, TargetState},
+        accessibility::{FindResult, Found, Request, TargetState},
     },
     services::{ai, settings::Settings},
     walkthrough::{
         AppInfo, CoachPayload, Miss, CoachState, DISPLAY_POLL, DONE_LINGER, ExpectedAction,
         ForegroundState, GroundError, GroundMode, Grounding, MIN_CAPTURE_GAP, POLL, PlannedStep, Role,
-        SETTLE, Target, TargetSpec, UIA_FIND_BUDGET, UNPROVEN_LINGER, VERIFY_POLLS, VISION_MAX_EDGE, Walk,
+        SETTLE, Seen, Target, TargetSpec, UIA_FIND_BUDGET, UNPROVEN_LINGER, VERIFY_POLLS, VISION_MAX_EDGE, Walk,
         WalkCommand, WalkEffect, WalkEvent, WalkPhase,
         evidence::{ControlState, Evidence, Steady, judge},
         geometry::{self, InputFacts, InputTracker, InputVerdict},
-        matching, needs,
+        matching, needs, wording,
     },
 };
 use std::{
@@ -501,7 +501,11 @@ impl Actor {
             && !step.1.is_empty()
             && self.spoken.as_ref() != Some(&step)
         {
-            super::voice::say(&self.app, self.session, &step.1);
+            let said = match self.walk.target().filter(|_| !state.detail.is_empty()) {
+                Some(target) => format!("{} It's {}.", step.1, wording::place(target.rect, target.frame)),
+                None => step.1.clone(),
+            };
+            super::voice::say(&self.app, self.session, &said);
             self.spoken = Some(step);
         }
         let surfaces = &self.app.state::<AppState>().surfaces;
@@ -967,6 +971,7 @@ async fn try_ground(
                             confidence: 1.0,
                             next_was_visible: false,
                             open: false,
+                            look: Seen::default(),
                         },
                         used_vision: false,
                     });
@@ -1053,13 +1058,13 @@ async fn try_ground(
         match found {
             Some(Ok(FindResult { best, ambiguous: candidates, miss: seen })) => {
                 miss = seen;
-                if let Some((rect, confidence)) = best
+                if let Some(Found { rect, score: confidence, look }) = best
                     && let Ok(rect) = geometry::validate_target(rect, &visible, &monitors, Grounding::Uia)
                 {
                     let (open, next_was_visible) = arrival(job, token, step, next).await;
                     return Some(WalkEvent::Grounded {
                         revision,
-                        target: Target { rect, grounding: Grounding::Uia, frame, confidence, next_was_visible, open },
+                        target: Target { rect, grounding: Grounding::Uia, frame, confidence, next_was_visible, open, look },
                         used_vision: false,
                     });
                 }
@@ -1212,7 +1217,7 @@ async fn try_ground(
             let (open, next_was_visible) = arrival(job, token, step, next).await;
             Some(WalkEvent::Grounded {
                 revision,
-                target: Target { rect, grounding, frame, confidence, next_was_visible, open },
+                target: Target { rect, grounding, frame, confidence, next_was_visible, open, look: Seen::default() },
                 used_vision,
             })
         }

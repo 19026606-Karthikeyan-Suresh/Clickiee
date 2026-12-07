@@ -20,6 +20,7 @@ pub mod machine;
 pub mod matching;
 pub mod needs;
 pub mod routes;
+pub mod wording;
 
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
@@ -235,6 +236,18 @@ pub enum Grounding {
     VisionSnapped,
 }
 
+/// What the person can read off the control itself: its name on screen, a
+/// shortcut, and whether a switch is on. Empty when it came from a picture,
+/// or when the control holds the person's own content.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Seen {
+    pub name: String,
+    pub keys: String,
+    /// 0 off, 1 on, 2 mixed.
+    pub toggle: Option<i32>,
+    pub role: Role,
+}
+
 /// A located, validated control.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Target {
@@ -250,6 +263,7 @@ pub struct Target {
     pub next_was_visible: bool,
     /// The control is already open (a menu, an expander) or is the selected tab.
     pub open: bool,
+    pub look: Seen,
 }
 
 /// What the coach card shows and which walkthrough it belongs to.

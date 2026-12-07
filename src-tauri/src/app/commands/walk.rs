@@ -131,6 +131,8 @@ mod tests {
                 proven: false,
                 can_continue: false,
                 label: String::new(),
+                detail: "It's at the top left.".into(),
+                unsure: false,
             },
         };
         let value = serde_json::to_value(&payload).unwrap();
@@ -138,6 +140,8 @@ mod tests {
         assert_eq!(value["state"]["pause"], "foreground_lost");
         assert_eq!(value["state"]["recovery"], json!({ "kind": "failed", "message": "No" }));
         assert_eq!(value["state"]["status"], "Looking for it");
+        assert_eq!(value["state"]["detail"], "It's at the top left.");
+        assert_eq!(value["state"]["unsure"], false);
         assert_eq!(value["state"]["can_next"], true);
         assert_eq!(
             serde_json::to_value(Recovery::NotFound { miss: None }).unwrap(),

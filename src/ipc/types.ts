@@ -133,6 +133,7 @@ export type CoachState = {
   pause: PauseReason | null; recovery: Recovery | null;
   can_back: boolean; can_next: boolean; can_retry: boolean; can_replay: boolean;
   proven: boolean; can_continue: boolean; label: string;
+  detail: string; unsure: boolean;
 };
 export type CoachPayload = { walk: number; session: number; state: CoachState };
 /** `rect` is in the monitor's own physical pixels. */

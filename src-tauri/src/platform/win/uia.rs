@@ -7,7 +7,7 @@ use crate::{
     platform::{BLOCKED, Context, Point, Rect},
     services::{privacy, signals},
     walkthrough::{
-        Miss, Role, TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
+        Miss, Role, Seen, TargetSpec, UIA_FIND_BUDGET, UIA_MAX_NODES,
         evidence::ControlState,
         matching::{self, Candidate},
     },
@@ -225,13 +225,21 @@ pub enum Request {
     WalkRelease,
 }
 
-/// The outcome of a walkthrough search. Control names never leave the worker
-/// here: callers see only geometry. (Planning asks for labels separately,
-/// through [`Request::Controls`].)
+/// A confident match: where it is, its 0..1 score and what the card may say
+/// about it (its name, scrubbed, and shortcut). Planning asks for the other
+/// labels separately, through [`Request::Controls`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Found {
+    pub rect: Rect,
+    pub score: f32,
+    pub look: Seen,
+}
+
+/// The outcome of a walkthrough search.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FindResult {
-    /// The control and its 0..1 score, only when the match is confident.
-    pub best: Option<(Rect, f32)>,
+    /// The control, only when the match is confident.
+    pub best: Option<Found>,
     /// Up to eight plausible controls (desktop pixels) when no single one is
     /// confident, for snapping a vision box to a real control.
     pub ambiguous: Vec<Rect>,
@@ -1298,7 +1306,10 @@ fn find(
         if under(uia, &target, rect, roots.get(rank).copied(), roots) == matching::Under::Other {
             found.miss = Some(Miss::Covered);
         } else {
-            found.best = Some((rect, score));
+            let accelerator = unsafe { target.CurrentAcceleratorKey() }.map(|keys| keys.to_string()).unwrap_or_default();
+            let mut look = matching::seen(&walked.candidates[index], &accelerator);
+            look.name = privacy::scrub(&look.name).0;
+            found.best = Some(Found { rect, score, look });
             element = Some(target);
         }
     } else {

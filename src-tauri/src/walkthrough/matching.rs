@@ -3,7 +3,7 @@
 //! Pure: the UIA worker builds [`Candidate`]s from its cached tree walk and
 //! calls [`best`]. Names never leave the worker; callers only see the rect.
 
-use super::{Miss, Role, TargetSpec};
+use super::{Miss, Role, Seen, TargetSpec};
 use crate::platform::{OcrLine, Rect};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -109,11 +109,6 @@ pub struct ControlList {
 /// Splits "Bold (Ctrl+B)" or "Save\tCtrl+S" into ("Bold", "Ctrl+B"). Text that
 /// is not a shortcut stays part of the name, except after a tab, which is cut.
 pub fn split_keys(name: &str) -> (String, String) {
-    let is_keys = |text: &str| {
-        let text = text.trim();
-        ["Ctrl+", "Alt+", "Shift+", "Win+"].iter().any(|start| text.starts_with(start))
-            || text.strip_prefix('F').is_some_and(|number| matches!(number.parse::<u8>(), Ok(1..=12)))
-    };
     if let Some((head, tail)) = name.split_once('\t') {
         let keys = if is_keys(tail) { tail.trim() } else { "" };
         return (head.trim().to_owned(), keys.to_owned());
@@ -126,6 +121,32 @@ pub fn split_keys(name: &str) -> (String, String) {
         return (trimmed[..open].trim_end().to_owned(), trimmed[open + 1..trimmed.len() - 1].trim().to_owned());
     }
     (name.trim().to_owned(), String::new())
+}
+
+/// Whether `text` reads like a keyboard shortcut ("Ctrl+B", "F5").
+fn is_keys(text: &str) -> bool {
+    let text = text.trim();
+    ["Ctrl+", "Alt+", "Shift+", "Win+"].iter().any(|start| text.starts_with(start))
+        || text.strip_prefix('F').is_some_and(|number| matches!(number.parse::<u8>(), Ok(1..=12)))
+}
+
+/// What the card can say about a found control: its name as the screen shows
+/// it (no accelerator marks or shortcut, at most 60 characters), its shortcut
+/// (from the name, or else the control's own accelerator key) and its switch
+/// state. A text box or list item holds the person's content, so its name is
+/// left out.
+pub fn seen(candidate: &Candidate, accelerator: &str) -> Seen {
+    let holds_content = matches!(candidate.role, Role::TextField | Role::ListItem) || candidate.control_type == 50020;
+    let (head, mut keys) = split_keys(&candidate.name);
+    if keys.is_empty() && is_keys(accelerator) {
+        keys = accelerator.trim().to_owned();
+    }
+    Seen {
+        name: if holds_content { String::new() } else { without_accelerator(&head).trim().chars().take(60).collect() },
+        keys: if holds_content { String::new() } else { keys },
+        toggle: candidate.toggle,
+        role: candidate.role,
+    }
 }
 
 /// Drops the `&` that marks a menu accelerator ("&File"), keeping a spoken one ("Sound & video").
@@ -526,6 +547,26 @@ mod tests {
         assert_eq!(found[1].keys, "Ctrl+S");
         let one = planner_controls(&[control("A", Role::Button, 0), control("B", Role::Button, 0)], "", &[], 1);
         assert_eq!(names(&one), ["A (button)"]);
+    }
+
+    #[test]
+    fn a_control_is_read_the_way_the_screen_names_it() {
+        let mut bold = control("Bold (Ctrl+B)", Role::Button, 0);
+        bold.toggle = Some(1);
+        let bold = seen(&bold, "");
+        assert_eq!((bold.name.as_str(), bold.keys.as_str(), bold.toggle), ("Bold", "Ctrl+B", Some(1)));
+        // A shortcut the name does not carry comes from the control itself.
+        let save = seen_of("&Save", "Ctrl+S");
+        assert_eq!((save.name.as_str(), save.keys.as_str()), ("Save", "Ctrl+S"));
+        assert_eq!(seen_of("Help", "Hello").keys, "");
+        // The person's own text is never read out.
+        let mut text = control("Dear Sam, the password is", Role::TextField, 0);
+        text.control_type = 50004;
+        assert_eq!(seen(&text, "").name, "");
+    }
+
+    fn seen_of(name: &str, accelerator: &str) -> Seen {
+        seen(&control(name, Role::MenuItem, 0), accelerator)
     }
 
     #[test]

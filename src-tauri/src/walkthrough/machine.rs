@@ -9,7 +9,7 @@
 use super::{
     HINT_AFTER, IDLE_PAUSE, MAX_MODEL_CALLS, MAX_REPLANS, MAX_STEPS, MAX_VISION_PER_STEP,
     MIN_CAPTURE_GAP, OFF_TARGET_PULSE, PAUSE_EXIT, PRESENT_TIMEOUT, PlannedStep, REGROUND_DEBOUNCE,
-    ExpectedAction, MAX_SELECTION_RESETS, Miss, Target, evidence::Evidence, needs,
+    ExpectedAction, Grounding, MAX_SELECTION_RESETS, Miss, Role, Seen, Target, evidence::Evidence, needs, wording,
 };
 use crate::platform::Rect;
 use serde::{Deserialize, Serialize};
@@ -193,6 +193,10 @@ pub struct CoachState {
     pub can_continue: bool,
     /// The last step's control, for "Done. “Bold” changed." ("" until completed).
     pub label: String,
+    /// Under the instruction: where the control is, what is next, a shortcut ("" when not known).
+    pub detail: String,
+    /// The target came from the picture, not from the app's own list of controls.
+    pub unsure: bool,
 }
 
 pub struct Walk {
@@ -326,11 +330,30 @@ impl Walk {
                 Some(Recovery::Failed { .. }) | None => None,
             },
         };
+        let shown = step.and_then(|step| self.target.as_ref().map(|target| (step, target)));
+        let shown = shown.filter(|_| matches!(self.phase, WalkPhase::StepActive | WalkPhase::WaitingForUserAction));
+        let instruction = match shown {
+            // Say what the control is called on screen, when it can be read.
+            Some((step, target)) if step.action == ExpectedAction::Click && !target.look.name.is_empty() => {
+                let role = if target.look.role == Role::Other { step.target.role } else { target.look.role };
+                wording::instruction(&target.look.name, role)
+            }
+            _ => step.map(|s| s.instruction.clone()).unwrap_or_default(),
+        };
+        let unsure = shown.is_some_and(|(_, target)| target.grounding != Grounding::Uia);
+        let detail = shown.map_or_else(String::new, |(_, target)| {
+            let place = wording::place(target.rect, target.frame);
+            let next = self.steps.get(self.index + 1).map(|step| step.target.label.as_str());
+            let detail = wording::detail(place, next, &target.look.keys, target.look.toggle);
+            if unsure { format!("I think it's this one. Check the name first. {detail}") } else { detail }
+        });
         CoachState {
             phase: self.phase,
             index: self.index,
             count: self.steps.len(),
-            instruction: step.map(|s| s.instruction.clone()).unwrap_or_default(),
+            instruction,
+            detail,
+            unsure,
             hint: if self.nothing_changed && step.is_some() {
                 Some("Nothing changed yet. Try again, or choose Skip.".to_owned())
             } else {
@@ -963,6 +986,7 @@ mod tests {
             confidence: 0.9,
             next_was_visible: false,
             open: false,
+            look: Seen::default(),
         }
     }
 
@@ -1245,6 +1269,32 @@ mod tests {
         let (mut walk, now) = selecting(2);
         walk.step(WalkEvent::Changed { revision: walk.revision(), evidence: Evidence::TextSelected }, now);
         assert_eq!(walk.coach().index, 1);
+    }
+
+    #[test]
+    fn the_card_names_the_control_and_says_where_it_is() {
+        let (mut walk, now) = started(2);
+        let look = Seen { name: "Settings".into(), keys: "Ctrl+,".into(), toggle: None, role: Role::Button };
+        let shown = Target { rect: Rect::new(700, 10, 60, 24), look, ..target(Grounding::Uia) };
+        let revision = walk.revision();
+        walk.step(WalkEvent::Grounded { revision, target: shown, used_vision: false }, now);
+        walk.step(WalkEvent::Presented { revision: walk.revision() }, now);
+        let coach = walk.coach();
+        assert_eq!(coach.instruction, "Click \u{201c}Settings\u{201d}.");
+        assert_eq!(coach.detail, "It's at the top right. Next: \u{201c}step 1\u{201d}. Or press Ctrl+,.");
+        assert!(!coach.unsure);
+        // Nothing read from the control: the planner's wording stays.
+        let (plain, _) = waiting(2, Grounding::Uia);
+        assert_eq!(plain.coach().instruction, "Click step 0");
+    }
+
+    #[test]
+    fn a_picture_target_says_it_is_a_guess() {
+        let (walk, _) = waiting(2, Grounding::VisionSnapped);
+        let coach = walk.coach();
+        assert!(coach.unsure);
+        assert!(coach.detail.starts_with("I think it's this one. Check the name first."), "{}", coach.detail);
+        assert!(coach.detail.contains("It's at the top left."));
     }
 
     #[test]
