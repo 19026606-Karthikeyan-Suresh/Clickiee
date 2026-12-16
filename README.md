@@ -70,6 +70,22 @@ While it is on, the pointer becomes Clickiee's paper plane, the button glows, an
 
 You can turn either gesture off, or change how long the pointer must rest, in **Settings → Clickiee cursor**.
 
+### Improve a prompt
+
+Clickiee turns a rough draft for an AI into a clear prompt with **Goal**, **Context**, **Requirements** and **Output** sections.
+
+- **In AI chat apps and sites** (the Claude, ChatGPT, Codex and Copilot apps, and sites such as claude.ai, chatgpt.com, gemini.google.com and perplexity.ai), highlight the text you are typing and **Improve this prompt** comes first. The assistant's replies still get the explanation and summary first.
+- **In Notepad, Obsidian, Notion and Notes**, it comes first when the highlighted text reads like a request to an AI ("write…", "can you…", "help me…"). In a terminal running Claude Code or Codex it works the same way, but you copy the result, because a terminal can't replace selected text.
+- **Anywhere else**, choose **As a prompt** among the rewrite styles, **Improve as a prompt** in the panel, or type "improve my prompt". Without the Clickiee cursor, press Ctrl+A in the message box and then **Alt+Shift+Space**.
+- **Questions first.** When a short draft leaves out something only you can tell (who it's for, how long, which format), Clickiee asks up to three short questions in the panel, each with suggested answers. Detailed drafts (25 words or more, or with code or a file path) go straight to the rewrite. Each question you skip becomes a line such as `- Who is it for? [audience]` in the prompt, to fill in before sending.
+- **Replace my text** puts the new prompt in the message box; **Copy** copies it. Facts, names, numbers, file paths, code and links are kept exactly, and the prompt stays in the draft's language.
+- **When you pause typing.** With the Clickiee cursor on, pausing for about a second and a half after typing a draft in an AI chat box shows **Improve this prompt** beside the box. Typing again hides it, and it comes back only after you send the message. After three ignored offers it stops until you turn the Clickiee cursor on again. Turn it off in **Settings → Prompts**.
+- **Settings → Prompts** also lists more AI chat apps or sites, and the apps where you draft prompts.
+
+Clickiee notices only that a key was pressed, never which one. It reads a message box only after you pause, only in a listed AI chat app or site, never in blocked windows or password fields, and the local model runs only when you choose **Improve this prompt**. The model sees only your draft and your answers, not the rest of the screen.
+
+The rewrite is only as good as the local model. With `qwen3:8b` it sometimes adds background you didn't give, so check the preview before replacing your text; a larger text model in **Settings → Local AI** does better.
+
 ### Snap Mode
 
 Choose **Paraphrase** on the card to rewrite text recognized in the rectangle. You can copy the result. For images of messages, drag tightly around the words you want to rewrite.
@@ -205,8 +221,11 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored windows_oc
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture walk_eval_live
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture walk_vision_live
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored voice_
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- --ignored --nocapture prompt_eval_live
 python scripts/test_scheduley.py C:\dev\Scheduley
 ```
+
+`prompt_eval_live` runs the drafts in `src-tauri/tests/fixtures/prompt` through **Improve this prompt** with your local text model (`CLICKIEE_EVAL_MODEL`, default `qwen3:8b`): the questions, then the rewrite with every question skipped. It fails when a draft is answered instead of rewritten, and prints how many must-keep words survived, how many complete drafts got no questions and how many skipped questions became placeholders.
 
 The OCR test needs an installed Windows OCR language pack. `walk_eval_live` replays the recorded “Show me how” fixtures (`src-tauri/tests/fixtures/walk`) against your local text model (set `CLICKIEE_EVAL_MODEL`, default `qwen3:8b`) and prints how many tasks and steps it got right, the wrong points, model calls per walkthrough and the first-step times; `walk_vision_live` does the same for the vision model's boxes. Add a fixture from a real app with `walk_record_live`: set `CLICKIEE_RECORD="fixture id|screen number|goal"` (for example `paint-resize|0|resize the picture`), start the test, and within five seconds bring a blank document of the app to the front. Or set `CLICKIEE_RECORD_WINDOW="chrome.exe|part of the title"` to record that window without a picture. It reads only, saves only the masked screenshot and scrubbed control names, and blanks text boxes; look at the files before committing them. The plan for this work is in `docs/plans/show-me-how-accuracy.md`. The `voice_` tests need a microphone, speakers, and `CLICKIEE_VOICE_MODEL_DIR` set to a folder holding `ggml-tiny.en.bin` or `ggml-base.en.bin`; `voice_model_download_live` downloads tiny.en (about 78 MB) into that folder. After editing `src/assets/paper-plane.svg`, run `node scripts/cursor-assets.mjs` to regenerate the Snap Mode cursor images. The Rust tests check that the system cursor still matches the SVG.
 

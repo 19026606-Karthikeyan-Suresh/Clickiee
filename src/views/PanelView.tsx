@@ -9,17 +9,18 @@ import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
 import { CalendarReview } from "../components/calendar/CalendarReview";
 import { CommandBar, type PanelMode } from "../components/panel/CommandBar";
-import { AnswerView, PressReview, SavedEvents, SummaryResult, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
+import { AnswerView, PressReview, PromptQuestions, SavedEvents, SummaryResult, ToolPlanReview, UnsavedNotice } from "../components/panel/Views";
 import { StreamingSummary } from "../components/SummaryView";
 import { StyleChips } from "../components/StyleChips";
 import { commands } from "../ipc/commands";
 import { useEvent } from "../ipc/events";
 import { rewriteLabel, stylesFor } from "../ipc/styles";
-import { errorText, type ActionId, type Capture, type Outcome, type Progress, type Results, type Style, type VoiceState } from "../ipc/types";
+import { errorText, type ActionId, type Capture, type Outcome, type Progress, type PromptAnswer, type Results, type Style, type VoiceState } from "../ipc/types";
 import { useSurface } from "../motion/useSurface";
 
 const presets: { label: string; action: ActionId; request: string; style?: Style }[] = [
   { label: "Paraphrase", action: "rewrite", request: "", style: "paraphrase" },
+  { label: "Improve as a prompt", action: "rewrite", request: "", style: "prompt" },
   { label: "Summarize", action: "summarize", request: "" },
   { label: "Rewrite as email", action: "rewrite", request: "", style: "email" },
   { label: "Rewrite as message", action: "rewrite", request: "", style: "message" },
@@ -39,7 +40,9 @@ function modeFor(action: ActionId | null): PanelMode | null {
 export function PanelView() {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const surface = useSurface(root, { onEnter: () => input.current?.focus() });
+  // A prompt rewrite's questions take the keyboard first; otherwise the command bar does.
+  const focusInput = () => (document.getElementById("prompt-answer-0") ?? input.current)?.focus();
+  const surface = useSurface(root, { onEnter: focusInput });
   const [capture, setCapture] = useState<Capture | null>(null);
   const [request, setRequest] = useState("");
   const [mode, setMode] = useState<PanelMode | null>(null);
@@ -77,7 +80,8 @@ export function PanelView() {
       setRequest("");
       setShowCommands(false);
       setMode(next.mode === "guide" ? "guide" : modeFor(next.chosen) ??
-        (next.mode === "selection" || next.suggestion === "rewrite" || next.suggestion === "highlight" ? "explain" : next.suggestion === "review_event" ? "calendar" : null));
+        (next.mode === "selection" || next.suggestion === "rewrite" || next.suggestion === "highlight" || next.suggestion === "draft" ? "explain"
+          : next.suggestion === "review_event" ? "calendar" : null));
       setResponse(next.outcome);
       setChosen(next.chosen);
       setStyle(next.style);
@@ -132,7 +136,8 @@ export function PanelView() {
     void process(payload.session, payload.text, mode);
   });
 
-  async function process(session: number, text: string, action: ActionId | null, picked: Style | null = null) {
+  async function process(session: number, text: string, action: ActionId | null, picked: Style | null = null,
+    answers: PromptAnswer[] | null = null) {
     manuallyChosen.current = session;
     const run = ++ticket.current;
     setLoading(true);
@@ -145,7 +150,7 @@ export function PanelView() {
     setProgress({});
     setToolState("pending");
     try {
-      const result = await commands.process(session, text, action, run, picked);
+      const result = await commands.process(session, text, action, run, picked, answers);
       if (ticket.current !== run) return;
       if (result.kind === "summary") {
         setChosen("summarize");
@@ -153,6 +158,9 @@ export function PanelView() {
       } else if (result.kind === "answer" && result.style) {
         setChosen("rewrite");
         setStyle(result.style);
+      } else if (result.kind === "questions") {
+        setChosen("rewrite");
+        setStyle("prompt");
       }
       setResponse(result);
       setRevision(value => value + 1);
@@ -175,7 +183,7 @@ export function PanelView() {
   }, [capture, surface.shown]);
 
   useEffect(() => {
-    if (surface.shown && capture?.ready && !capture.automatic_calendar) input.current?.focus();
+    if (surface.shown && capture?.ready && !capture.automatic_calendar) focusInput();
   }, [capture?.session, surface.shown]);
 
   function submit() {
@@ -331,6 +339,9 @@ export function PanelView() {
             onPick={next => void process(capture.session, "", chosen, next)} /></div>}
         {response?.kind === "summary" && <SummaryResult digest={response.digest}
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))} />}
+        {response?.kind === "questions" && capture && <PromptQuestions key={capture.session + "-" + revision}
+          questions={response.questions} original={response.original} busy={loading}
+          onSubmit={answers => void process(capture.session, "", "rewrite", "prompt", answers)} />}
         {response?.kind === "answer" && <AnswerView text={response.text} replace={response.replace} original={response.original} label={rewriteLabel(response.style)}
           onCopy={() => act(session => commands.useAnswer(session, false).then(() => setMessage("Copied.")))}
           onReplace={() => act(session => commands.useAnswer(session, true))} />}

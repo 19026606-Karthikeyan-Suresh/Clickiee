@@ -119,6 +119,9 @@ pub struct Peek {
     pub offers: Vec<Offer>,
     /// The highlight couldn't be read directly; offer to copy it instead.
     pub copy: bool,
+    /// Offered after a pause in typing in an AI chat box. The draft itself
+    /// isn't sent to the peek.
+    pub draft: bool,
 }
 
 /// All data for one interaction, from capture until it is decided.

@@ -79,6 +79,8 @@ pub struct Surfaces {
     walk_last: Mutex<HashMap<String, WalkFrame>>,
     coach_last: Mutex<Option<CoachPayload>>,
     coach_avoid: Mutex<Option<Rect>>,
+    /// The chat box an offer to improve a prompt sits beside, never over.
+    peek_avoid: Mutex<Option<Rect>>,
     /// The card's size in DIP as its webview last reported it.
     coach_size: Mutex<Option<(f64, f64)>>,
     follow_card: AtomicBool,
@@ -265,6 +267,13 @@ impl Surfaces {
         self.present_beside(app, label, anchor, focus, None);
     }
 
+    /// Shows the peek at `anchor`, or beside `avoid` (the chat box a prompt is
+    /// typed in) without covering it.
+    pub fn present_peek(&self, app: &AppHandle, anchor: Option<Point>, avoid: Option<Rect>) {
+        *self.peek_avoid.lock().unwrap() = avoid;
+        self.present_beside(app, PEEK, anchor, false, avoid);
+    }
+
     fn present_beside(
         &self,
         app: &AppHandle,
@@ -327,8 +336,8 @@ impl Surfaces {
         if label == COACH {
             *self.coach_size.lock().unwrap() = Some(size);
         }
-        // The card goes on the monitor its target is on.
-        let on = if label == COACH { avoid.map(|rect| rect.center()) } else { None };
+        // A surface beside a target goes on the monitor the target is on.
+        let on = avoid.map(|rect| rect.center());
         let monitor = monitor_for(on.or(pending.anchor)).ok_or("No monitor is available.")?;
         let dip = size;
         let size = bounded_size(label, size, monitor);
@@ -420,7 +429,11 @@ impl Surfaces {
         let Some((rect, anchor)) = self.placed.lock().unwrap().get(label).copied() else {
             return Ok(());
         };
-        let avoid = if label == COACH { *self.coach_avoid.lock().unwrap() } else { None };
+        let avoid = match label {
+            COACH => *self.coach_avoid.lock().unwrap(),
+            PEEK => *self.peek_avoid.lock().unwrap(),
+            _ => None,
+        };
         if label == COACH {
             *self.coach_size.lock().unwrap() = Some(size);
         }

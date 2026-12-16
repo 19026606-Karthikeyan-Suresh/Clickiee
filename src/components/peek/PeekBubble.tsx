@@ -13,7 +13,7 @@ export function PeekBubble({ peek, onChoose, onCopy }: {
   return <div className="peek reveal" role="menu" aria-label="Suggestions from Clickiee">
     <header className="peek-heading">
       <PaperPlane size={14} />
-      <span className="peek-phrase" title={peek.phrase}>{peek.phrase ? "“" + peek.phrase + "”" : peek.app}</span>
+      <span className="peek-phrase" title={peek.phrase}>{peek.draft ? "Your prompt" : peek.phrase ? "“" + peek.phrase + "”" : peek.app}</span>
     </header>
     <ul className="peek-offers">
       {peek.copy && <li>

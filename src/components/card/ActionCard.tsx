@@ -38,6 +38,7 @@ export function decision(outcome: Outcome): { label: string; kind: "copy" | "rep
     case "calendar": return { label: "Open calendar", kind: "expand" };
     case "guide": return { label: "Show me the steps", kind: "expand" };
     case "agent": return { label: "Review the plan", kind: "expand" };
+    case "questions": return { label: outcome.questions.length === 1 ? "Answer 1 question" : `Answer ${outcome.questions.length} questions`, kind: "expand" };
   }
 }
 
@@ -54,6 +55,10 @@ function Summary({ outcome }: { outcome: Outcome }) {
     </div>;
     case "guide": return <p className="card-summary">{outcome.steps.length} {outcome.steps.length === 1 ? "step" : "steps"} ready.</p>;
     case "agent": return <p className="card-summary">{outcome.plan.steps.length} tool {outcome.plan.steps.length === 1 ? "step" : "steps"} planned. Nothing runs until you approve.</p>;
+    case "questions": return <div className="card-summary">
+      <p>A few details would make this prompt better:</p>
+      <ul className="card-list">{outcome.questions.map((asked, i) => <li key={i}>{asked.question}</li>)}</ul>
+    </div>;
   }
 }
 

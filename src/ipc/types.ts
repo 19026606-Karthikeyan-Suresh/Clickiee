@@ -6,8 +6,12 @@ export type Mode = "selection" | "snip" | "guide" | "palette" | "cursor" | "voic
 export type ActionId = "calendar" | "explain" | "summarize" | "rewrite" | "translate" | "guide" | "agent" | "press";
 /** A variant of a text action (src-tauri/src/analysis/registry.rs). `ipc/styles.ts` lists the chips. */
 export type Style = "key-points" | "brief" | "simple"
-  | "paraphrase" | "message" | "email" | "formal" | "friendly" | "shorter" | "proofread";
-export type Suggestion = "rewrite" | "highlight" | "review_event" | "activate" | "read";
+  | "paraphrase" | "message" | "email" | "formal" | "friendly" | "shorter" | "proofread" | "prompt";
+export type Suggestion = "rewrite" | "highlight" | "review_event" | "activate" | "read" | "draft";
+/** A question a prompt rewrite asks first (`services::ai::PromptQuestion`); `detail` names what it asks about. */
+export type PromptQuestion = { question: string; options: string[]; detail: string };
+/** The answer to a `PromptQuestion`; empty when skipped, which leaves a `[detail]` placeholder. */
+export type PromptAnswer = { question: string; answer: string; detail: string };
 
 export type Offer = { action: ActionId; label: string; detail: string; rank: number; style?: Style };
 export type Activation = { id: string; action: "Invoke" | "Toggle"; control: string; app: string; state: "On" | "Off" | "Indeterminate" | null };
@@ -74,6 +78,7 @@ export type Call = { server: string; tool: string; arguments: Record<string, unk
 export type Outcome =
   | { kind: "calendar"; drafts: Draft[]; preferred_calendar: string; lines: Line[]; page?: PageInfo }
   | { kind: "answer"; text: string; replace: boolean; original: string | null; style?: Style }
+  | { kind: "questions"; questions: PromptQuestion[]; original: string }
   | { kind: "summary"; digest: Digest; style: Style; text: string }
   | { kind: "guide"; steps: StepSummary[] }
   | { kind: "agent"; id: string; plan: { steps: Call[] } }
@@ -98,8 +103,9 @@ export type Card = {
   outcome: Outcome | null; message: string; app: string; redactions: number; style: Style | null;
 };
 
-/** `copy`: the highlight couldn't be read directly; offer to copy it instead. */
-export type Peek = { id: number; phrase: string; app: string; offers: Offer[]; copy: boolean };
+/** `copy`: the highlight couldn't be read directly; offer to copy it instead.
+ *  `draft`: offered after a pause in typing in an AI chat box (the draft itself isn't sent). */
+export type Peek = { id: number; phrase: string; app: string; offers: Offer[]; copy: boolean; draft: boolean };
 
 export type Phase = "idle" | "hover-peek" | "snap-selecting" | "analyzing" | "decision-pending";
 export type Snapshot = { phase: Phase; surface: "card" | "panel"; running: boolean; session: number; cursor_mode: boolean };

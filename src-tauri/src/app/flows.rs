@@ -11,7 +11,7 @@ use super::{
 use crate::{
     analysis::{
         ActionId, Job, JobHost, Offer, Outcome, Payload, Style,
-        actions::calendar as calendar_action,
+        actions::{calendar as calendar_action, prompt},
         pipeline::{self, AppFuture, Controls, FocusApp, Recapture, Selection},
     },
     interaction::{Effect, Event, Phase, Snapshot, Surface, driver::Host},
@@ -67,7 +67,9 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
                 .map(|(peek, observation)| (peek.clone(), observation.clone()));
             if let Some((peek, observation)) = peek {
                 let _ = app.emit_to(PEEK, "peek", &peek);
-                state.surfaces.present(app, PEEK, Some(observation.source.cursor), false);
+                // The offer to improve a draft sits beside its chat box.
+                let avoid = (observation.kind == Suggestion::Draft).then_some(observation.bounds);
+                state.surfaces.present_peek(app, Some(observation.source.cursor), avoid);
                 if observation.kind == Suggestion::Highlight
                     && let Some(digest) = observation.selection_digest
                 {
@@ -259,6 +261,7 @@ fn offers(app: &AppHandle, session: &Session) -> Vec<Offer> {
         tools: !session.config.servers.is_empty(),
         highlight: session.view.suggestion == Some(Suggestion::Highlight) || session.view.selection && session.view.mode == Mode::Selection,
         ocr: session.view.mode == Mode::Snip && session.image.is_some(),
+        place: prompt::place(&session.context, &session.config),
     })
 }
 
@@ -752,7 +755,7 @@ pub fn run_card_action(app: &AppHandle, session: u64, action: ActionId, style: O
     emit_card(app, session);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let result = run_action(&app, session, job, action, style, String::new(), CARD, None).await;
+        let result = run_action(&app, session, job, action, style, String::new(), None, CARD, None).await;
         let state = app.state::<AppState>();
         let updated = state.with_session(session, |active| {
             if active.model_job != job || active.cancellation.load(Ordering::Acquire) {
@@ -1057,6 +1060,7 @@ const CONTROLS_WAIT: Duration = Duration::from_millis(2500);
 const CONTROLS_RETRY: Duration = Duration::from_millis(700);
 
 /// Runs one action for `session` and records what it needs for approval.
+#[allow(clippy::too_many_arguments)]
 pub async fn run_action(
     app: &AppHandle,
     session: u64,
@@ -1064,6 +1068,7 @@ pub async fn run_action(
     action: ActionId,
     style: Option<Style>,
     request: String,
+    answers: Option<Vec<ai::PromptAnswer>>,
     target: &'static str,
     request_id: Option<u64>,
 ) -> Result<Outcome, String> {
@@ -1104,6 +1109,7 @@ pub async fn run_action(
             replaceable,
             preview,
             style,
+            answers: answers.as_deref(),
         },
     )
     .await;
@@ -1133,7 +1139,8 @@ pub async fn run_action(
                 Outcome::Agent { id, plan } => {
                     active.agent = Some((*id, plan.clone(), settings.servers.clone()));
                 }
-                Outcome::Calendar { .. } | Outcome::Press { .. } | Outcome::Guide { .. } => {}
+                // Questions come before a prompt rewrite: nothing to copy yet.
+                Outcome::Calendar { .. } | Outcome::Press { .. } | Outcome::Guide { .. } | Outcome::Questions { .. } => {}
             }
             Ok(())
         })
@@ -1160,6 +1167,7 @@ impl Host for AppHost {
     fn observed(&self, observation: Observation) -> bool {
         let app = &self.0;
         let state = app.state::<AppState>();
+        let config = settings::load(app).unwrap_or_default();
         let offers = state.registry.offers(&Payload {
             context: &observation.context,
             request: "",
@@ -1168,11 +1176,21 @@ impl Host for AppHost {
             tools: false,
             highlight: observation.kind == Suggestion::Highlight,
             ocr: false,
+            place: prompt::place(&observation.context, &config),
         });
-        if offers.is_empty() && !observation.copy && observation.kind != Suggestion::Highlight {
+        // A pause while typing in a chat box offers only to improve the prompt.
+        let draft = observation.kind == Suggestion::Draft;
+        let offers: Vec<Offer> = if draft {
+            offers.into_iter().filter(|offer| offer.style == Some(Style::Prompt)).collect()
+        } else {
+            offers
+        };
+        if offers.is_empty() && (draft || !observation.copy && observation.kind != Suggestion::Highlight) {
             return false;
         }
-        let phrase = if observation.copy {
+        let phrase = if draft {
+            String::new()
+        } else if observation.copy {
             "Highlighted text".to_owned()
         } else if observation.phrase.trim().is_empty() {
             observation.context.text.chars().take(80).collect()
@@ -1185,6 +1203,7 @@ impl Host for AppHost {
             app: observation.context.exe.clone(),
             offers: offers.into_iter().take(4).collect(),
             copy: observation.copy,
+            draft,
         };
         *state.hover.lock().unwrap() = Some((peek, observation));
         true

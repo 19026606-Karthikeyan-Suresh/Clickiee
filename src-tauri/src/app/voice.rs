@@ -204,6 +204,10 @@ pub fn finished(app: &AppHandle, session: u64, job: u64, outcome: &Outcome) {
             session,
             text: "Review the control before pressing it.".into(),
         }),
+        Outcome::Questions { .. } => send(app, Inbound::Say {
+            session,
+            text: "First, a question or two about your prompt.".into(),
+        }),
         // Walkthrough steps are read by the coach as they appear.
         Outcome::Guide { .. } => {}
     }

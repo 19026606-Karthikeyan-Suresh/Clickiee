@@ -8,7 +8,7 @@
 //! implements. The app talks back through [`Handle`].
 
 use super::{
-    gestures::{DoubleClick, Dwell},
+    gestures::{DoubleClick, Dwell, Typing},
     placement::{badge_rect, reachable},
     state::{Event, Phase, Snapshot},
     tracker::Tracker,
@@ -27,6 +27,8 @@ use std::{
 
 /// How long the pointer may stray from the peek before it closes.
 const PEEK_GRACE: Duration = Duration::from_millis(500);
+/// How long the offer to improve a prompt waits beside the chat box.
+const NUDGE_TIME: Duration = Duration::from_secs(12);
 /// Housekeeping cadence while cursor mode or Snap Mode is active.
 const TICK: Duration = Duration::from_millis(20);
 /// Housekeeping cadence otherwise.
@@ -135,6 +137,8 @@ pub fn start(host: impl Host, settings: Settings) -> Result<Handle, String> {
         double_click: DoubleClick::new(interval, slop),
         in_flight: None,
         in_flight_highlight: false,
+        in_flight_nudge: false,
+        typing: Typing::default(),
         text_pointer_down: false,
         peek: None,
         prior_bounds: None,
@@ -156,6 +160,9 @@ struct Peek {
     anchor: Point,
     source: crate::platform::Source,
     leave_at: Option<Instant>,
+    /// The offer to improve a prompt, shown beside the chat box after a
+    /// pause in typing: the pointer moving doesn't close it, typing does.
+    pinned: bool,
 }
 
 struct Following {
@@ -187,6 +194,9 @@ struct Driver<H: Host> {
     in_flight: Option<u64>,
     /// The inspection in flight is for a highlight, not a hover.
     in_flight_highlight: bool,
+    /// The inspection in flight reads the chat box after a pause in typing.
+    in_flight_nudge: bool,
+    typing: Typing,
     text_pointer_down: bool,
     peek: Option<Peek>,
     prior_bounds: Option<Rect>,
@@ -258,6 +268,7 @@ impl<H: Host> Driver<H> {
                     match CursorTheme::enable() {
                         Ok(theme) => {
                             self.theme = Some(theme);
+                            self.typing = Typing::default();
                             self.resume();
                             Ok(true)
                         }
@@ -314,6 +325,7 @@ impl<H: Host> Driver<H> {
     fn disable_theme(&mut self) -> Result<(), String> {
         let theme = self.theme.take();
         self.dwell.invalidate();
+        self.typing = Typing::default();
         self.prior_bounds = None;
         self.peek = None;
         let _ = self.worker.send(Request::Reset);
@@ -329,6 +341,14 @@ impl<H: Host> Driver<H> {
     }
 
     fn input(&mut self, event: InputEvent) {
+        // Key presses carry no key; they only tell that the person is typing.
+        if event.kind == InputKind::Key {
+            self.typed(event.at);
+            return;
+        }
+        if matches!(event.kind, InputKind::Down(_)) {
+            self.typing.click();
+        }
         let snapshot = self.snapshot();
         if let Some(follow) = &mut self.follow
             && event.kind == InputKind::Move
@@ -341,7 +361,10 @@ impl<H: Host> Driver<H> {
             badge.moving = true;
         }
         if event.kind == InputKind::Commit {
-            // Enter and Tab only matter to the host; they never move hover logic.
+            // Enter and Tab only matter to the host and to the pause in
+            // typing (a sent draft starts a new one); they never move hover logic.
+            self.end_nudge();
+            self.typing.commit();
             if !event.injected {
                 self.host.pointer(event);
             }
@@ -349,7 +372,9 @@ impl<H: Host> Driver<H> {
         }
         if event.kind == InputKind::Escape {
             self.dwell.invalidate();
-            self.peek = None;
+            if self.peek.take().is_some_and(|peek| peek.pinned) {
+                self.typing.strike();
+            }
             self.host.pointer(event);
             if !self.host.consume_escape() {
                 self.host.dispatch(Event::Escape);
@@ -430,15 +455,67 @@ impl<H: Host> Driver<H> {
         let on_peek = rect.is_some_and(|rect| rect.contains(event.point.0, event.point.1));
         let near = rect.is_none_or(|rect| reachable(rect, peek.anchor, event.point));
         match event.kind {
+            // The offer beside a chat box stays while the pointer moves.
+            InputKind::Move if peek.pinned => {}
             InputKind::Move if near => peek.leave_at = None,
             InputKind::Move => {
                 peek.leave_at.get_or_insert(event.at + PEEK_GRACE);
             }
             InputKind::Down(_) | InputKind::Up(_) if on_peek => peek.leave_at = None,
             _ => {
+                if peek.pinned {
+                    self.typing.strike();
+                }
                 self.peek = None;
                 self.host.dispatch(Event::HoverEnded);
             }
+        }
+    }
+
+    /// A key was pressed: an offer to improve the prompt that is showing was
+    /// ignored, and the pause recognizer counts the key.
+    fn typed(&mut self, at: Instant) {
+        self.end_nudge();
+        if self.theme.is_some() && self.settings.prompt_nudge {
+            self.typing.key(at);
+        }
+    }
+
+    /// Closes the offer to improve a prompt, if it is showing, as ignored.
+    fn end_nudge(&mut self) {
+        if self.peek.as_ref().is_some_and(|peek| peek.pinned) {
+            self.peek = None;
+            self.typing.strike();
+            self.host.dispatch(Event::HoverEnded);
+        }
+    }
+
+    /// The chat box read after a pause in typing: offer to improve it, beside
+    /// the box, if nothing changed in the meantime.
+    fn nudged(&mut self, observation: Option<Observation>) {
+        let snapshot = self.snapshot();
+        let showable = self.theme.is_some()
+            && self.settings.prompt_nudge
+            && snapshot.hover_allowed()
+            && self.peek.is_none()
+            && self.typing.quiet();
+        let Some(observation) = observation.filter(|observation| showable && observation.source.current()) else {
+            // Typing went on, or there was nothing to offer: count again.
+            self.typing.missed();
+            return;
+        };
+        self.prior_bounds = None;
+        self.peek = Some(Peek {
+            anchor: observation.source.cursor,
+            source: observation.source.clone(),
+            leave_at: Some(Instant::now() + NUDGE_TIME),
+            pinned: true,
+        });
+        if self.host.observed(observation) {
+            self.host.dispatch(Event::Hovered);
+        } else {
+            self.peek = None;
+            self.typing.missed();
         }
     }
 
@@ -447,6 +524,10 @@ impl<H: Host> Driver<H> {
             return;
         }
         self.in_flight = None;
+        if std::mem::take(&mut self.in_flight_nudge) {
+            self.nudged(observation);
+            return;
+        }
         let snapshot = self.snapshot();
         let highlight = std::mem::take(&mut self.in_flight_highlight);
         if self.theme.is_none()
@@ -473,6 +554,7 @@ impl<H: Host> Driver<H> {
             anchor: observation.source.cursor,
             source: observation.source.clone(),
             leave_at: None,
+            pinned: false,
         });
         if self.host.observed(observation) {
             self.host.dispatch(Event::Hovered);
@@ -497,18 +579,57 @@ impl<H: Host> Driver<H> {
                 }
             }
         }
-        if snapshot.phase != Phase::HoverPeek {
-            self.peek = None;
-        }
-        if let Some(peek) = &self.peek
-            && (peek.leave_at.is_some_and(|until| now >= until) || !peek.source.still_at_point())
+        if snapshot.phase != Phase::HoverPeek
+            && let Some(peek) = self.peek.take()
+            && peek.pinned
         {
+            // The offer to improve a prompt was taken, or closed elsewhere.
+            if snapshot.phase == Phase::Idle {
+                self.typing.strike();
+            } else {
+                self.typing.taken();
+            }
+        }
+        // A peek at the pointer closes when its window leaves the pointer;
+        // the offer beside a chat box, when its window leaves the front.
+        if let Some(peek) = &self.peek
+            && (peek.leave_at.is_some_and(|until| now >= until)
+                || if peek.pinned { !peek.source.current() } else { !peek.source.still_at_point() })
+        {
+            if peek.pinned {
+                self.typing.strike();
+            }
             self.peek = None;
             self.host.dispatch(Event::HoverEnded);
         }
         if snapshot.phase == Phase::SnapSelecting {
             self.flush_snap(now, false);
             self.host.dispatch(Event::Tick(now));
+        }
+        // A pause in typing reads the focused box, which the worker does only
+        // in an AI chat app or site.
+        if self.theme.is_some()
+            && self.settings.prompt_nudge
+            && snapshot.hover_allowed()
+            && self.peek.is_none()
+            && self.in_flight.is_none()
+            && !self.dwell.pressed()
+            && self.typing.due(now)
+        {
+            self.dwell.invalidate();
+            let generation = self.dwell.generation;
+            let sent = self.worker.send(Request::InspectFocus {
+                generation,
+                blocklist: self.settings.blocklist.clone(),
+                chats: self.settings.ai_chats.clone(),
+            });
+            if sent.is_ok() {
+                self.in_flight = Some(generation);
+                self.in_flight_nudge = true;
+                self.in_flight_highlight = false;
+            } else {
+                self.typing.missed();
+            }
         }
         // Highlighting text shows suggestions even with hover peeks off,
         // unless that is turned off too.

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Bell, CalendarDays, Cpu, Download, Globe, Keyboard, Link2, Mic, MousePointer2, Settings2, ShieldCheck } from "lucide-react";
+import { Bell, CalendarDays, Cpu, Download, Globe, Keyboard, Link2, Mic, MousePointer2, Settings2, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CursorSwitch } from "../components/toggle/CursorSwitch";
 import { OpenHotkeySwitch } from "../components/toggle/OpenHotkeySwitch";
@@ -18,6 +18,7 @@ type Config = {
   auto_update: boolean; update_dir: string;
   sites: SiteProfile[]; deadline_reminders: number[]; practice: Practice;
   voice_enabled: boolean; voice_hotkey: string; voice_model: string; speak_answers: boolean; voice_name: string | null;
+  ai_chats: string[]; prompt_drafts: string[]; prompt_nudge: boolean;
 };
 const VOICE_MODELS: [string, string][] = [["base.en", "English, more accurate"], ["tiny.en", "English, faster and smaller"]];
 
@@ -219,6 +220,17 @@ export function SettingsView() {
         </label>
         <label className="check"><input type="checkbox" checked={config.highlight_peek} onChange={e => set("highlight_peek", e.target.checked)} /> Show suggestions when I highlight text</label>
         <label className="check"><input type="checkbox" checked={config.snap_on_double_click} onChange={e => set("snap_on_double_click", e.target.checked)} /> Double-click empty space to select an area</label>
+      </section>
+      <section className="card settings-card">
+        <h2><Sparkles size={18} /> Prompts</h2>
+        <p className="muted">Highlight a prompt you are writing in an AI chat app or site and <strong>Improve this prompt</strong> comes first. Clickiee asks a question or two, then rewrites it with Goal, Context, Requirements and Output sections.</p>
+        <label className="check"><input type="checkbox" checked={config.prompt_nudge} onChange={e => set("prompt_nudge", e.target.checked)} /> Offer it when I pause typing in an AI chat box (while the Clickiee cursor is on)</label>
+        <label className="field">More AI chat apps or sites, one per line (such as assistant.exe or chat.example.com)
+          <textarea rows={2} spellCheck={false} value={config.ai_chats.join("\n")} onChange={e => set("ai_chats", e.target.value.split("\n"))} />
+        </label>
+        <label className="field">Apps or sites where I draft prompts, one per line (offered first when the text reads like a request)
+          <textarea rows={3} spellCheck={false} value={config.prompt_drafts.join("\n")} onChange={e => set("prompt_drafts", e.target.value.split("\n"))} />
+        </label>
       </section>
       <section className="card settings-card">
         <h2><CalendarDays size={18} /> Scheduley</h2>
