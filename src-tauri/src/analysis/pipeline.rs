@@ -63,6 +63,9 @@ pub struct Job<'a> {
     pub preview: Option<Preview>,
     /// The variant of a text action to run, when the user picked one.
     pub style: Option<Style>,
+    /// The user's answers to a prompt rewrite's questions; `None` until
+    /// they were asked.
+    pub answers: Option<&'a [ai::PromptAnswer]>,
 }
 
 /// Requests that always mean "show me on screen": they start with one of
@@ -73,28 +76,43 @@ fn asks_how(request: &str, context: &Context) -> bool {
     context.text.trim().is_empty() && STARTS.iter().any(|start| text.starts_with(start))
 }
 
-/// Picks the action for a typed request: the one the user chose, a
-/// walkthrough for a "how do I" question, or the model's classification.
+/// Requests to turn selected text into a better prompt for an AI ("improve
+/// my prompt", "make this a better prompt for Claude Code").
+fn asks_for_prompt(request: &str, context: &Context) -> bool {
+    const VERBS: [&str; 10] = ["improve", "better", "rewrite", "turn", "make", "fix", "polish", "clean up", "enhance", "optimi"];
+    let text = request.to_lowercase();
+    !context.text.trim().is_empty()
+        && text.contains("prompt")
+        && VERBS.iter().any(|verb| text.contains(verb))
+}
+
+/// Picks the action for a typed request, with the style it implies: the one
+/// the user chose, a prompt rewrite or a walkthrough when the words say so,
+/// or the model's classification.
 pub async fn resolve(
     chosen: Option<ActionId>,
     settings: &Settings,
     context: &Context,
     request: &str,
-) -> Result<ActionId, String> {
+) -> Result<(ActionId, Option<Style>), String> {
     if let Some(action) = chosen {
-        return Ok(action);
+        return Ok((action, None));
+    }
+    if asks_for_prompt(request, context) {
+        return Ok((ActionId::Rewrite, Some(Style::Prompt)));
     }
     if asks_how(request, context) {
-        return Ok(ActionId::Guide);
+        return Ok((ActionId::Guide, None));
     }
-    Ok(match ai::classify(settings, context, request).await? {
+    let action = match ai::classify(settings, context, request).await? {
         ai::Intent::Calendar => ActionId::Calendar,
         ai::Intent::Guide => ActionId::Guide,
         ai::Intent::Answer => ActionId::Explain,
         ai::Intent::Summarize => ActionId::Summarize,
         ai::Intent::Rewrite => ActionId::Rewrite,
         ai::Intent::Agent => ActionId::Agent,
-    })
+    };
+    Ok((action, None))
 }
 
 /// Runs `action`. Text answers for the same scrubbed content, request and
@@ -143,8 +161,11 @@ fn cache_key(action: ActionId, job: &Job<'_>) -> Option<u64> {
         job.request,
         job.replaceable,
         job.style,
+        job.answers,
     )
         .hash(&mut hasher);
+    // Which rewrite runs without a chosen style depends on the prompt places.
+    (&job.settings.ai_chats, &job.settings.prompt_drafts).hash(&mut hasher);
     (
         &context.text,
         &context.paragraph,
@@ -190,6 +211,35 @@ impl AnswerCache {
     }
 }
 
+/// A host for tests: it shows nothing and has no app to guide.
+#[cfg(test)]
+pub(crate) struct Quiet;
+
+#[cfg(test)]
+impl JobHost for Quiet {
+    fn calendar_progress(&self, _: &Outcome, _: &[String]) {}
+    fn stream(&self, _: &str) {}
+    fn current(&self) -> bool {
+        true
+    }
+    fn recapture(&self, _: bool) -> Recapture<'_> {
+        Box::pin(async { Err("unused".to_owned()) })
+    }
+    fn controls(&self) -> Controls<'_> {
+        Box::pin(async { Ok(ControlList::default()) })
+    }
+    fn selection(&self) -> Selection<'_> {
+        Box::pin(async { None })
+    }
+    fn app(&self) -> AppFuture<'_> {
+        Box::pin(async { AppInfo::default() })
+    }
+    fn focus_app(&self) -> FocusApp<'_> {
+        Box::pin(async { Ok(()) })
+    }
+    fn walkthrough(&self, _: Vec<PlannedStep>, _: u8) {}
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,32 +283,6 @@ mod tests {
         assert!(cache.get(1, now + AnswerCache::TTL).is_none());
     }
 
-    struct Quiet;
-
-    impl JobHost for Quiet {
-        fn calendar_progress(&self, _: &Outcome, _: &[String]) {}
-        fn stream(&self, _: &str) {}
-        fn current(&self) -> bool {
-            true
-        }
-        fn recapture(&self, _: bool) -> Recapture<'_> {
-            Box::pin(async { Err("unused".to_owned()) })
-        }
-        fn controls(&self) -> Controls<'_> {
-            Box::pin(async { Ok(ControlList::default()) })
-        }
-        fn selection(&self) -> Selection<'_> {
-            Box::pin(async { None })
-        }
-        fn app(&self) -> AppFuture<'_> {
-            Box::pin(async { AppInfo::default() })
-        }
-        fn focus_app(&self) -> FocusApp<'_> {
-            Box::pin(async { Ok(()) })
-        }
-        fn walkthrough(&self, _: Vec<PlannedStep>, _: u8) {}
-    }
-
     #[test]
     fn cache_key_differs_by_style() {
         let (settings, context) = (Settings::default(), Context::default());
@@ -272,12 +296,49 @@ mod tests {
                 replaceable: false,
                 preview: None,
                 style,
+                answers: None,
             };
             cache_key(ActionId::Summarize, &job)
         };
         assert!(key(Some(Style::KeyPoints)).is_some());
         assert_ne!(key(Some(Style::KeyPoints)), key(Some(Style::Brief)));
         assert_eq!(key(Some(Style::Brief)), key(Some(Style::Brief)));
+    }
+
+    #[test]
+    fn cache_key_differs_by_answers() {
+        let (settings, context) = (Settings::default(), Context::default());
+        let answered = [ai::PromptAnswer { question: "Who is it for?".into(), answer: "Kids".into(), ..Default::default() }];
+        let skipped = [ai::PromptAnswer { question: "Who is it for?".into(), ..Default::default() }];
+        let key = |answers: Option<&[ai::PromptAnswer]>| {
+            let job = Job {
+                host: &Quiet,
+                settings: &settings,
+                context: &context,
+                request: "",
+                image: None,
+                replaceable: true,
+                preview: None,
+                style: Some(Style::Prompt),
+                answers,
+            };
+            cache_key(ActionId::Rewrite, &job)
+        };
+        assert_ne!(key(None), key(Some(&answered)));
+        assert_ne!(key(Some(&answered)), key(Some(&skipped)));
+        assert_ne!(key(None), key(Some(&[])));
+        assert_eq!(key(Some(&answered)), key(Some(&answered)));
+    }
+
+    #[test]
+    fn prompt_requests_need_selected_text() {
+        let selected = Context { text: "write me a poem".into(), ..Context::default() };
+        assert!(asks_for_prompt("Make this a better prompt", &selected));
+        assert!(asks_for_prompt("improve my prompt for Claude Code", &selected));
+        assert!(asks_for_prompt("turn this into a prompt", &selected));
+        assert!(!asks_for_prompt("what does this prompt mean?", &selected));
+        assert!(!asks_for_prompt("make it shorter", &selected));
+        assert!(!asks_for_prompt("improve my prompt", &Context::default()));
     }
 
     #[test]

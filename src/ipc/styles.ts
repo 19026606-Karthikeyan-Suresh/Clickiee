@@ -19,11 +19,13 @@ export const STYLES: Record<"summarize" | "rewrite", StyleChoice[]> = {
     { style: "friendly", label: "Friendlier" },
     { style: "shorter", label: "Shorter" },
     { style: "proofread", label: "Fix grammar" },
+    { style: "prompt", label: "As a prompt" },
   ],
 };
 
 /** Heading for a rewrite in `style` ("Rewritten: As an email"); undefined keeps the default. */
 export function rewriteLabel(style: Style | null | undefined): string | undefined {
+  if (style === "prompt") return "Improved prompt";
   const label = STYLES.rewrite.find(choice => choice.style === style)?.label;
   return label && style !== "paraphrase" ? "Rewritten: " + label : undefined;
 }

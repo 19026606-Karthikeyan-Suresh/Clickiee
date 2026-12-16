@@ -13,7 +13,7 @@ use crate::{
     },
     interaction::Event,
     platform::{Displays, Native, TextAccess, accessibility},
-    services::{mcp, page::{self, PageInfo}, privacy, settings},
+    services::{ai::PromptAnswer, mcp, page::{self, PageInfo}, privacy, settings},
 };
 use serde::Serialize;
 use std::{
@@ -39,8 +39,37 @@ pub fn current_capture(app: AppHandle, window: WebviewWindow) -> Result<Option<V
         .map(|session| session.view.clone()))
 }
 
+/// Most answers to a prompt rewrite's questions, and their longest length.
+const MAX_ANSWERS: usize = 3;
+const MAX_ANSWER: usize = 300;
+
+/// Scrubs the answers to a prompt rewrite's questions and checks their size.
+fn checked_answers(answers: Option<Vec<PromptAnswer>>) -> Result<Option<Vec<PromptAnswer>>, String> {
+    let Some(answers) = answers else { return Ok(None) };
+    if answers.len() > MAX_ANSWERS {
+        return Err("Answer at most three questions.".into());
+    }
+    answers
+        .into_iter()
+        .map(|answer| {
+            let (question, reply, detail) = (answer.question.trim(), answer.answer.trim(), answer.detail.trim());
+            if [question, reply, detail].iter().any(|text| text.chars().count() > MAX_ANSWER) {
+                return Err(format!("Keep each answer under {MAX_ANSWER} characters."));
+            }
+            Ok(PromptAnswer {
+                question: privacy::scrub(question).0,
+                answer: privacy::scrub(reply).0,
+                detail: privacy::scrub(detail).0,
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(Some)
+}
+
 /// Runs `action` (or the model's pick for `request`) for the panel.
+/// `answers` answers the questions a prompt rewrite asked.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn process(
     app: AppHandle,
     window: WebviewWindow,
@@ -49,12 +78,14 @@ pub async fn process(
     action: Option<ActionId>,
     style: Option<Style>,
     request_id: Option<u64>,
+    answers: Option<Vec<PromptAnswer>>,
 ) -> Result<Outcome, String> {
     allow(&window, &[PANEL])?;
     let request = privacy::scrub(request.trim()).0;
     if request.len() > 8000 {
         return Err("Keep the request under 8 KB.".into());
     }
+    let answers = checked_answers(answers)?;
     let state = app.state::<AppState>();
     let (settings, context, job) = state
         .with_session(session, |active| {
@@ -82,13 +113,14 @@ pub async fn process(
     // "Thinking…" while the request is classified; `run_action` takes over.
     let _working = status::begin(&app, None);
     let chosen = action;
-    let action = pipeline::resolve(action, &settings, &context, &request).await?;
-    // A style only applies to the action the user picked, not one the model chose.
-    let style = style.filter(|_| chosen.is_some());
+    let (action, implied) = pipeline::resolve(action, &settings, &context, &request).await?;
+    // A style only applies to the action the user picked, not one the model
+    // chose; a request such as "improve my prompt" implies its own.
+    let style = style.filter(|_| chosen.is_some()).or(implied);
     if style.is_some_and(|style| style.action() != action) {
         return Err("That style doesn't apply here.".into());
     }
-    let outcome = run_action(&app, session, job, action, style, request, PANEL, request_id).await?;
+    let outcome = run_action(&app, session, job, action, style, request, answers, PANEL, request_id).await?;
     let used = match &outcome {
         Outcome::Summary { style, .. } => Some(*style),
         Outcome::Answer { style: used, .. } => used.or(style),

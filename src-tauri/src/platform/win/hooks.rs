@@ -54,23 +54,21 @@ unsafe extern "system" fn keyboard(code: i32, kind: WPARAM, data: LPARAM) -> LRE
     {
         let key = unsafe { &*(data as *const KBDLLHOOKSTRUCT) };
         if key.flags & LLKHF_INJECTED == 0 {
-            // Only Esc, Enter and Tab are reported, and only as which kind
-            // they are: no other key code or character leaves the hook.
+            // Keys are reported only as one of three kinds: Esc, Enter or
+            // Tab, and any other key. No key code or character leaves the hook.
             let kind = match key.vkCode {
-                code if code == u32::from(VK_ESCAPE) => Some(InputKind::Escape),
+                code if code == u32::from(VK_ESCAPE) => InputKind::Escape,
                 code if code == u32::from(VK_RETURN) || code == u32::from(VK_TAB) => {
-                    Some(InputKind::Commit)
+                    InputKind::Commit
                 }
-                _ => None,
+                _ => InputKind::Key,
             };
-            if let Some(kind) = kind {
-                sink(InputEvent {
-                    kind,
-                    point: (0, 0),
-                    at: Instant::now(),
-                    injected: false,
-                });
-            }
+            sink(InputEvent {
+                kind,
+                point: (0, 0),
+                at: Instant::now(),
+                injected: false,
+            });
         }
     }
     unsafe { CallNextHookEx(std::ptr::null_mut(), code, kind, data) }

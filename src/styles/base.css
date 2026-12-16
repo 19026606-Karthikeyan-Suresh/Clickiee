@@ -103,5 +103,5 @@ kbd { font: inherit; font-size: .92em; padding: 0 5px; border: 1px solid #4d6055
 }
 .style-chips .chip:hover:not(:disabled) { background: var(--hover); }
 .style-chips .chip:disabled { opacity: .55; }
-.style-chips [aria-checked=true] { border-color: var(--accent); color: var(--accent); background: var(--new-bg); }
+.style-chips [aria-checked=true], .style-chips [aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--new-bg); }
 .rewrite-text section:first-child p { max-height: 130px; overflow: auto; }

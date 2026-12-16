@@ -5,7 +5,7 @@
 
 use super::{
     Outcome,
-    actions::{agent, calendar, explain, guide, press, rewrite, summarize, translate},
+    actions::{agent, calendar, explain, guide, press, prompt::Place, rewrite, summarize, translate},
     pipeline::Job,
 };
 use crate::platform::{Context, accessibility::Preview};
@@ -41,11 +41,13 @@ pub enum Style {
     Friendly,
     Shorter,
     Proofread,
+    /// A clearer prompt for an AI, in sections (`actions::prompt`).
+    Prompt,
 }
 
 impl Style {
     pub const SUMMARIZE: [Style; 3] = [Style::KeyPoints, Style::Brief, Style::Simple];
-    pub const REWRITE: [Style; 7] = [
+    pub const REWRITE: [Style; 8] = [
         Style::Paraphrase,
         Style::Message,
         Style::Email,
@@ -53,6 +55,7 @@ impl Style {
         Style::Friendly,
         Style::Shorter,
         Style::Proofread,
+        Style::Prompt,
     ];
 
     /// The action this style belongs to.
@@ -76,6 +79,7 @@ impl Style {
             Style::Friendly => "Friendlier",
             Style::Shorter => "Shorter",
             Style::Proofread => "Fix grammar",
+            Style::Prompt => "As a prompt",
         }
     }
 }
@@ -110,6 +114,9 @@ pub struct Payload<'a> {
     pub highlight: bool,
     /// Recognized text from a user-drawn Snap region.
     pub ocr: bool,
+    /// Where the text is, as far as prompts are concerned: an AI chat box,
+    /// a drafting app, a terminal or elsewhere.
+    pub place: Place,
 }
 
 pub type Running<'a> = Pin<Box<dyn Future<Output = Result<Outcome, String>> + Send + 'a>>;
@@ -200,7 +207,71 @@ mod tests {
             tools: false,
             highlight: false,
             ocr: false,
+            place: Place::Other,
         }
+    }
+
+    fn rewrite_offer(offers: &[Offer]) -> &Offer {
+        offers.iter().find(|offer| offer.action == ActionId::Rewrite).unwrap()
+    }
+
+    #[test]
+    fn a_draft_in_an_ai_chat_box_leads_with_improving_the_prompt() {
+        // Even text that mentions a meeting: in a chat box it is a prompt.
+        let invite = context("write an invite for lunch with Sam on Friday at 1pm");
+        let mut draft = payload(&invite);
+        draft.highlight = true;
+        draft.replaceable = true;
+        draft.place = Place::Chat;
+        let offers = Registry::builtin().offers(&draft);
+        assert_eq!(
+            (offers[0].action, offers[0].label.as_str(), offers[0].style),
+            (ActionId::Rewrite, "Improve this prompt", Some(Style::Prompt))
+        );
+        // The assistant's reply can't be edited: it is explained as anywhere else.
+        let reply = context("A fierce warrior of primal background who can enter a battle rage.");
+        let mut read_only = payload(&reply);
+        read_only.highlight = true;
+        read_only.place = Place::Chat;
+        let offers = Registry::builtin().offers(&read_only);
+        assert_eq!(offers[0].action, ActionId::Explain);
+        assert_eq!(rewrite_offer(&offers).style, Some(Style::Paraphrase));
+    }
+
+    #[test]
+    fn drafting_apps_and_terminals_lead_with_it_only_for_requests() {
+        let request = context("Write a short story about a lighthouse keeper for kids");
+        let mut notepad = payload(&request);
+        notepad.highlight = true;
+        notepad.replaceable = true;
+        notepad.place = Place::Draft;
+        let offers = Registry::builtin().offers(&notepad);
+        assert_eq!((offers[0].label.as_str(), offers[0].style), ("Improve this prompt", Some(Style::Prompt)));
+        assert!(offers[0].detail.contains("replace"));
+        let note = context("Buy milk, eggs and bread tomorrow");
+        let mut shopping = payload(&note);
+        shopping.highlight = true;
+        shopping.replaceable = true;
+        shopping.place = Place::Draft;
+        let offers = Registry::builtin().offers(&shopping);
+        assert_eq!(offers[0].action, ActionId::Explain);
+        assert_eq!(rewrite_offer(&offers).style, Some(Style::Paraphrase));
+        let mut terminal = payload(&request);
+        terminal.highlight = true;
+        terminal.place = Place::Terminal;
+        let offers = Registry::builtin().offers(&terminal);
+        assert_eq!(offers[0].style, Some(Style::Prompt));
+        assert!(!offers[0].detail.contains("replace"));
+    }
+
+    #[test]
+    fn a_snap_of_a_chat_box_keeps_its_copy_only_paraphrase() {
+        let invite = context("write an invite for lunch with Sam");
+        let mut snap = payload(&invite);
+        snap.ocr = true;
+        snap.place = Place::Chat;
+        let offers = Registry::builtin().offers(&snap);
+        assert_eq!(rewrite_offer(&offers).style, Some(Style::Paraphrase));
     }
 
     fn labels(offers: &[Offer]) -> Vec<(ActionId, &str)> {

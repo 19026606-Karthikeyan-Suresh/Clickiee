@@ -320,7 +320,7 @@ pub fn classify_input(
                 InputVerdict::Ignore
             }
         }
-        InputKind::Move | InputKind::Escape => InputVerdict::Ignore,
+        InputKind::Move | InputKind::Escape | InputKind::Key => InputVerdict::Ignore,
     }
 }
 

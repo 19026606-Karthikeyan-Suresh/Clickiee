@@ -136,6 +136,15 @@ pub struct Settings {
     pub speak_answers: bool,
     /// A Windows voice id; `None` uses the default voice.
     pub voice_name: Option<String>,
+    /// More AI chat apps (`name.exe`) or sites (`host` or `host/path`) where
+    /// text you are typing offers "Improve this prompt" first.
+    pub ai_chats: Vec<String>,
+    /// Apps or sites you draft prompts in: text there that reads like a
+    /// request to an AI offers "Improve this prompt" first.
+    pub prompt_drafts: Vec<String>,
+    /// In cursor mode, pausing while typing in an AI chat box offers to
+    /// improve the prompt.
+    pub prompt_nudge: bool,
 }
 
 /// Whisper models Clickiee knows how to download and verify.
@@ -172,8 +181,32 @@ impl Default for Settings {
             voice_model: VOICE_MODELS[0].into(),
             speak_answers: true,
             voice_name: None,
+            ai_chats: Vec::new(),
+            prompt_drafts: PROMPT_DRAFTS.iter().map(|&entry| entry.to_owned()).collect(),
+            prompt_nudge: true,
         }
     }
+}
+
+/// Where prompts are drafted by default: Notepad, Obsidian, Notion (the app
+/// and the site) and Notes.
+const PROMPT_DRAFTS: [&str; 5] = ["notepad.exe", "obsidian.exe", "notion.exe", "notion.so", "notes.exe"];
+/// Most entries in each list of prompt places.
+pub const MAX_PROMPT_PLACES: usize = 50;
+
+/// One entry of a list of prompt places: a program's file name (`name.exe`,
+/// lowercase, without a folder) or a site as `privacy::site` writes it.
+/// `None` for anything else.
+fn prompt_place(entry: &str) -> Option<String> {
+    let entry = entry.trim().to_lowercase();
+    if entry.ends_with(".exe") {
+        let name = entry.rsplit(['\\', '/']).next().unwrap_or_default().trim();
+        let valid = name.len() > 4 && name.len() <= 100
+            && name.chars().all(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_' | ' '));
+        return valid.then(|| name.to_owned());
+    }
+    let site = privacy::site(&entry);
+    (!site.is_empty() && site.len() <= 100 && !site.contains(privacy::MASK)).then_some(site)
 }
 
 impl Practice {
@@ -259,6 +292,20 @@ impl Settings {
             .map(str::trim)
             .filter(|name| !name.is_empty() && name.len() <= MAX_VOICE_NAME)
             .map(str::to_owned);
+    }
+
+    /// Brings the lists of prompt places into one form: program file names
+    /// and sites, lowercase, without repeats, at most [`MAX_PROMPT_PLACES`].
+    pub fn sanitize_prompts(&mut self) {
+        for list in [&mut self.ai_chats, &mut self.prompt_drafts] {
+            let mut kept: Vec<String> = Vec::new();
+            for place in std::mem::take(list).iter().filter_map(|entry| prompt_place(entry)) {
+                if !kept.contains(&place) && kept.len() < MAX_PROMPT_PLACES {
+                    kept.push(place);
+                }
+            }
+            *list = kept;
+        }
     }
 
     /// Clamped hover delay, so a hand-edited file cannot make peeks instant or unreachable.
@@ -350,6 +397,32 @@ mod tests {
         assert_eq!(config.voice_model, "base.en");
         assert!(config.speak_answers);
         assert_eq!(config.voice_name, None);
+    }
+
+    #[test]
+    fn old_files_get_prompt_defaults() {
+        let config: Settings = serde_json::from_str(r#"{"show_toggle": false}"#).unwrap();
+        assert!(config.ai_chats.is_empty());
+        assert_eq!(config.prompt_drafts, ["notepad.exe", "obsidian.exe", "notion.exe", "notion.so", "notes.exe"]);
+        assert!(config.prompt_nudge);
+    }
+
+    #[test]
+    fn prompt_places_are_normalized_deduplicated_and_bounded() {
+        let mut config = Settings::default();
+        config.ai_chats = vec![
+            " https://www.Chat.Example.test/c/1?token=secret ".into(),
+            "C:\\Program Files\\Assistant\\Assistant.EXE".into(),
+            "assistant.exe".into(),
+            "".into(),
+            "bad<name>.exe".into(),
+            "chat.example.test/c/1".into(),
+        ];
+        config.prompt_drafts = (0..80).map(|i| format!("app{i}.exe")).collect();
+        config.sanitize_prompts();
+        assert_eq!(config.ai_chats, ["chat.example.test/c/1", "assistant.exe"]);
+        assert_eq!(config.prompt_drafts.len(), MAX_PROMPT_PLACES);
+        assert_eq!(config.prompt_drafts[0], "app0.exe");
     }
 
     #[test]

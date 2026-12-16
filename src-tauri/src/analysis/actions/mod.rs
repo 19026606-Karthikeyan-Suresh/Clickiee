@@ -9,6 +9,7 @@ pub mod calendar;
 pub mod explain;
 pub mod guide;
 pub mod press;
+pub mod prompt;
 pub mod rewrite;
 pub mod summarize;
 pub mod translate;

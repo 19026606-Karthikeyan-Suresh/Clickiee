@@ -77,6 +77,9 @@ pub enum InputKind {
     Escape,
     /// A physical Enter or Tab key press, reported without which key it was.
     Commit,
+    /// Any other physical key press, reported without which key it was: it
+    /// only tells that the person is typing.
+    Key,
 }
 
 /// One global input event, already translated from OS messages.

@@ -36,6 +36,10 @@ use windows::{
 pub const STALE: &str = "The control changed. Reopen the panel at the target.";
 const TEXT_LIMIT: i32 = 2048;
 const LABEL_LIMIT: usize = 256;
+/// The longest draft prompt read from a chat box, in UTF-16 units.
+const DRAFT_LIMIT: i32 = 8000;
+/// The fewest words a draft needs before improving it is offered.
+const DRAFT_WORDS: usize = 8;
 
 fn changed(reason: &str) -> String {
     format!("{reason} Reopen the panel at the target.")
@@ -55,6 +59,9 @@ pub enum Suggestion {
     Activate,
     /// Readable text (a word or short phrase) under the pointer.
     Read,
+    /// What the user is typing in the message box of an AI chat app or site,
+    /// read after they paused.
+    Draft,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -128,6 +135,15 @@ pub enum Request {
         generation: u64,
         blocklist: Vec<String>,
         reply: mpsc::SyncSender<Result<(), String>>,
+    },
+    /// The text box with keyboard focus, read only when the foreground window
+    /// passes the privacy guard and is an AI chat app or site (built in or in
+    /// `chats`), the box is editable and not protected. Answered through the
+    /// same callback as [`Request::Inspect`], with a [`Suggestion::Draft`].
+    InspectFocus {
+        generation: u64,
+        blocklist: Vec<String>,
+        chats: Vec<String>,
     },
     /// Is the point on empty, non-interactive space (no text, no controls)?
     HitTest {
@@ -290,6 +306,19 @@ pub fn start(
                         }
                         publish(generation, observation);
                     }
+                    Request::InspectFocus {
+                        generation,
+                        blocklist,
+                        chats,
+                    } => {
+                        let observation = uia.and_then(|uia| {
+                            inspect_focus(uia, &blocklist, &chats, generation, &mut target)
+                        });
+                        if observation.is_none() {
+                            target = None;
+                        }
+                        publish(generation, observation);
+                    }
                     Request::Approve {
                         generation,
                         id,
@@ -315,6 +344,11 @@ pub fn start(
                             .zip(target.as_ref())
                             .filter(|(_, target)| target.generation == generation)
                             .and_then(|(uia, target)| {
+                                // A draft has no selection: select all of it
+                                // once it is confirmed unchanged.
+                                if target.kind == Suggestion::Draft {
+                                    return select_draft(uia, target, &blocklist);
+                                }
                                 let hit = checked_hit(uia, &target.source, &blocklist)?;
                                 if !same(uia, &hit[0], &target.element) {
                                     return None;
@@ -1182,6 +1216,122 @@ fn inspect(
         generation,
         copy,
     })
+}
+
+/// The focused element of `source` when it is inside its window, with no
+/// protected (password) element on the way up, and its text pattern.
+fn focused_box(
+    uia: &IUIAutomation,
+    source: &Source,
+) -> Option<(IUIAutomationElement, IUIAutomationTextPattern)> {
+    unsafe {
+        let focus = uia.GetFocusedElement().ok()?;
+        if focus.CurrentProcessId().ok()? as u32 != source.pid() {
+            return None;
+        }
+        let root = uia.ElementFromHandle(HWND(source.hwnd())).ok()?;
+        let walker = uia.RawViewWalker().ok()?;
+        let mut ancestor = focus.clone();
+        for _ in 0..64 {
+            if protected(&ancestor)? {
+                return None;
+            }
+            if same(uia, &ancestor, &root) {
+                let pattern = focus.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId).ok()?;
+                return Some((focus, pattern));
+            }
+            ancestor = walker.GetParentElement(&ancestor).ok()?;
+        }
+        None
+    }
+}
+
+/// What the user is typing in the focused text box of an AI chat app or
+/// site, once they paused. The foreground window passes the privacy guard
+/// first, and the box is read only in a chat place, only when it is
+/// editable and not protected, and only when the draft is long enough.
+/// Nothing around the box is read.
+fn inspect_focus(
+    uia: &IUIAutomation,
+    blocklist: &[String],
+    chats: &[String],
+    generation: u64,
+    previous: &mut Option<Target>,
+) -> Option<Observation> {
+    let mut source = Source::foreground().ok()?;
+    source.guard_focus(uia, blocklist).ok()?;
+    let mut context = describe(&source);
+    if !signals::ai_chat(&context.exe, &context.site, chats) {
+        return None;
+    }
+    let (element, pattern) = focused_box(uia, &source)?;
+    let (raw, bounds) = unsafe {
+        let range = pattern.DocumentRange().ok()?;
+        if !editable(&element, &range) {
+            return None;
+        }
+        let raw = range.GetText(DRAFT_LIMIT + 1).ok()?.to_string();
+        (raw, rect(element.CurrentBoundingRectangle().ok()?)?)
+    };
+    if raw.encode_utf16().count() > DRAFT_LIMIT as usize
+        || raw.split_whitespace().count() < DRAFT_WORDS
+        || !source.context_unchanged()
+    {
+        return None;
+    }
+    let fingerprint = digest(&raw);
+    let (text, redactions) = privacy::scrub(&raw);
+    context.text = text;
+    context.redactions += redactions;
+    // Surfaces for this draft are placed by its box, not by the pointer.
+    source.cursor = (bounds.x + 1, bounds.y + 1);
+    *previous = Some(Target {
+        element,
+        source: source.clone(),
+        kind: Suggestion::Draft,
+        generation,
+        label_hash: [0; 32],
+        fingerprint: Some(fingerprint),
+        action: None,
+    });
+    Some(Observation {
+        source,
+        bounds,
+        kind: Suggestion::Draft,
+        context,
+        phrase: String::new(),
+        fingerprint: Some(fingerprint),
+        selection_digest: None,
+        preview: None,
+        same_target: false,
+        generation,
+        copy: false,
+    })
+}
+
+/// Selects the whole draft a pause offered to improve, after checking that
+/// its box still has focus, passes the privacy guard and holds exactly the
+/// text that was read, so pasting replaces that text and nothing else.
+fn select_draft(uia: &IUIAutomation, target: &Target, blocklist: &[String]) -> Option<()> {
+    target.source.guard_focus(uia, blocklist).ok()?;
+    let (element, pattern) = focused_box(uia, &target.source)?;
+    if !same(uia, &element, &target.element) {
+        return None;
+    }
+    unsafe {
+        let range = pattern.DocumentRange().ok()?;
+        let text = range.GetText(DRAFT_LIMIT + 1).ok()?.to_string();
+        if Some(digest(&text)) != target.fingerprint || !editable(&element, &range) {
+            return None;
+        }
+        range.Select().ok()?;
+        let selection = pattern.GetSelection().ok()?;
+        if selection.Length().ok()? != 1 {
+            return None;
+        }
+        let selected = selection.GetElement(0).ok()?.GetText(DRAFT_LIMIT + 1).ok()?.to_string();
+        (selected.trim() == text.trim() && target.source.context_unchanged()).then_some(())
+    }
 }
 
 fn consume<T>(pending: &mut Option<(Uuid, T)>, id: Uuid) -> Option<T> {

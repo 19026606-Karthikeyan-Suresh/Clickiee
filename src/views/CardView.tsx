@@ -59,6 +59,15 @@ export function CardView() {
 
   const dismiss = () => { if (card) void commands.dismiss(card.session).catch(() => {}); };
 
+  // A prompt rewrite's questions need typing, which the card can't take:
+  // they open in the panel. The card's button does the same if this fails.
+  const expanded = useRef(0);
+  useEffect(() => {
+    if (card?.status !== "ready" || card.outcome?.kind !== "questions" || expanded.current === card.session) return;
+    expanded.current = card.session;
+    void run(() => commands.expand(card.session));
+  }, [card]);
+
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss();

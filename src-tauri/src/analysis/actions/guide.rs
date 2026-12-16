@@ -313,6 +313,7 @@ mod tests {
             replaceable: false,
             preview: None,
             style: None,
+            answers: None,
         }
     }
 

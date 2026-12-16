@@ -1,12 +1,13 @@
 //! Preview a rewrite of highlighted text (paraphrase, chat message, email,
-//! formal, friendly, shorter or proofread) for copying or verified replacement.
-//! The default style follows the app or site the text came from.
+//! formal, friendly, shorter, proofread or a prompt for an AI) for copying
+//! or verified replacement. The default style follows the app or site the
+//! text came from; prompts are handled in [`super::prompt`].
 
-use super::{answer, readable, scaled};
+use super::{answer, prompt, readable, scaled};
 use crate::{
     analysis::{Action, ActionId, Offer, Outcome, Payload, Style, pipeline::Job, registry::Running},
     platform::Context,
-    services::privacy,
+    services::signals::{self, on_site},
 };
 
 const EMAIL_EXES: [&str; 3] = ["outlook.exe", "olk.exe", "thunderbird.exe"];
@@ -39,38 +40,9 @@ const MESSAGE_SITES: [&str; 7] = [
 
 const SUFFIX: &str = " Keep the facts, names, numbers, dates and links exactly. Don't add information that isn't in the text. Keep the original language. Return only the rewritten text, with no preamble, quotes or explanation.";
 
-/// Does `site` ("host/path", lowercase) match a listed host, or host plus path?
-fn on_site(site: &str, list: &[&str]) -> bool {
-    let host = privacy::host(site);
-    list.iter().any(|entry| {
-        if entry.contains('/') {
-            site.starts_with(entry)
-        } else {
-            host == *entry || host.ends_with(&format!(".{entry}"))
-        }
-    })
-}
-
-/// Most lines look like code or markup rather than prose.
-fn code_like(text: &str) -> bool {
-    let (mut lines, mut code) = (0, 0);
-    for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
-        lines += 1;
-        let total = line.chars().count();
-        let plain = line
-            .chars()
-            .filter(|c| c.is_alphanumeric() || c.is_whitespace())
-            .count();
-        if plain * 10 < total * 8 {
-            code += 1;
-        }
-    }
-    lines > 0 && code * 10 > lines * 4
-}
-
 /// The style that fits where the text came from. Pure.
 pub fn default_style(context: &Context) -> Style {
-    if code_like(&context.text) {
+    if signals::code_like(&context.text) {
         return Style::Paraphrase;
     }
     let exe = context.exe.to_lowercase();
@@ -108,7 +80,7 @@ fn budget(style: Style, text: &str) -> u32 {
 
 /// Removes what models add around a rewrite: a "Here is…:" line, code fences,
 /// wrapping quotes and (for chat and email) a subject line.
-fn tidy(text: &str, style: Style) -> String {
+pub(super) fn tidy(text: &str, style: Style) -> String {
     let mut text = text.trim().to_owned();
     if text.starts_with("```") && text.ends_with("```") && text.len() >= 6 {
         let inner = &text[3..text.len() - 3];
@@ -163,6 +135,12 @@ impl Action for Rewrite {
         if !((payload.highlight || payload.replaceable || payload.ocr) && readable(&payload.context.text)) {
             return None;
         }
+        // Words in a picture stay a copy-only paraphrase, even of a chat box.
+        if !payload.ocr
+            && let Some(offer) = prompt::offer(payload.place, &payload.context.text, payload.replaceable)
+        {
+            return Some(offer);
+        }
         let style = if payload.ocr { Style::Paraphrase } else { default_style(payload.context) };
         let label = match style {
             Style::Message => "Rewrite as a message",
@@ -185,10 +163,22 @@ impl Action for Rewrite {
 
     fn run<'a>(&'a self, job: Job<'a>) -> Running<'a> {
         Box::pin(async move {
+            // Without a chosen style, follow the offer's rule. A typed request
+            // ("make it shorter") is used as written instead.
             let style = job
                 .style
                 .filter(|style| style.action() == ActionId::Rewrite)
-                .unwrap_or_else(|| default_style(job.context));
+                .unwrap_or_else(|| {
+                    let place = prompt::place(job.context, job.settings);
+                    if job.request.is_empty() && prompt::offer(place, &job.context.text, job.replaceable).is_some() {
+                        Style::Prompt
+                    } else {
+                        default_style(job.context)
+                    }
+                });
+            if style == Style::Prompt {
+                return prompt::run(&job).await;
+            }
             let typed = !job.request.is_empty();
             let mut outcome = answer(
                 &job,

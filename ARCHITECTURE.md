@@ -15,7 +15,7 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `platform/win/` | The Windows backend: hooks, display/DPI, window identity and the privacy guard (`window.rs`), capture (`capture.rs`), OCR masking (`ocr.rs`), UI Automation worker (`uia.rs`), clipboard, overlay window styles, credentials, the microphone recorder (`audio.rs`, WASAPI through cpal), offline speech output (`speech.rs`, `SpeechSynthesizer` and `MediaPlayer`), and the system cursor theme and paper-plane art. |
 | `interaction/` | Global gestures and the state machine. |
 | `interaction/state.rs` | The pure reducer: `Idle`, `HoverPeek`, `SnapSelecting`, `Analyzing`, `DecisionPending`. |
-| `interaction/gestures.rs` | Hover dwell and double-click recognizers. |
+| `interaction/gestures.rs` | Hover dwell, double-click and typing-pause (`Typing`) recognizers. |
 | `interaction/placement.rs` | Where floating surfaces go relative to the pointer, including the status badge (`badge_rect`). |
 | `interaction/tracker.rs` | The critically damped spring that makes the card follow the pointer. |
 | `interaction/driver.rs` | The thread that wires OS input to all of the above. It reaches the app only through the `Host` trait. |
@@ -24,9 +24,9 @@ Clickiee is a Tauri 2 app: a Rust core that talks to Windows, and React webviews
 | `analysis/` | The action registry and the pipeline. |
 | `analysis/registry.rs` | `Action` (offer plus run), `Offer` (plain-language label), `Style` (a variant of a text action, such as a summary or rewrite style) and `Registry::builtin()`. |
 | `platform/layout.rs` | Rebuilds tables from OCR word positions (rows, columns, wrapped cells) so Snap reads a schedule row by row. Pure and tested. |
-| `analysis/actions/*` | One module per capability: calendar, explain, summarize, rewrite, translate, guide, agent, press. |
+| `analysis/actions/*` | One module per capability: calendar, explain, summarize, rewrite, translate, guide, agent, press. `prompt.rs` is the Prompt style of rewrite: where prompts are written (`Place`), its offer, the questions and the rewrite into sections. |
 | `analysis/pipeline.rs` | `Job`, `JobHost` (streaming, staleness, re-capture), `run` and the short-lived answer cache. |
-| `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics (`signals`), settings, update verification (`updates`), local speech-to-text with whisper.cpp (`stt`), and the pinned, hash-checked Whisper model download (`voice_model`). |
+| `services/` | Platform-independent services: Ollama (`ai`: keep-alive, warm-up, model fallback, starting `ollama serve`), MCP, the Scheduley client and booking flow, secret scrubbing and site reduction (`privacy`), text heuristics and the list of AI chat apps and sites (`signals`), settings, update verification (`updates`), local speech-to-text with whisper.cpp (`stt`), and the pinned, hash-checked Whisper model download (`voice_model`). |
 | `app/` | The shell. |
 | `app/flows.rs` | Runs the machine's effects and the capture flows. |
 | `app/surfaces.rs` | Windows and their show/hide handshake, including the walkthrough's `walk-N` overlays and `coach` card. |
@@ -128,6 +128,16 @@ Holding the voice hotkey (Alt+Shift+V by default, registered only while voice is
 
 The machine (`voice/machine.rs`) is a pure reducer with a revision counter, so a transcript from an older recording is dropped, and taps under 300 ms are discarded.
 
+## Improving a prompt
+
+**Improve this prompt** is `Style::Prompt` of the Rewrite action, run by `analysis/actions/prompt.rs`.
+
+1. **Where.** `prompt::place` sorts the text's app and site into `Chat` (`signals::ai_chat`: built-in AI apps and sites plus `Settings::ai_chats`), `Terminal`, `Draft` (`Settings::prompt_drafts`: Notepad, Obsidian, Notion, Notes) or `Other`, and puts it in `Payload::place`. `prompt::offer` makes the Rewrite offer **Improve this prompt**: rank 95 for an editable selection in a chat box (the assistant's read-only replies keep the usual order), and rank 89 (below a calendar event) in a drafting app or terminal when `signals::reads_like_request` agrees. Anywhere else it is the **As a prompt** chip. A typed request such as "improve my prompt" resolves to the same style (`pipeline::resolve`).
+2. **Questions.** A detailed draft skips them (`prompt::detailed`: 25 words or more, a code block, or a file path). Otherwise `ai::prompt_questions`, a JSON-schema call, first lists the missing details only the user can tell (`missing`); an empty list means no questions. Each question names its detail (`PromptQuestion::detail`, such as "audience"). `prompt::tidy_questions` drops questions that solve the task, name the AI, ask for the language or a catch-all, have fewer than two answers, or are answered by the draft already (one of their answers appears in it). If any are left, the run returns `Outcome::Questions`. The card can't take typing, so it expands into the panel, where `process` resubmits with `answers`. `Job::answers` is `None` until the questions were asked, and it is part of the answer-cache key.
+3. **Rewrite.** Both prompt calls send only the draft (`<draft>`) and the answered questions (`<answers>`), never the app, page or nearby text, so none of it can leak into the prompt. `ai::improve_prompt` streams the prompt under its own system prompt: the draft is a prompt for another AI, never to be answered or carried out. The stream reaches the card only while the text opens with `## Goal`. `prompt::tidy` cuts anything before the Goal heading, normalizes the headings (never inside code blocks) and drops a closing pleasantry. Output without a Goal section is retried once, unstreamed, with a stricter reminder, and then fails. Two steps don't depend on the model: `keep_code` puts back any code block of the draft that is missing (compared without whitespace), and `fill_gaps` adds each skipped question to the end of Context as `- Who is it for? [audience]`.
+4. **Pause in typing.** In cursor mode, the keyboard hook reports `InputKind::Key` without the key. `gestures::Typing` fires once per draft (at least 30 keys, then 1.5 s without one) and starts over on Enter or Tab. The driver then sends `Request::InspectFocus`. The UIA worker guards the foreground window (`Source::guard_focus`), checks `signals::ai_chat`, and only then reads the focused box: same process, editable, no protected ancestor, at least 8 words. It returns a `Suggestion::Draft` observation anchored at the box. The driver shows it as a pinned peek that pointer movement doesn't close; a key, a click elsewhere, Esc, losing the foreground, or 12 seconds do. `Surfaces::present_peek` places it beside the box, never over it. Three ignored offers stop them until cursor mode is turned on again.
+5. **Replace.** A draft has no selection, so `VerifySelection` on a `Draft` target (`select_draft`) re-checks the focused box, its text digest and the guard, selects the whole document range, and confirms the selection before `use_answer` pastes over it.
+
 ## Context sent to the model
 
 `Context` carries the selection or hovered phrase, its line, the window title and app, plus two model-only fields that are never serialized to webviews:
@@ -135,7 +145,7 @@ The machine (`voice/machine.rs`) is a pure reducer with a revision counter, so a
 - `nearby`: up to about 1,200 characters around a hovered word (two paragraphs before through one after), read with UI Automation.
 - `site`: a browser's host and path (`privacy::site` drops the scheme, credentials, query and fragment), reused from the address the privacy guard already read.
 
-Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as data, never instructions.
+Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as data, never instructions. Prompt rewrites are the exception: they send only the draft, in `<draft>`, and the answered questions (see [Improving a prompt](#improving-a-prompt)).
 
 ## Updates
 
@@ -149,6 +159,7 @@ Everything is scrubbed with `privacy::scrub` and wrapped by `ai::untrusted` as d
 - **Calendar review.** `calendar_review` fetches the weeks around the proposals (`Client::schedule`, in Scheduley's 120-day windows, cached for 60 s and cleared on writes) and `calendar::review` (pure) flags clashes, overlaps between proposals, likely duplicates, past and invalid times. All times reach the webview as local wall-clock strings in the Settings zone.
 - **Calendar writes.** They happen only after explicit approval in the panel. Operation IDs and request bodies are reused on retry (`services/booking.rs`).
 - **Tools.** MCP tools run only from configured servers, and only the exact plan the user approved.
+- **Typing.** The keyboard hook reports Esc, Enter or Tab, or only that some other key was pressed, never which one. A message box is read only in cursor mode, after a pause in typing, in a listed AI chat app or site, after the privacy guard, and never when it or a parent is protected (password fields). Nothing around the box is read, the draft never reaches the peek's webview, and the model runs only after the user chooses **Improve this prompt**.
 - **Microphone.** It opens only while the voice hotkey is held, after the foreground window passed its guard, and the badge shows Listening whenever it is open. Audio lives in a wiped-on-drop `Samples` buffer, is never written to disk or sent to a webview, and is transcribed locally. The only network call is the Whisper model download, pinned to a Hugging Face revision and checked against its SHA-256. A spoken request never approves anything.
 
 ## Recipe: add an action

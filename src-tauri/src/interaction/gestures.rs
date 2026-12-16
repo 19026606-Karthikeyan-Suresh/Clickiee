@@ -102,7 +102,7 @@ impl Dwell {
                 }
             }
             InputKind::Wheel => self.schedule(event.point, event.at, hover),
-            InputKind::Move | InputKind::Escape | InputKind::Commit => {}
+            InputKind::Move | InputKind::Escape | InputKind::Commit | InputKind::Key => {}
         }
     }
 
@@ -118,6 +118,86 @@ impl Dwell {
     /// The inspection for `generation` is still the latest and no button is held.
     pub fn accepts(&self, generation: u64) -> bool {
         self.generation == generation && self.pressed == 0
+    }
+}
+
+/// How long typing must pause before Clickiee offers to improve a prompt.
+pub const TYPING_PAUSE: Duration = Duration::from_millis(1500);
+/// Key presses since the draft began before a pause counts.
+const TYPING_KEYS: u32 = 30;
+/// Ignored offers in a row before they stop until cursor mode is turned on again.
+const TYPING_STRIKES: u8 = 3;
+
+/// Recognizes a pause in typing: at least [`TYPING_KEYS`] key presses, then
+/// [`TYPING_PAUSE`] without one. It fires once per draft, and waits for
+/// Enter or Tab (the draft was sent or left) before counting again. It
+/// never learns which keys were pressed.
+#[derive(Default)]
+pub struct Typing {
+    keys: u32,
+    last: Option<Instant>,
+    /// It fired for this draft.
+    fired: bool,
+    /// A key was pressed after it fired, before the offer could show.
+    interrupted: bool,
+    strikes: u8,
+}
+
+impl Typing {
+    pub fn key(&mut self, at: Instant) {
+        if self.fired {
+            self.interrupted = true;
+        } else {
+            self.keys = self.keys.saturating_add(1);
+        }
+        self.last = Some(at);
+    }
+
+    /// Enter or Tab: the draft was sent or left, so a new one starts.
+    pub fn commit(&mut self) {
+        let strikes = self.strikes;
+        *self = Self { strikes, ..Self::default() };
+    }
+
+    /// A click may move to another field: the count starts over.
+    pub fn click(&mut self) {
+        self.keys = 0;
+    }
+
+    /// Whether the pause is due at `now`. True once per draft.
+    pub fn due(&mut self, now: Instant) -> bool {
+        let due = !self.fired
+            && self.strikes < TYPING_STRIKES
+            && self.keys >= TYPING_KEYS
+            && self.last.is_some_and(|last| now.duration_since(last) >= TYPING_PAUSE);
+        if due {
+            self.fired = true;
+            self.interrupted = false;
+        }
+        due
+    }
+
+    /// Still paused since it fired, so an offer may show now.
+    pub fn quiet(&self) -> bool {
+        self.fired && !self.interrupted
+    }
+
+    /// Nothing was offered at the pause (not a chat box, too short): count
+    /// again from zero.
+    pub fn missed(&mut self) {
+        self.fired = false;
+        self.interrupted = false;
+        self.keys = 0;
+    }
+
+    /// The offer was dismissed or ignored.
+    pub fn strike(&mut self) {
+        self.strikes = self.strikes.saturating_add(1);
+    }
+
+    /// The offer was taken: it is welcome after all.
+    pub fn taken(&mut self) {
+        self.strikes = 0;
     }
 }
 
@@ -180,7 +260,7 @@ impl DoubleClick {
                 self.down = None;
                 None
             }
-            InputKind::Move | InputKind::Wheel | InputKind::Commit => None,
+            InputKind::Move | InputKind::Wheel | InputKind::Commit | InputKind::Key => None,
         }
     }
 }
@@ -311,6 +391,60 @@ mod tests {
             hover,
         );
         assert_eq!(dwell.highlight, None);
+    }
+
+    #[test]
+    fn a_pause_after_typing_fires_once_per_draft() {
+        let now = Instant::now();
+        let at = |ms: u64| now + Duration::from_millis(ms);
+        let mut typing = Typing::default();
+        for i in 0..TYPING_KEYS - 1 {
+            typing.key(at(u64::from(i) * 100));
+        }
+        assert!(!typing.due(at(10_000)), "too few keys");
+        typing.key(at(3_000));
+        assert!(!typing.due(at(4_000)), "not paused long enough");
+        assert!(typing.due(at(4_500)));
+        assert!(typing.quiet());
+        assert!(!typing.due(at(9_000)), "once per draft");
+        // Typing again before the offer shows means it shouldn't.
+        typing.key(at(4_600));
+        assert!(!typing.quiet());
+        assert!(!typing.due(at(9_000)));
+        // Enter starts a new draft.
+        typing.commit();
+        for i in 0..TYPING_KEYS {
+            typing.key(at(10_000 + u64::from(i) * 50));
+        }
+        assert!(typing.due(at(14_000)));
+        // Nothing to offer at that pause: count again from zero.
+        typing.missed();
+        assert!(!typing.due(at(20_000)));
+        for i in 0..TYPING_KEYS {
+            typing.key(at(20_000 + u64::from(i) * 50));
+        }
+        typing.click();
+        assert!(!typing.due(at(30_000)), "a click starts the count over");
+    }
+
+    #[test]
+    fn ignored_offers_stop_the_pause_offer() {
+        let now = Instant::now();
+        let mut typing = Typing::default();
+        let draft = |typing: &mut Typing, start: u64| {
+            typing.commit();
+            for i in 0..TYPING_KEYS {
+                typing.key(now + Duration::from_millis(start + u64::from(i) * 10));
+            }
+            typing.due(now + Duration::from_millis(start + 5_000))
+        };
+        for round in 0..TYPING_STRIKES {
+            assert!(draft(&mut typing, u64::from(round) * 10_000));
+            typing.strike();
+        }
+        assert!(!draft(&mut typing, 100_000));
+        typing.taken();
+        assert!(draft(&mut typing, 200_000));
     }
 
     #[test]

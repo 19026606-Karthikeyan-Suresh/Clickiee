@@ -14,7 +14,7 @@ pub use registry::{Action, ActionId, Offer, Payload, Registry, Style};
 
 use crate::{
     platform::{OcrLine, accessibility::Preview},
-    services::{calendar, mcp, page},
+    services::{ai::PromptQuestion, calendar, mcp, page},
     walkthrough,
 };
 use serde::Serialize;
@@ -41,6 +41,9 @@ pub enum Outcome {
         #[serde(skip_serializing_if = "Option::is_none")]
         style: Option<Style>,
     },
+    /// Questions about a draft prompt, answered in the panel before it is
+    /// rewritten. `original` is the draft.
+    Questions { questions: Vec<PromptQuestion>, original: String },
     /// A structured overview of the selection. `text` is the plain-text form used for Copy.
     Summary { digest: actions::summarize::Digest, style: Style, text: String },
     /// Click-by-click steps highlighted on screen.

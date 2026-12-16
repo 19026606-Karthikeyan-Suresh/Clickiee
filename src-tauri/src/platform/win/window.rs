@@ -226,6 +226,19 @@ impl Source {
         Ok(())
     }
 
+    /// Privacy guard for the foreground window, reusing a UIA client, before
+    /// reading the text box that has keyboard focus.
+    pub(crate) fn guard_focus(&self, uia: &IUIAutomation, extra: &[String]) -> Result<(), String> {
+        if !self.context_unchanged() {
+            return Err("The foreground window changed.".into());
+        }
+        self.check_privacy(extra, |source| unsafe { browser_url(uia, source) })?;
+        if !self.context_unchanged() {
+            return Err("The foreground window changed.".into());
+        }
+        Ok(())
+    }
+
     /// Privacy guard for a window that is only partly covered by a region
     /// capture. It need not be focused or under the pointer.
     pub(crate) fn guard_visible(&self, uia: &IUIAutomation, extra: &[String]) -> Result<(), String> {
