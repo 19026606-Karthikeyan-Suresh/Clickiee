@@ -64,6 +64,15 @@ impl Source {
         BROWSERS.iter().any(|name| self.exe.eq_ignore_ascii_case(name))
     }
 
+    /// The extension supplies the active tab URL on an explicit rewrite click.
+    pub(crate) fn guard_browser_tab(&self, url: &str, extra: &[String]) -> Result<(), String> {
+        if !self.is_browser() || !self.context_unchanged() || self.password_focused()
+            || privacy::blocked(&self.exe, &self.title, url, extra) {
+            return Err(BLOCKED.into());
+        }
+        Ok(())
+    }
+
     /// The website open in a browser window, for planning; "" for any other
     /// app and for the browser's own pages. Call it on a blocking thread.
     pub fn web_place(&self) -> String {
@@ -171,6 +180,10 @@ impl Source {
                 && pid == self.pid
                 && self.title == window_title(self.hwnd())
         }
+    }
+
+    pub(crate) fn contains_point(&self, point: Point) -> bool {
+        Self::window_at(point) == self.hwnd()
     }
 
     /// Brings the window back to the foreground and waits until it is.

@@ -595,12 +595,13 @@ dependencies = [
 
 [[package]]
 name = "clickiee"
-version = "0.1.16"
+version = "0.1.17"
 dependencies = [
  "base64 0.23.1",
  "chrono",
  "chrono-tz",
  "cpal",
+ "dirs",
  "iana-time-zone",
  "minisign-verify",
  "png",

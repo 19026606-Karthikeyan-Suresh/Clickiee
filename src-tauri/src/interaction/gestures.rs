@@ -50,6 +50,7 @@ impl Dwell {
 
     pub fn input(&mut self, event: InputEvent, hover: Duration) {
         match event.kind {
+            InputKind::Move if self.near_highlight(event.point) => {}
             InputKind::Move if event.point != self.point => {
                 if self.pressed != 0
                     && (event.point.0.abs_diff(self.down_at.0) >= DRAG_SLOP
@@ -103,6 +104,11 @@ impl Dwell {
             InputKind::Wheel => self.schedule(event.point, event.at, hover),
             InputKind::Move | InputKind::Escape | InputKind::Commit => {}
         }
+    }
+
+    pub fn near_highlight(&self, point: Point) -> bool {
+        self.highlight.is_some() && self.point.0.abs_diff(point.0) <= CLICK_SLOP
+            && self.point.1.abs_diff(point.1) <= CLICK_SLOP
     }
 
     pub fn pressed(&self) -> bool {
@@ -240,6 +246,9 @@ mod tests {
             Some(now + Duration::from_millis(80) + AFTER_SELECT)
         );
         // Moving away cancels the highlight; a hover inspection follows instead.
+        let pending = (dwell.generation, dwell.due);
+        dwell.input(event(InputKind::Move, (63, 14), now, 90), hover);
+        assert_eq!((dwell.generation, dwell.due), pending);
         dwell.input(event(InputKind::Move, (90, 40), now, 120), hover);
         assert_eq!(dwell.highlight, None);
         // A single click is not a highlight; a second quick one is, and so is a third.

@@ -119,17 +119,10 @@ pub fn choose_offer(
 pub fn use_highlight(app: AppHandle, window: WebviewWindow, peek: u64) -> Result<(), String> {
     allow(&window, &[PEEK])?;
     let state = app.state::<AppState>();
-    let current = state
-        .hover
-        .lock()
-        .unwrap()
-        .as_ref()
-        .is_some_and(|(shown, _)| shown.id == peek && shown.copy);
-    if !current {
-        return Err("Those suggestions are out of date.".into());
-    }
-    state.hover.lock().unwrap().take();
-    crate::app::flows::trigger(&app, crate::app::entry::Mode::Selection);
+    let (_, observation) = state.hover.lock().unwrap()
+        .take_if(|(shown, _)| shown.id == peek && shown.copy)
+        .ok_or("Those suggestions are out of date.")?;
+    flows::trigger_from(&app, crate::app::entry::Mode::Selection, Some(observation.source));
     Ok(())
 }
 

@@ -229,7 +229,7 @@ pub struct AppState {
     pub pending_highlight: Mutex<Option<Observation>>,
     pub task_drag: Mutex<Option<u64>>,
     /// The capture mode a hotkey asked for, consumed by `Effect::Begin`.
-    pub requested: Mutex<Option<Mode>>,
+    pub requested: Mutex<Option<(Mode, Option<Source>)>>,
     /// The tray item that toggles cursor mode.
     pub cursor_item: OnceLock<tauri::menu::MenuItem<tauri::Wry>>,
     /// The tray item that checks for (or installs) updates.

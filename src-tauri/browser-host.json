@@ -1,0 +1,7 @@
+{
+  "name": "com.clickiee.selection",
+  "description": "Paraphrase a browser selection with Clickiee",
+  "path": "clickiee.exe",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://bjhjmhjionflgnadpfpkbpbiagiekcif/"]
+}

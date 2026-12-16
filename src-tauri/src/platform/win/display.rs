@@ -18,6 +18,15 @@ pub fn cursor() -> Option<Point> {
     (unsafe { GetCursorPos(&mut point) } != 0).then_some((point.x, point.y))
 }
 
+pub fn text_pointer_at(point: Point) -> bool {
+    let mut info = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
+    unsafe {
+        GetCursorInfo(&mut info) != 0 && info.flags == CURSOR_SHOWING
+            && (info.ptScreenPos.x, info.ptScreenPos.y) == point
+            && !info.hCursor.is_null() && info.hCursor == LoadCursorW(null_mut(), IDC_IBEAM)
+    }
+}
+
 fn describe(handle: HMONITOR) -> Option<Monitor> {
     unsafe {
         let mut info = MONITORINFO {

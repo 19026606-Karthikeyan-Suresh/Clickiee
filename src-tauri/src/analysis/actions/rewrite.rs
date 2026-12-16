@@ -143,16 +143,27 @@ fn tidy(text: &str, style: Style) -> String {
 
 pub struct Rewrite;
 
+/// A browser extension selection has no replaceable Windows text range.
+pub async fn browser_paraphrase(settings: &crate::services::settings::Settings, context: &Context) -> Result<String, String> {
+    let style = Style::Paraphrase;
+    let answer = crate::services::ai::answer(settings, context, &prompt(style), budget(style, &context.text), |_| {}).await?;
+    let text = tidy(&answer, style);
+    if text.is_empty() {
+        return Err("The local model returned an empty rewrite.".into());
+    }
+    Ok(text)
+}
+
 impl Action for Rewrite {
     fn id(&self) -> ActionId {
         ActionId::Rewrite
     }
 
     fn offer(&self, payload: &Payload) -> Option<Offer> {
-        if !((payload.highlight || payload.replaceable) && readable(&payload.context.text)) {
+        if !((payload.highlight || payload.replaceable || payload.ocr) && readable(&payload.context.text)) {
             return None;
         }
-        let style = default_style(payload.context);
+        let style = if payload.ocr { Style::Paraphrase } else { default_style(payload.context) };
         let label = match style {
             Style::Message => "Rewrite as a message",
             Style::Email => "Rewrite as an email",
@@ -167,7 +178,7 @@ impl Action for Rewrite {
                 "Preview and copy another way to say this."
             }
             .into(),
-            rank: 70,
+            rank: if payload.ocr { 35 } else { 70 },
             style: Some(style),
         })
     }
