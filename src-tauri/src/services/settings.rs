@@ -283,14 +283,18 @@ pub fn load(app: &AppHandle) -> Result<Settings, String> {
     if let Some(settings) = CACHE.lock().unwrap().clone() {
         return Ok(settings);
     }
-    let settings = match fs::read(path(app)?) {
-        Ok(bytes) => serde_json::from_slice(&bytes)
-            .map_err(|_| "Clickiee settings are invalid.".to_owned())?,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Settings::default(),
-        Err(_) => return Err("Clickiee settings could not be read.".into()),
-    };
+    let settings = read_file(path(app)?)?;
     *CACHE.lock().unwrap() = Some(settings.clone());
     Ok(settings)
+}
+
+pub fn read_file(path: PathBuf) -> Result<Settings, String> {
+    match fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|_| "Clickiee settings are invalid.".to_owned()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
+        Err(_) => Err("Clickiee settings could not be read.".into()),
+    }
 }
 
 pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {

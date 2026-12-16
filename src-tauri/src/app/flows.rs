@@ -89,14 +89,14 @@ fn apply(app: &AppHandle, effect: Effect, snapshot: Snapshot) {
             rect,
             anchor,
         } => capture_region(app, session, rect, anchor),
-        Effect::Begin { session, surface } => {
-            let mode = state
+        Effect::Begin { session, .. } => {
+            let (mode, source) = state
                 .requested
                 .lock()
                 .unwrap()
                 .take()
-                .unwrap_or(Mode::Palette);
-            begin(app, session, mode, surface);
+                .unwrap_or((Mode::Palette, None));
+            begin(app, session, mode, source);
         }
         Effect::AnalyzeHover { session } => analyze_hover(app, session),
         Effect::AnalyzeCalendar { session, generation } => analyze_calendar(app, session, generation),
@@ -150,6 +150,10 @@ fn set_model_status(app: &AppHandle, status: ModelStatus) {
 
 /// Starts a capture from a hotkey, the tray or a deep link.
 pub fn trigger(app: &AppHandle, mode: Mode) {
+    trigger_from(app, mode, None);
+}
+
+pub fn trigger_from(app: &AppHandle, mode: Mode, source: Option<Source>) {
     let state = app.state::<AppState>();
     if mode == Mode::Selection
         && app.get_webview_window(PANEL).is_some_and(|window| window.is_focused().unwrap_or(false))
@@ -164,7 +168,7 @@ pub fn trigger(app: &AppHandle, mode: Mode) {
         dispatch(app, Event::SnapRequested);
         return;
     }
-    *state.requested.lock().unwrap() = Some(mode);
+    *state.requested.lock().unwrap() = Some((mode, source));
     dispatch(app, Event::CaptureRequested(Surface::Panel));
 }
 
@@ -254,6 +258,7 @@ fn offers(app: &AppHandle, session: &Session) -> Vec<Offer> {
         press: session.view.activation.as_ref(),
         tools: !session.config.servers.is_empty(),
         highlight: session.view.suggestion == Some(Suggestion::Highlight) || session.view.selection && session.view.mode == Mode::Selection,
+        ocr: session.view.mode == Mode::Snip && session.image.is_some(),
     })
 }
 
@@ -268,9 +273,9 @@ fn store(app: &AppHandle, mut session: Session) {
 }
 
 /// Panel captures: selection, guide and command bar.
-fn begin(app: &AppHandle, session: u64, mode: Mode, _surface: Surface) {
+fn begin(app: &AppHandle, session: u64, mode: Mode, source: Option<Source>) {
     let config = settings::load(app).unwrap_or_default();
-    let mut source = Native::foreground();
+    let mut source = source.map_or_else(Native::foreground, Ok);
     // A voice question asked while Clickiee's panel is in front is about the
     // app behind it: bring that app back, then guard it as usual.
     let mut refocus = false;
@@ -695,7 +700,7 @@ fn analyze_hover(app: &AppHandle, session: u64) {
 /// asked for, else the style the offer carries.
 fn start_card(app: &AppHandle, session: u64, action: ActionId, style: Option<Style>) -> Option<Style> {
     app.state::<AppState>().with_session(session, |active| {
-        let (picked, others): (Vec<_>, Vec<_>) = active
+        let (picked, mut others): (Vec<_>, Vec<_>) = active
             .view
             .offers
             .iter()
@@ -707,6 +712,11 @@ fn start_card(app: &AppHandle, session: u64, action: ActionId, style: Option<Sty
             .or_else(|| active.card.offer.as_ref().and_then(|offer| offer.style));
         active.card.style = style;
         active.view.style = style;
+        // The card has space for three alternatives. Keep the OCR rewrite
+        // reachable even when calendar, translation and summary all apply.
+        if active.view.mode == Mode::Snip {
+            others.sort_by_key(|offer| offer.action != ActionId::Rewrite);
+        }
         active.card.others = others;
         active.card.status = CardStatus::Working;
         active.card.outcome = None;
@@ -1157,6 +1167,7 @@ impl Host for AppHost {
             press: observation.preview.as_ref(),
             tools: false,
             highlight: observation.kind == Suggestion::Highlight,
+            ocr: false,
         });
         if offers.is_empty() && !observation.copy && observation.kind != Suggestion::Highlight {
             return false;

@@ -65,12 +65,14 @@ Cursor mode starts off each time Clickiee launches. Turn it on or off with:
 While it is on, the pointer becomes Clickiee's paper plane, the button glows, and the original Windows cursor scheme comes back when it ends.
 
 - **Hover to peek.** Rest the pointer on a word or short phrase in any app. A small bubble grows out of the pointer with suggestions in plain words, such as "What is "Barbarian" on dndbeyond.com?", "Translate this into English", "Add "Lunch Friday" to my calendar" or "Press "Save" for me". Choose one to see the result on a card. Choose **Something else…** or press **Alt+Shift+C** to open the full panel.
-- **Highlight text for an explanation or paraphrase.** Drag across text or double-click a word. Choose the explanation to learn what it means in context, or **Paraphrase** to preview new wording. When Windows cannot read the selection directly, choose **Use the highlighted text** to read it through the clipboard. Manage highlight suggestions in **Settings → Clickiee cursor**.
+- **Highlight text for an explanation or paraphrase.** Drag across text or double-click a word. Clickiee checks where the drag began and ended, so you can release just past the words. Choose **Paraphrase** (or **Rewrite as a message** in Telegram) to preview new wording. When Windows cannot read the selection directly, **Use the highlighted text** tries copying from the original window. **Alt+Shift+Space** also opens the selection. Manage highlight suggestions in **Settings → Clickiee cursor**.
 - **Double-click empty space to select an area.** Double-clicking blank background, where there is no text or control, starts Snap Mode.
 
 You can turn either gesture off, or change how long the pointer must rest, in **Settings → Clickiee cursor**.
 
 ### Snap Mode
+
+Choose **Paraphrase** on the card to rewrite text recognized in the rectangle. You can copy the result. For images of messages, drag tightly around the words you want to rewrite.
 
 Drag a rectangle over anything: text, images or parts of several apps, across monitors. Every window under the rectangle is privacy-checked first:
 
@@ -80,6 +82,14 @@ Drag a rectangle over anything: text, images or parts of several apps, across mo
 The area is then read with Windows OCR, and secrets are hidden before anything reaches the local model.
 
 To start Snap Mode, choose **Menu → Snip an area** on the floating launcher, press **Alt+Shift+S**, or use the tray.
+
+### Browser selection prompts (Chrome and Edge on Windows)
+
+Install a Clickiee Windows build with browser support. The installer registers the local helper. In the browser's extensions manager, turn on **Developer mode**, choose **Load unpacked**, and select the installed Clickiee folder's `browser-extension` subfolder. The repository's `browser-extension` folder works with the same installed helper.
+
+Open a site, click the Clickiee extension button, and choose **Enable on this site**. Select page text with the mouse or keyboard, or select part of a draft in a text field. Choose **Paraphrase** to send that selection to Clickiee's local model. The result appears beside the text with a **Copy** button. Use the extension button again to disable the site.
+
+The extension works independently of desktop Cursor Mode. Embedded pages need site access for both the frame and its containing page. It skips password fields, and the local helper checks Clickiee's highlight preference and blocked sites before running a rewrite. Use Snap for words in images.
 
 ### Show me how
 

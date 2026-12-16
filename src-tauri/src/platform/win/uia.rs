@@ -115,6 +115,7 @@ pub enum Request {
         blocklist: Vec<String>,
         /// Where the highlighting drag started, when this is a highlight.
         highlight: Option<Point>,
+        text_pointer_down: bool,
     },
     Approve {
         generation: u64,
@@ -279,9 +280,10 @@ pub fn start(
                         point,
                         blocklist,
                         highlight,
+                        text_pointer_down,
                     } => {
                         let observation = uia.and_then(|uia| {
-                            inspect(uia, point, &blocklist, generation, highlight, &mut target)
+                            inspect(uia, point, &blocklist, generation, highlight, text_pointer_down, &mut target)
                         });
                         if observation.is_none() {
                             target = None;
@@ -511,30 +513,38 @@ fn checked_hit(
     source: &Source,
     blocklist: &[String],
 ) -> Option<Vec<IUIAutomationElement>> {
-    source.guard_point(uia, blocklist).ok()?;
+    probe_hit(uia, source, blocklist).ok().flatten()
+}
+
+// A provider may miss the point entirely. A failed privacy or identity check
+// must stop inspection even when another point has readable text.
+fn probe_hit(
+    uia: &IUIAutomation,
+    source: &Source,
+    blocklist: &[String],
+) -> Result<Option<Vec<IUIAutomationElement>>, ()> {
+    source.guard_point(uia, blocklist).map_err(|_| ())?;
     let (x, y) = source.cursor;
     unsafe {
-        let root = uia.ElementFromHandle(HWND(source.hwnd())).ok()?;
-        let walker = uia.RawViewWalker().ok()?;
-        let mut current = uia.ElementFromPoint(POINT { x, y }).ok()?;
-        if current.CurrentIsOffscreen().ok()?.as_bool()
-            || !rect(current.CurrentBoundingRectangle().ok()?)?.contains(x, y)
-        {
-            return None;
-        }
+        let root = uia.ElementFromHandle(HWND(source.hwnd())).map_err(|_| ())?;
+        let walker = uia.RawViewWalker().map_err(|_| ())?;
+        let Ok(mut current) = uia.ElementFromPoint(POINT { x, y }) else { return Ok(None) };
+        let at_point = current.CurrentIsOffscreen().is_ok_and(|off| !off.as_bool())
+            && current.CurrentBoundingRectangle().ok().and_then(rect).is_some_and(|r| r.contains(x, y));
         let mut hit = Vec::new();
         for _ in 0..32 {
-            if protected(&current)? {
-                return None;
+            if protected(&current) != Some(false) {
+                return Err(());
             }
             if same(uia, &current, &root) {
-                return (!hit.is_empty() && source.still_at_point()).then_some(hit);
+                if !source.still_at_point() { return Err(()); }
+                return Ok((at_point && !hit.is_empty()).then_some(hit));
             }
-            let parent = walker.GetParentElement(&current).ok()?;
+            let parent = walker.GetParentElement(&current).map_err(|_| ())?;
             hit.push(current);
             current = parent;
         }
-        None
+        Err(())
     }
 }
 
@@ -549,13 +559,23 @@ fn focused_text(
     source.guard_point(uia, blocklist).ok()?;
     unsafe {
         let focus = uia.GetFocusedElement().ok()?;
-        if focus.CurrentProcessId().ok()? as u32 != source.pid() || protected(&focus)? {
+        if focus.CurrentProcessId().ok()? as u32 != source.pid() {
             return None;
         }
-        focus
-            .GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
-            .ok()?;
-        source.still_at_point().then(|| vec![focus])
+        let root = uia.ElementFromHandle(HWND(source.hwnd())).ok()?;
+        let walker = uia.RawViewWalker().ok()?;
+        let mut ancestor = focus.clone();
+        for _ in 0..64 {
+            if protected(&ancestor)? {
+                return None;
+            }
+            if same(uia, &ancestor, &root) {
+                focus.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId).ok()?;
+                return source.still_at_point().then(|| vec![focus]);
+            }
+            ancestor = walker.GetParentElement(&ancestor).ok()?;
+        }
+        None
     }
 }
 
@@ -976,28 +996,67 @@ fn inspect(
     blocklist: &[String],
     generation: u64,
     highlight: Option<Point>,
+    text_pointer_down: bool,
     previous: &mut Option<Target>,
 ) -> Option<Observation> {
     let source = Source::at_point(point).ok()?;
-    // Some apps (Windows 11 Notepad) report text bounds that don't match the
-    // screen, so hit-testing misses. A highlight lives in the focused text, so
-    // fall back to it, still in the window under the pointer.
-    let (hit, focused) = match checked_hit(uia, &source, blocklist) {
-        Some(hit) => (hit, false),
-        None if highlight.is_some() => (focused_text(uia, &source, blocklist)?, true),
-        None => return None,
-    };
+    let mut hit = probe_hit(uia, &source, blocklist).ok()?;
+    let mut found = hit.as_ref().and_then(|hit| selected_range(uia, hit));
+    let mut indirect = false;
+    let mut copy = false;
+    if let Some(from) = highlight {
+        let start = Source::at_point(from).ok()?;
+        if start.hwnd() != source.hwnd() || !source.current() {
+            return None;
+        }
+        if found.is_none() {
+            copy = text_pointer_down || hit.as_ref().is_some_and(|hit| text_like(hit, from));
+            if from != point && let Some(start_hit) = probe_hit(uia, &start, blocklist).ok()? {
+                copy |= text_like(&start_hit, from);
+                found = selected_range(uia, &start_hit);
+                if found.is_some() || hit.is_none() {
+                    hit = Some(start_hit);
+                    indirect = true;
+                }
+            }
+            if found.is_none() && let Some(focus) = focused_text(uia, &source, blocklist) {
+                // When hit-testing works, tie a focused selection to the drag.
+                // Providers with broken screen bounds can only report focus.
+                let selected = selected_range(uia, &focus).filter(|s| hit.is_none() ||
+                    [from, point].iter().any(|&(x, y)| {
+                        selection_intersects(&s.range, Rect::new(x - 2, y - 2, 5, 5)) == Some(true)
+                    }));
+                if selected.is_some() || hit.is_none() {
+                    copy |= text_like(&focus, from);
+                    hit = Some(focus);
+                    found = selected;
+                    indirect = true;
+                }
+            }
+        }
+        copy &= found.is_none();
+        if found.is_none() && !copy { return None; }
+        if hit.is_none() && copy {
+            // Custom-drawn editors sometimes expose only their window. The
+            // I-beam is enough to offer a user-initiated clipboard read.
+            let root = unsafe { uia.ElementFromHandle(HWND(source.hwnd())).ok()? };
+            if protected(&root)? || source.password_focused() { return None; }
+            hit = Some(vec![root]);
+            indirect = true;
+        }
+    }
+    let hit = hit?;
     let element = &hit[0];
-    let raw_label = label(element)?;
+    let raw_label = if highlight.is_some() { label(element).unwrap_or_default() } else { label(element)? };
     let label_hash = digest(&raw_label);
     let (label, redactions) = privacy::scrub(&raw_label);
-    let found = selected_range(uia, &hit);
-    let editable = found.as_ref().is_some_and(|found| found.editable);
+    let editable = !indirect && found.as_ref().is_some_and(|found| found.editable);
     let selected = found.as_ref().map(|found| found.text.clone());
     let fingerprint = selected.as_deref().map(digest);
     // A highlight reads the paragraph around the selection; hovering reads
     // the line and phrase under the pointer.
     let (line, raw_phrase, raw_nearby) = match (&highlight, &found) {
+        (Some(_), None) => Default::default(),
         (Some(_), Some(found)) => {
             let (paragraph, nearby) = around(&found.range);
             (paragraph, trim_phrase(&found.text), nearby)
@@ -1006,13 +1065,6 @@ fn inspect(
             .map(|found| (found.line, found.phrase, found.nearby))
             .unwrap_or_default(),
     };
-    // A highlight UI Automation can't read (some PDF viewers, canvases) over
-    // text where the drag began: offer to copy it rather than showing nothing.
-    let copy = highlight.is_some_and(|from| found.is_none() && text_like(&hit, from));
-
-    if highlight.is_some() && found.is_none() && !copy {
-        return None;
-    }
     let raw_text = selected.unwrap_or_else(|| raw_phrase.clone());
     let (text, text_redactions) = privacy::scrub(&raw_text);
     let (phrase, phrase_redactions) = privacy::scrub(&raw_phrase);
@@ -1054,7 +1106,7 @@ fn inspect(
             !phrase.trim().is_empty(),
         )?
     };
-    let bounds = if focused {
+    let bounds = if indirect {
         source.bounds
     } else {
         rect(unsafe { element.CurrentBoundingRectangle().ok()? })?
@@ -1917,7 +1969,7 @@ mod tests {
                 selected.as_ref().map(|s| s.editable)
             );
         }
-        let observation = inspect(uia, point, &[], 1, Some(point), &mut None);
+        let observation = inspect(uia, point, &[], 1, Some(point), false, &mut None);
         println!(
             "observation {:?}",
             observation.map(|o| (

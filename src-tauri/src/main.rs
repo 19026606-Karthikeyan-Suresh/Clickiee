@@ -16,6 +16,7 @@
 
 mod analysis;
 mod app;
+mod browser;
 mod interaction;
 mod platform;
 mod services;
@@ -23,6 +24,10 @@ mod walkthrough;
 mod voice;
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some(browser::EXTENSION_ORIGIN) {
+        browser::serve();
+        return;
+    }
     // The cursor-restore watchdog runs as a child copy of this executable.
     if let Some(code) = platform::win::cursor_theme::helper() {
         std::process::exit(code);

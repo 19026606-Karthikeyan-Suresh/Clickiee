@@ -19,6 +19,7 @@ import { errorText, type ActionId, type Capture, type Outcome, type Progress, ty
 import { useSurface } from "../motion/useSurface";
 
 const presets: { label: string; action: ActionId; request: string; style?: Style }[] = [
+  { label: "Paraphrase", action: "rewrite", request: "", style: "paraphrase" },
   { label: "Summarize", action: "summarize", request: "" },
   { label: "Rewrite as email", action: "rewrite", request: "", style: "email" },
   { label: "Rewrite as message", action: "rewrite", request: "", style: "message" },
@@ -275,6 +276,8 @@ export function PanelView() {
     : !mode && !response && !loading && !pressed ? capture?.activation : null;
   const probing = capture?.calendar_pending && manuallyChosen.current !== capture.session;
   const reviewing = response?.kind === "calendar";
+  const snapRewrite = capture?.mode === "snip" && capture.offers.some(offer => offer.action === "rewrite")
+    && (!reviewing || showCommands);
   const draggable = reviewing || capture?.mode !== "cursor" || undefined;
   return <div ref={root} className="frame">
     <main className="surface panel" data-state={surface.state} style={surface.style}
@@ -316,8 +319,9 @@ export function PanelView() {
               }).catch(() => {});
             }
           }} />}
-        {ready && mode === "explain" && capture?.selection && <div className="panel-content preset-list reveal">
-          {presets.map(preset => <button className="secondary" key={preset.label} onClick={() => {
+        {ready && ((mode === "explain" && capture?.selection) || snapRewrite) && <div className="panel-content preset-list reveal">
+          {presets.filter(preset => !snapRewrite || preset.style === "paraphrase").map(preset => <button className="secondary" key={preset.label} onClick={() => {
+            if (snapRewrite) setMode("explain");
             setRequest(preset.label);
             if (capture) void process(capture.session, preset.request, preset.action, preset.style ?? null);
           }}>{preset.label}</button>)}

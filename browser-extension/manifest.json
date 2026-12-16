@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Clickiee",
+  "version": "1.0.0",
+  "description": "Paraphrase selected text with Clickiee on sites you enable.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjbPpRL+fKgOfFwujnLq/R1Ia2uWGmZQ5X+92nyOZA8ZJpu82MehBZIJKIwyzyhWKBh27BUoRiDv8z8PNHm5gcdIbxoq+SqUaJnNg7qj1qjK7DK9AGSsqSGcmtEdlbUCqctXNxChmmVquw8b6jS6qTNiHeUnF5d9oQnmP9J3IJ9rw8OTo8je9lyYpjbhfhPinW9T+++LO2qKhcnT+//4kuMlEcX93ug0BET5nq5TbZYV4Nbwpw0RFRPJksdlCKrLcsMoCzGiHdcPDF0Gwqh2dUPS18FDRj47v7Fg9NGoUt1ZznTTmTtKRkyhBQ7imhh00VWXc2jd5l0kyR3cPcToSKwIDAQAB",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "action": { "default_popup": "site.html", "default_title": "Clickiee on this site" },
+  "background": { "service_worker": "worker.js" },
+  "incognito": "not_allowed"
+}

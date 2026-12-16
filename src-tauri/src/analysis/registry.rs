@@ -108,6 +108,8 @@ pub struct Payload<'a> {
     pub tools: bool,
     /// The user highlighted this text to learn about it: lead with Explain.
     pub highlight: bool,
+    /// Recognized text from a user-drawn Snap region.
+    pub ocr: bool,
 }
 
 pub type Running<'a> = Pin<Box<dyn Future<Output = Result<Outcome, String>> + Send + 'a>>;
@@ -197,6 +199,7 @@ mod tests {
             press: None,
             tools: false,
             highlight: false,
+            ocr: false,
         }
     }
 
@@ -205,6 +208,19 @@ mod tests {
             .iter()
             .map(|offer| (offer.action, offer.label.as_str()))
             .collect()
+    }
+
+    #[test]
+    fn snap_offers_a_copy_only_paraphrase_after_the_default_action() {
+        let mut context = context("Hello from a screenshot");
+        context.exe = "Telegram.exe".into();
+        let mut snap = payload(&context);
+        snap.ocr = true;
+        let offers = Registry::builtin().offers(&snap);
+        assert_eq!(offers[0].action, ActionId::Explain);
+        let rewrite = offers.iter().find(|offer| offer.action == ActionId::Rewrite).unwrap();
+        assert_eq!(rewrite.style, Some(Style::Paraphrase));
+        assert!(!rewrite.detail.contains("replace"));
     }
 
     #[test]

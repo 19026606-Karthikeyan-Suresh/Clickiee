@@ -135,6 +135,7 @@ pub fn start(host: impl Host, settings: Settings) -> Result<Handle, String> {
         double_click: DoubleClick::new(interval, slop),
         in_flight: None,
         in_flight_highlight: false,
+        text_pointer_down: false,
         peek: None,
         prior_bounds: None,
         follow: None,
@@ -186,6 +187,7 @@ struct Driver<H: Host> {
     in_flight: Option<u64>,
     /// The inspection in flight is for a highlight, not a hover.
     in_flight_highlight: bool,
+    text_pointer_down: bool,
     peek: Option<Peek>,
     prior_bounds: Option<Rect>,
     follow: Option<Following>,
@@ -362,6 +364,9 @@ impl<H: Host> Driver<H> {
             return;
         }
         if self.theme.is_some() {
+            if event.kind == InputKind::Down(crate::platform::Button::Left) {
+                self.text_pointer_down = crate::platform::win::display::text_pointer_at(event.point);
+            }
             self.dwell.input(event, self.settings.peek_delay());
             self.peek_input(event);
             if self
@@ -372,6 +377,7 @@ impl<H: Host> Driver<H> {
             }
         }
         if let Some(point) = self.double_click.input(event)
+            && !(self.theme.is_some() && self.text_pointer_down)
             && self.settings.snap_on_double_click
             && snapshot.snap_gesture_allowed()
         {
@@ -455,7 +461,8 @@ impl<H: Host> Driver<H> {
             self.prior_bounds = None;
             return;
         };
-        if Native::cursor_position() != Some(observation.source.cursor)
+        if !Native::cursor_position().is_some_and(|point| point == observation.source.cursor
+            || highlight && self.dwell.near_highlight(point) && observation.source.contains_point(point))
             || !observation.source.still_at_point()
             || observation.same_target && self.prior_bounds.is_some() && !highlight
         {
@@ -524,6 +531,7 @@ impl<H: Host> Driver<H> {
                 point: self.dwell.point,
                 blocklist: self.settings.blocklist.clone(),
                 highlight,
+                text_pointer_down: self.text_pointer_down,
             });
             if sent.is_ok() {
                 self.in_flight = Some(generation);
